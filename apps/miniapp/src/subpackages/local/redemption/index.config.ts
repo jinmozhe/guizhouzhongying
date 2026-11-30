@@ -1,1 +1,1 @@
-export default definePageConfig({ navigationBarTitleText: '商家核销' })
+export default definePageConfig({ navigationBarTitleText: '核销记录' })

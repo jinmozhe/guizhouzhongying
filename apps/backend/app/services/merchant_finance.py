@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,13 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.pagination import PageResult
-from app.db.models import Merchant, MerchantPaymentEvent, MerchantReceivable, MerchantSettlement
+from app.db.models import MerchantPaymentEvent, MerchantReceivable, MerchantSettlement
 from app.db.repositories.local_commerce import LocalActorsRepository
 from app.db.repositories.merchant_finance import MerchantFinanceRepository
 from app.domains.admin.permissions import PermissionCode
 from app.services.admin_audit import AdminAuditCoordinator
 from app.services.local_actors import LocalActorsService, local_conflict
 from app.services.local_commerce_schemas import (
+    MerchantSettlementDetailRead,
     ReceivableRead,
     SettlementCreate,
     SettlementEventRead,
@@ -38,6 +40,31 @@ class MerchantFinanceService:
             return None
         return await LocalActorsRepository(self.session).merchant_ids_by_phone(cleaned)
 
+    async def _enrich_receivables(self, rows: list[MerchantReceivable]) -> list[ReceivableRead]:
+        """为应收条目批量补齐商品摘要、核销时间及对账结算状态。"""
+        if not rows:
+            return []
+        order_ids = [row.order_id for row in rows]
+        voucher_ids = [row.voucher_id for row in rows]
+        settlement_ids = list({row.settlement_id for row in rows if row.settlement_id is not None})
+        items_map, redeemed_map = await self.repository.receivable_context(order_ids, voucher_ids)
+        statuses_map = await self.repository.settlement_statuses(settlement_ids)
+        result: list[ReceivableRead] = []
+        for row in rows:
+            status: Literal["unsettled", "open", "paid"] = (
+                "unsettled" if row.settlement_id is None else statuses_map.get(row.settlement_id, "open")
+            )
+            result.append(
+                ReceivableRead.model_validate(row).model_copy(
+                    update={
+                        "items_summary": items_map.get(row.order_id, []),
+                        "redeemed_at": redeemed_map.get(row.voucher_id),
+                        "settlement_status": status,
+                    }
+                )
+            )
+        return result
+
     async def receivables(
         self,
         page: int,
@@ -46,15 +73,21 @@ class MerchantFinanceService:
         user_id: UUID | None = None,
         *,
         phone: str | None = None,
+        status: Literal["unsettled", "settled"] | None = None,
     ) -> PageResult[ReceivableRead]:
         if user_id:
-            merchant_id = (await LocalActorsService(self.session).require_role(Merchant, user_id)).id
+            merchant_id = (await LocalActorsService(self.session).require_merchant_readonly(user_id)).id
         merchant_ids = await self._resolve_phone_merchant_ids(phone)
         rows, total = await self.repository.page(
-            MerchantReceivable, page, page_size, merchant_id, merchant_ids=merchant_ids
+            MerchantReceivable,
+            page,
+            page_size,
+            merchant_id,
+            merchant_ids=merchant_ids,
+            receivable_status=status,
         )
         return PageResult[ReceivableRead].create(
-            items=[ReceivableRead.model_validate(row) for row in rows], total=total, page=page, page_size=page_size
+            items=await self._enrich_receivables(rows), total=total, page=page, page_size=page_size
         )
 
     async def settlements(
@@ -65,15 +98,40 @@ class MerchantFinanceService:
         user_id: UUID | None = None,
         *,
         phone: str | None = None,
+        status: Literal["open", "paid"] | None = None,
     ) -> PageResult[SettlementRead]:
         if user_id:
-            merchant_id = (await LocalActorsService(self.session).require_role(Merchant, user_id)).id
+            merchant_id = (await LocalActorsService(self.session).require_merchant_readonly(user_id)).id
         merchant_ids = await self._resolve_phone_merchant_ids(phone)
         rows, total = await self.repository.page(
-            MerchantSettlement, page, page_size, merchant_id, merchant_ids=merchant_ids
+            MerchantSettlement,
+            page,
+            page_size,
+            merchant_id,
+            merchant_ids=merchant_ids,
+            settlement_status=status,
         )
-        return PageResult[SettlementRead].create(
-            items=[SettlementRead.model_validate(row) for row in rows], total=total, page=page, page_size=page_size
+        counts = await self.repository.settlement_receivable_counts([row.id for row in rows])
+        items = [
+            SettlementRead.model_validate(row).model_copy(update={"receivable_count": counts.get(row.id, 0)})
+            for row in rows
+        ]
+        return PageResult[SettlementRead].create(items=items, total=total, page=page, page_size=page_size)
+
+    async def own_settlement_detail(self, user_id: UUID, settlement_id: UUID) -> MerchantSettlementDetailRead:
+        """只读返回商家本人单个结算批次的汇总、所属核销应收明细及付款/冲正时间线。"""
+        merchant = await LocalActorsService(self.session).require_merchant_readonly(user_id)
+        batch = await self.repository.settlement_for_merchant(settlement_id, merchant.id)
+        if batch is None:
+            raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="未找到本商家的结算批次")
+        receivable_rows = await self.repository.settlement_receivables(batch.id)
+        enriched_receivables = await self._enrich_receivables(receivable_rows)
+        events = [SettlementEventRead.model_validate(row) for row in await self.repository.events(batch.id)]
+        base = SettlementRead.model_validate(batch).model_copy(update={"receivable_count": len(enriched_receivables)})
+        return MerchantSettlementDetailRead(
+            **base.model_dump(),
+            receivables=enriched_receivables,
+            events=events,
         )
 
     async def create(self, data: SettlementCreate) -> SettlementRead:

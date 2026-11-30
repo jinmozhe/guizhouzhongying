@@ -1,15 +1,15 @@
 import { View } from '@tarojs/components'
 import {
-  ArrowLeft, ArrowRight, Cart, Category, Check, Clock, Close, Coupon, Del, Edit, Home, Jingdou,
-  Location, Minus, Order, Phone, Photograph, Plus, Prices, Refresh, Refund, Search, Service,
-  Share, ShieldCheck, Star, Tips, ToPay, ToReceive, Transit, User, Wallet, Weixin,
+  ArrowLeft, ArrowRight, Cart, Category, Check, Clock, Close, Copy, Coupon, Del, Edit, Eye, Home, Jingdou,
+  Location, Minus, Order, Phone, Photograph, Plus, Prices, Refresh, Refund, Scan, Search, Service,
+  Share, ShieldCheck, Star, Store, Success, Tips, ToPay, ToReceive, Transit, User, Wallet, Warning, Weixin,
 } from '@nutui/icons-react-taro'
 
 // Keep explicit imports so Babel loads only this application's icon subset.
 const icons = {
-  ArrowLeft, ArrowRight, Cart, Category, Check, Clock, Close, Coupon, Del, Edit, Home, Jingdou,
-  Location, Minus, Order, Phone, Photograph, Plus, Prices, Refresh, Refund, Search, Service,
-  Share, ShieldCheck, Star, Tips, ToPay, ToReceive, Transit, User, Wallet, Weixin,
+  ArrowLeft, ArrowRight, Cart, Category, Check, Clock, Close, Copy, Coupon, Del, Edit, Eye, Home, Jingdou,
+  Location, Minus, Order, Phone, Photograph, Plus, Prices, Refresh, Refund, Scan, Search, Service,
+  Share, ShieldCheck, Star, Store, Success, Tips, ToPay, ToReceive, Transit, User, Wallet, Warning, Weixin,
 }
 export type IconName = keyof typeof icons
 

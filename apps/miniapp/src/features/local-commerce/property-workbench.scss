@@ -1,0 +1,1093 @@
+@use '../../styles/tokens' as t;
+
+// 物业工作台与积分发放页共享标准配色语义 tokens，不另建独立主题。
+.property-wb-card {
+  margin-top: 22px;
+  padding: 24px;
+  border-radius: 26px;
+  background: t.$surface;
+}
+
+.property-wb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid t.$border;
+}
+
+.property-wb-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.property-wb-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.property-wb-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: t.$text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.property-wb-subtitle {
+  font-size: 24px;
+  color: t.$secondary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.property-wb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-height: 64px;
+  margin-top: -10px;
+  padding: 0 8px;
+  color: t.$info;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.property-wb-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 10px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.property-wb-badge--success {
+  background: t.$success-soft;
+  color: t.$success;
+}
+
+.property-wb-badge--warning {
+  background: t.$warning-soft;
+  color: t.$warning;
+}
+
+.property-wb-card button.property-wb-primary-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 92px;
+  margin-top: 22px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: t.$reward;
+  color: t.$text;
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.property-wb-card button.property-wb-primary-btn:active {
+  background: linear-gradient(t.$press-overlay, t.$press-overlay), t.$reward;
+}
+
+.property-wb-card button.property-wb-primary-btn--disabled {
+  background: t.$background;
+  color: t.$disabled;
+  border: 1px solid t.$border;
+}
+
+.property-wb-alert {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: t.$warning-soft;
+  color: t.$warning;
+  font-size: 24px;
+  line-height: 1.5;
+}
+
+.property-wb-pending-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: t.$warning-soft;
+  color: t.$warning;
+  font-size: 24px;
+  line-height: 1.5;
+}
+
+.property-wb-card button.property-wb-pending-btn {
+  flex: none;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid t.$warning;
+  color: t.$warning;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.property-wb-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+  padding: 22px 12px;
+  border-radius: 20px;
+  background: t.$reward-soft;
+}
+
+.property-wb-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+
+.property-wb-metric-val {
+  font-size: 30px;
+  font-weight: 700;
+  color: t.$text;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.property-wb-metric-val--reward {
+  color: t.$reward-ink;
+}
+
+.property-wb-metric-label {
+  font-size: 22px;
+  color: t.$secondary;
+}
+
+.property-wb-metrics-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: t.$danger-soft;
+  color: t.$danger;
+  font-size: 24px;
+}
+
+.property-wb-card button.property-wb-retry {
+  flex: none;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid t.$danger;
+  color: t.$danger;
+  font-size: 22px;
+}
+
+// 物业积分发放二级页专属组件样式。
+.pw-page {
+  padding: 24px 24px calc(48px + env(safe-area-inset-bottom));
+}
+
+.pw-page--with-footer {
+  padding-bottom: calc(180px + env(safe-area-inset-bottom));
+}
+
+.pw-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  margin-bottom: 24px;
+  border-radius: 22px;
+  background: t.$surface-tint;
+}
+
+.pw-tab {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  font-size: 28px;
+  font-weight: 500;
+  color: t.$text;
+}
+
+.pw-tab--active {
+  background: t.$primary;
+  color: t.$surface;
+  font-weight: 600;
+}
+
+.pw-stepper {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 4px 12px 26px;
+}
+
+.pw-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.pw-step-dot {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: t.$surface-tint;
+  color: t.$secondary;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.pw-step-dot--active {
+  background: t.$primary;
+  color: t.$surface;
+}
+
+.pw-step-label {
+  font-size: 26px;
+  color: t.$secondary;
+  font-weight: 500;
+}
+
+.pw-step-label--active {
+  color: t.$text;
+  font-weight: 700;
+}
+
+.pw-step-line {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: t.$border;
+}
+
+.pw-step-line--active {
+  background: t.$primary;
+}
+
+.pw-card {
+  padding: 28px 24px;
+  margin-bottom: 22px;
+  border-radius: 26px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+}
+
+.pw-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pw-card-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: t.$text;
+}
+
+.pw-info-badge {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: t.$surface-tint;
+  color: t.$info;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.pw-rule-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.pw-rule-tip-icon {
+  flex: none;
+  margin-top: 4px;
+  color: t.$info;
+}
+
+.pw-rule-tip-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+  line-height: 1.55;
+  color: t.$secondary;
+}
+
+.pw-phone-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 96px;
+  margin-top: 14px;
+  padding: 0 22px;
+  border-radius: 20px;
+  border: 2px solid t.$primary;
+  background: t.$surface;
+}
+
+.pw-phone-input-wrap--disabled {
+  border-color: t.$border;
+  background: t.$background;
+}
+
+.pw-phone-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 88px;
+  font-size: 30px;
+  color: t.$text;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-lookup-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 92px;
+  margin-top: 26px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: t.$surface-tint;
+  color: t.$secondary;
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.pw-lookup-btn::after {
+  border: 0;
+}
+
+.pw-lookup-btn--ready {
+  background: t.$primary;
+  color: t.$surface;
+}
+
+.pw-lookup-btn--ready:active {
+  background: t.$primary-pressed;
+}
+
+.pw-locked-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.pw-locked-phone {
+  flex: 1;
+  min-width: 0;
+  min-height: 84px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  border: 1px solid t.$border;
+  background: t.$background;
+  color: t.$secondary;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-change-btn {
+  flex: none;
+  min-width: 132px;
+  min-height: 84px;
+  margin: 0;
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  border: 1.5px solid t.$info;
+  background: t.$surface;
+  color: t.$info;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.pw-change-btn::after {
+  border: 0;
+}
+
+.pw-change-btn:active {
+  background: t.$surface-tint;
+}
+
+.pw-member-box {
+  margin-top: 22px;
+  padding: 24px;
+  border-radius: 22px;
+  background: t.$surface-tint;
+}
+
+.pw-member-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.pw-member-avatar {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: t.$surface;
+  color: t.$primary;
+}
+
+.pw-member-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.pw-target-name {
+  font-size: 32px;
+  font-weight: 700;
+  color: t.$text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pw-target-phone {
+  margin-top: 6px;
+  font-size: 24px;
+  color: t.$secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-member-balance {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid t.$border;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pw-target-balance-label {
+  font-size: 26px;
+  color: t.$secondary;
+}
+
+.pw-target-balance-val {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: t.$reward-soft;
+  color: t.$reward-ink;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-points-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 100px;
+  margin: 14px 0 20px;
+  padding: 0 24px;
+  border-radius: 20px;
+  border: 2px solid t.$primary;
+  background: t.$surface;
+}
+
+.pw-points-input-wrap--disabled {
+  border-color: t.$border;
+  background: t.$background;
+}
+
+.pw-points-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 92px;
+  font-size: 44px;
+  font-weight: 700;
+  color: t.$text;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-points-unit {
+  flex: none;
+  font-size: 28px;
+  color: t.$secondary;
+}
+
+.pw-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pw-preset-btn {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: t.$background;
+  border: 1.5px solid t.$border;
+  color: t.$text;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-preset-btn--active {
+  background: t.$reward-soft;
+  border-color: t.$reward;
+  color: t.$reward-ink;
+}
+
+.pw-projected-row {
+  font-size: 24px;
+  color: t.$secondary;
+  line-height: 1.5;
+}
+
+.pw-projected-val {
+  font-size: 26px;
+  font-weight: 700;
+  color: t.$reward-ink;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-section-divider {
+  height: 1px;
+  margin: 24px 0;
+  background: t.$border;
+}
+
+.pw-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pw-note-counter {
+  font-size: 24px;
+  color: t.$secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-note-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 136px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  border-radius: 20px;
+  border: 1px solid t.$border;
+  background: t.$background;
+  font-size: 28px;
+  line-height: 1.5;
+  color: t.$text;
+}
+
+.pw-note-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.pw-note-chip {
+  min-height: 62px;
+  padding: 0 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: t.$surface-tint;
+  color: t.$text;
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.pw-note-chip--active {
+  background: t.$primary;
+  color: t.$surface;
+  font-weight: 600;
+}
+
+.pw-footer-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 20px 24px calc(20px + env(safe-area-inset-bottom));
+  background: t.$surface;
+  border-top: 1px solid t.$border;
+}
+
+.pw-submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 92px;
+  margin: 0;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: t.$reward;
+  color: t.$text;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.pw-submit-btn::after {
+  border: 0;
+}
+
+.pw-submit-btn:active {
+  background: linear-gradient(t.$press-overlay, t.$press-overlay), t.$reward;
+}
+
+.pw-submit-btn--disabled {
+  background: t.$background;
+  color: t.$disabled;
+  border: 1px solid t.$border;
+}
+
+.pw-grant-points {
+  font-size: 34px;
+  font-weight: 700;
+  color: t.$reward-ink;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-field-label {
+  margin-top: 20px;
+  font-size: 26px;
+  font-weight: 700;
+  color: t.$text;
+}
+
+.pw-field-hint {
+  margin-top: 12px;
+  font-size: 24px;
+  color: t.$secondary;
+  line-height: 1.5;
+}
+
+.pw-pending-card {
+  padding: 24px;
+  margin-bottom: 20px;
+  border-radius: 20px;
+  background: t.$warning-soft;
+  border: 1px solid t.$warning;
+}
+
+.pw-pending-title {
+  font-size: 30px;
+  font-weight: 700;
+  color: t.$warning;
+  margin-bottom: 12px;
+}
+
+.pw-clear-link {
+  flex: none;
+  padding: 12px 10px;
+  font-size: 24px;
+  color: t.$secondary;
+}
+
+// 发放成功结果凭证卡片与双通栏胶囊按钮。
+.pw-success-card {
+  padding: 44px 28px 18px;
+  margin-bottom: 24px;
+  border-radius: 26px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pw-success-badge {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: t.$success-soft;
+  color: t.$success;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pw-success-heading {
+  margin-top: 24px;
+  font-size: 36px;
+  font-weight: 700;
+  color: t.$success;
+}
+
+.pw-success-amount {
+  margin-top: 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  color: t.$reward-ink;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.pw-success-plus {
+  font-size: 36px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.pw-success-num {
+  font-size: 72px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.pw-success-unit {
+  font-size: 30px;
+  font-weight: 700;
+  margin-left: 8px;
+}
+
+.pw-success-sub {
+  margin-top: 12px;
+  font-size: 26px;
+  color: t.$secondary;
+}
+
+.pw-success-rows {
+  width: 100%;
+  margin-top: 32px;
+}
+
+.pw-success-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  border-top: 1px solid t.$border;
+}
+
+.pw-success-row-label {
+  flex: none;
+  font-size: 26px;
+  color: t.$secondary;
+}
+
+.pw-success-row-val {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 28px;
+  font-weight: 600;
+  color: t.$text;
+  overflow-wrap: anywhere;
+}
+
+.pw-success-row-val--num {
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-success-tip {
+  padding: 0 6px;
+  margin-bottom: 32px;
+}
+
+.pw-success-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pw-outline-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 92px;
+  margin: 0;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 2px solid t.$info;
+  background: t.$surface;
+  color: t.$info;
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.pw-outline-pill-btn::after {
+  border: 0;
+}
+
+.pw-outline-pill-btn:active {
+  background: t.$surface-tint;
+}
+
+// 发放记录页统计卡、胶囊筛选、搜索栏与记录卡片。
+.pw-stats-card {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 26px 8px;
+  margin-bottom: 24px;
+  border-radius: 26px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+}
+
+.pw-stat-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 22px;
+  min-width: 0;
+}
+
+.pw-stat-col--divider {
+  border-left: 1px solid t.$border;
+}
+
+.pw-stat-label {
+  font-size: 24px;
+  color: t.$secondary;
+}
+
+.pw-stat-points {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: t.$reward-ink;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.pw-stat-num {
+  font-size: 40px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.pw-stat-unit {
+  flex: none;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.pw-stat-count {
+  font-size: 24px;
+  color: t.$secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.pw-filter-chip {
+  min-height: 64px;
+  padding: 0 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+  color: t.$text;
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.pw-filter-chip--active {
+  background: t.$primary;
+  border-color: t.$primary;
+  color: t.$surface;
+  font-weight: 600;
+}
+
+.pw-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 8px 8px 8px 24px;
+  border-radius: 999px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+}
+
+.pw-search-icon {
+  flex: none;
+  color: t.$secondary;
+}
+
+.pw-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  font-size: 26px;
+  color: t.$text;
+}
+
+.pw-search-clear {
+  flex: none;
+  padding: 10px 12px;
+  color: t.$secondary;
+  font-size: 24px;
+}
+
+.pw-search-btn {
+  flex: none;
+  padding: 14px 32px;
+  border-radius: 999px;
+  background: t.$primary;
+  color: t.$surface;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.pw-records-total {
+  margin-bottom: 18px;
+  padding-left: 4px;
+  font-size: 24px;
+  color: t.$secondary;
+}
+
+.pw-record-card {
+  padding: 26px 24px;
+  margin-bottom: 22px;
+  border-radius: 26px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+}
+
+.pw-record-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid t.$border;
+}
+
+.pw-record-user {
+  flex: 1;
+  min-width: 0;
+}
+
+.pw-record-name {
+  font-size: 30px;
+  font-weight: 700;
+  color: t.$text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pw-record-phone {
+  margin-top: 6px;
+  font-size: 24px;
+  color: t.$secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.pw-record-points {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: t.$reward-ink;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.pw-record-points-num {
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.pw-record-points-unit {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.pw-record-body {
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pw-record-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 26px;
+}
+
+.pw-record-label {
+  flex: none;
+  color: t.$secondary;
+}
+
+.pw-record-val {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: t.$text;
+  overflow-wrap: anywhere;
+}
+
+.pw-record-val--num {
+  font-variant-numeric: tabular-nums;
+}

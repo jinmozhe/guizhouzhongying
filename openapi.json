@@ -1106,6 +1106,41 @@
               "title": "Page Size"
             },
             "description": "每页数量"
+          },
+          {
+            "name": "date_range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "today",
+                "7d",
+                "month"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Date Range"
+            }
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按受赠会员完整手机号精确筛选，支持 11 位或 E.164",
+              "title": "Phone"
+            },
+            "description": "按受赠会员完整手机号精确筛选，支持 11 位或 E.164"
           }
         ],
         "responses": {
@@ -1178,6 +1213,32 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/property/overview": {
+      "get": {
+        "tags": [
+          "到店商家与物业"
+        ],
+        "summary": "查看本人物业积分发放聚合概览",
+        "operationId": "property_overview_api_v1_property_overview_get",
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PropertyOverviewRead_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
       }
     },
     "/api/v1/orders/{order_id}/redemption": {
@@ -1320,6 +1381,202 @@
         ]
       }
     },
+    "/api/v1/merchant/overview": {
+      "get": {
+        "tags": [
+          "到店商家与物业"
+        ],
+        "summary": "查看本商家经营与财务聚合概览",
+        "operationId": "merchant_overview_api_v1_merchant_overview_get",
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_MerchantOverviewRead_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/merchant/pending-orders": {
+      "get": {
+        "tags": [
+          "到店商家与物业"
+        ],
+        "summary": "分页查看本商家待到店核销订单只读备货摘要",
+        "operationId": "merchant_pending_orders_api_v1_merchant_pending_orders_get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "页码，从一开始",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "页码，从一开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "每页数量",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "每页数量"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "expiring",
+                "newest"
+              ],
+              "type": "string",
+              "default": "expiring",
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_MerchantPendingOrderRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/merchant/store": {
+      "get": {
+        "tags": [
+          "到店商家与物业"
+        ],
+        "summary": "只读查看本商家门店资料快照",
+        "operationId": "own_merchant_store_api_v1_merchant_store_get",
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_MerchantStoreRead_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/merchant/products": {
+      "get": {
+        "tags": [
+          "到店商家与物业"
+        ],
+        "summary": "分页只读查看本商家在售商品及 SKU 库存与积分上限",
+        "operationId": "own_merchant_products_api_v1_merchant_products_get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "页码，从一开始",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "页码，从一开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "每页数量",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "每页数量"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_MerchantStoreProductRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/merchant/redemptions": {
       "get": {
         "tags": [
@@ -1359,6 +1616,41 @@
               "title": "Page Size"
             },
             "description": "每页数量"
+          },
+          {
+            "name": "date_range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "today",
+                "7d",
+                "month"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Date Range"
+            }
+          },
+          {
+            "name": "order_search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按订单 ID 子串筛选",
+              "title": "Order Search"
+            },
+            "description": "按订单 ID 子串筛选"
           }
         ],
         "responses": {
@@ -1424,6 +1716,26 @@
               "title": "Page Size"
             },
             "description": "每页数量"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unsettled",
+                    "settled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
           }
         ],
         "responses": {
@@ -1489,6 +1801,26 @@
               "title": "Page Size"
             },
             "description": "每页数量"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "paid"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
           }
         ],
         "responses": {
@@ -1498,6 +1830,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResponseModel_PageResult_SettlementRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/merchant/settlements/{settlement_id}": {
+      "get": {
+        "tags": [
+          "到店商家与物业"
+        ],
+        "summary": "商家查看单个结算批次明细及付款冲正历史",
+        "operationId": "own_settlement_detail_api_v1_merchant_settlements__settlement_id__get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "settlement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Settlement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_MerchantSettlementDetailRead_"
                 }
               }
             }
@@ -27842,6 +28222,248 @@
         ],
         "title": "MerchantInput"
       },
+      "MerchantOrderItemSummaryRead": {
+        "properties": {
+          "product_name": {
+            "type": "string",
+            "title": "Product Name",
+            "description": "成交商品名称"
+          },
+          "sku_code": {
+            "type": "string",
+            "title": "Sku Code",
+            "description": "成交 SKU 编码"
+          },
+          "specifications": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Specifications",
+            "description": "成交规格快照"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Quantity",
+            "description": "成交数量"
+          },
+          "unit_price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Unit Price",
+            "description": "成交单价"
+          },
+          "line_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Line Amount",
+            "description": "成交行小计"
+          },
+          "points_deduction": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Points Deduction",
+            "description": "行分摊抵扣积分",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_name",
+          "sku_code",
+          "quantity",
+          "unit_price",
+          "line_amount"
+        ],
+        "title": "MerchantOrderItemSummaryRead"
+      },
+      "MerchantOverviewRead": {
+        "properties": {
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Merchant Id",
+            "description": "商家标识"
+          },
+          "merchant_name": {
+            "type": "string",
+            "title": "Merchant Name",
+            "description": "商家名称"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "当前商家是否启用"
+          },
+          "today_redeemed_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Today Redeemed Count",
+            "description": "今日已核销笔数（北京时间）"
+          },
+          "today_redeemed_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Today Redeemed Amount",
+            "description": "今日已核销成交总额"
+          },
+          "month_redeemed_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Month Redeemed Count",
+            "description": "本月已核销笔数（北京时间）"
+          },
+          "month_redeemed_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Month Redeemed Amount",
+            "description": "本月已核销成交总额"
+          },
+          "total_redeemed_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Redeemed Count",
+            "description": "累计已核销笔数"
+          },
+          "total_redeemed_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Redeemed Amount",
+            "description": "累计已核销成交总额"
+          },
+          "pending_voucher_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pending Voucher Count",
+            "description": "待到店核销且未过期的订单数"
+          },
+          "unsettled_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Unsettled Amount",
+            "description": "待平台对账组批应收总额"
+          },
+          "pending_payout_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Pending Payout Amount",
+            "description": "已组批待平台线下打款总额"
+          },
+          "paid_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Paid Amount",
+            "description": "平台已登记线下结清总额"
+          },
+          "total_receivable_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Receivable Amount",
+            "description": "累计全额应收总额"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "merchant_id",
+          "merchant_name",
+          "is_active",
+          "today_redeemed_count",
+          "today_redeemed_amount",
+          "month_redeemed_count",
+          "month_redeemed_amount",
+          "total_redeemed_count",
+          "total_redeemed_amount",
+          "pending_voucher_count",
+          "unsettled_amount",
+          "pending_payout_amount",
+          "paid_amount",
+          "total_receivable_amount"
+        ],
+        "title": "MerchantOverviewRead"
+      },
+      "MerchantPendingOrderRead": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id",
+            "description": "待核销订单标识"
+          },
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Merchant Id",
+            "description": "所属商家标识"
+          },
+          "order_gross_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Order Gross Amount",
+            "description": "完整成交总额"
+          },
+          "cash_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cash Amount",
+            "description": "消费者微信实付"
+          },
+          "points_deduction": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Points Deduction",
+            "description": "积分抵扣数量"
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Paid At",
+            "description": "支付成交时间"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "七天核销截止时间"
+          },
+          "buyer_display_name": {
+            "type": "string",
+            "title": "Buyer Display Name",
+            "description": "买家脱敏称呼，不含手机号",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "订单商品摘要"
+          },
+          "item_details": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantOrderItemSummaryRead"
+            },
+            "type": "array",
+            "title": "Item Details",
+            "description": "结构化商品与规格明细"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "order_id",
+          "merchant_id",
+          "order_gross_amount",
+          "cash_amount",
+          "points_deduction",
+          "paid_at",
+          "expires_at"
+        ],
+        "title": "MerchantPendingOrderRead"
+      },
       "MerchantRead": {
         "properties": {
           "name": {
@@ -27998,6 +28620,331 @@
           "revision"
         ],
         "title": "MerchantRead"
+      },
+      "MerchantSettlementDetailRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "merchant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Merchant Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount",
+            "description": "业务金额，单位人民币元"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "当前状态代码"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          },
+          "payment_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Reference",
+            "description": "已确认支付参考号"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At",
+            "description": "可信支付确认时间"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "资源并发控制版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "receivable_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receivable Count",
+            "description": "批次包含的核销应收笔数"
+          },
+          "receivables": {
+            "items": {
+              "$ref": "#/components/schemas/ReceivableRead"
+            },
+            "type": "array",
+            "title": "Receivables",
+            "description": "该批次绑定的全部核销应收明细"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/SettlementEventRead"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "不可变的付款登记与纠错冲正时间线"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "merchant_id",
+          "amount",
+          "status",
+          "request_id",
+          "payment_reference",
+          "paid_at",
+          "revision",
+          "created_at"
+        ],
+        "title": "MerchantSettlementDetailRead"
+      },
+      "MerchantStoreProductRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "商品标识"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "商品名称"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "on_sale",
+              "off_sale"
+            ],
+            "title": "Status",
+            "description": "商品状态"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url",
+            "description": "封面原图路径"
+          },
+          "cover_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Thumb Url",
+            "description": "封面缩略图路径"
+          },
+          "total_available_stock": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Available Stock",
+            "description": "启用 SKU 合计可售库存"
+          },
+          "skus": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantStoreSkuRead"
+            },
+            "type": "array",
+            "title": "Skus",
+            "description": "启用且未归档 SKU 列表"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "total_available_stock"
+        ],
+        "title": "MerchantStoreProductRead"
+      },
+      "MerchantStoreRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "商家标识"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "商家名称"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "商家启用状态"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url",
+            "description": "商家 LOGO 公开路径"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "线下消费地址"
+          },
+          "has_coordinates": {
+            "type": "boolean",
+            "title": "Has Coordinates",
+            "description": "是否已配置门店地图坐标"
+          },
+          "business_hours": {
+            "type": "string",
+            "title": "Business Hours",
+            "description": "营业时间"
+          },
+          "public_phone": {
+            "type": "string",
+            "title": "Public Phone",
+            "description": "公开联系电话"
+          },
+          "auth_phone_masked": {
+            "type": "string",
+            "title": "Auth Phone Masked",
+            "description": "脱敏后的核销授权手机号"
+          },
+          "album_image_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Album Image Count",
+            "description": "门店相册张数"
+          },
+          "on_sale_product_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "On Sale Product Count",
+            "description": "在售到店商品数"
+          },
+          "pending_voucher_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pending Voucher Count",
+            "description": "当前待到店核销订单数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_active",
+          "address",
+          "has_coordinates",
+          "business_hours",
+          "public_phone",
+          "auth_phone_masked",
+          "album_image_count",
+          "on_sale_product_count",
+          "pending_voucher_count"
+        ],
+        "title": "MerchantStoreRead"
+      },
+      "MerchantStoreSkuRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "SKU 标识"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "SKU 编码"
+          },
+          "specifications": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Specifications",
+            "description": "规格组合"
+          },
+          "price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Price",
+            "description": "基础售价"
+          },
+          "max_points_deduction": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Max Points Deduction",
+            "description": "单件最高可抵积分"
+          },
+          "available_stock": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Available Stock",
+            "description": "当前可售库存"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "price",
+          "max_points_deduction",
+          "available_stock"
+        ],
+        "title": "MerchantStoreSkuRead"
       },
       "MerchantUpdate": {
         "properties": {
@@ -30102,6 +31049,53 @@
         ],
         "title": "PageResult[MembershipQualificationEventRead]"
       },
+      "PageResult_MerchantPendingOrderRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantPendingOrderRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[MerchantPendingOrderRead]"
+      },
       "PageResult_MerchantRead_": {
         "properties": {
           "items": {
@@ -30148,6 +31142,53 @@
           "total_pages"
         ],
         "title": "PageResult[MerchantRead]"
+      },
+      "PageResult_MerchantStoreProductRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantStoreProductRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[MerchantStoreProductRead]"
       },
       "PageResult_OperatorRead_": {
         "properties": {
@@ -32527,6 +33568,30 @@
             "format": "date-time",
             "title": "Created At",
             "description": "创建时间"
+          },
+          "target_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Display Name",
+            "description": "受赠会员展示名称"
+          },
+          "target_phone_masked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Phone Masked",
+            "description": "受赠会员脱敏手机号"
           }
         },
         "type": "object",
@@ -32540,6 +33605,73 @@
           "created_at"
         ],
         "title": "PropertyGrantRead"
+      },
+      "PropertyOverviewRead": {
+        "properties": {
+          "operator_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operator Id",
+            "description": "物业授权标识"
+          },
+          "operator_name": {
+            "type": "string",
+            "title": "Operator Name",
+            "description": "物业授权名称"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "当前物业授权是否启用"
+          },
+          "today_grant_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Today Grant Count",
+            "description": "今日已发放笔数（北京时间）"
+          },
+          "today_grant_points": {
+            "type": "string",
+            "title": "Today Grant Points",
+            "description": "今日已发放总积分字符串"
+          },
+          "month_grant_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Month Grant Count",
+            "description": "本月已发放笔数（北京时间）"
+          },
+          "month_grant_points": {
+            "type": "string",
+            "title": "Month Grant Points",
+            "description": "本月已发放总积分字符串"
+          },
+          "total_grant_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Grant Count",
+            "description": "累计已发放笔数"
+          },
+          "total_grant_points": {
+            "type": "string",
+            "title": "Total Grant Points",
+            "description": "累计已发放总积分字符串"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operator_id",
+          "operator_name",
+          "is_active",
+          "today_grant_count",
+          "today_grant_points",
+          "month_grant_count",
+          "month_grant_points",
+          "total_grant_count",
+          "total_grant_points"
+        ],
+        "title": "PropertyOverviewRead"
       },
       "PropertyTargetRead": {
         "properties": {
@@ -32571,6 +33703,19 @@
             "format": "date-time",
             "title": "Phone Verified At",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "available_points": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Points",
+            "description": "目标会员当前可用积分；历史用户尚未初始化积分账户时为空"
           }
         },
         "type": "object",
@@ -33543,6 +34688,44 @@
             "format": "date-time",
             "title": "Created At",
             "description": "创建时间"
+          },
+          "items_summary": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items Summary",
+            "description": "核销订单商品摘要"
+          },
+          "redeemed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeemed At",
+            "description": "核销时间"
+          },
+          "settlement_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unsettled",
+                  "open",
+                  "paid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Status",
+            "description": "结算状态：unsettled待对账、open待打款、paid已结清"
           }
         },
         "type": "object",
@@ -33929,6 +35112,41 @@
             "type": "string",
             "title": "Status",
             "description": "当前状态代码"
+          },
+          "cash_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Cash Amount",
+            "description": "消费者微信实付金额",
+            "default": "0.00"
+          },
+          "points_deduction": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Points Deduction",
+            "description": "订单抵扣积分数量",
+            "default": 0
+          },
+          "order_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Created At",
+            "description": "订单创建时间"
+          },
+          "item_details": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantOrderItemSummaryRead"
+            },
+            "type": "array",
+            "title": "Item Details",
+            "description": "结构化商品与规格明细"
           }
         },
         "type": "object",
@@ -36076,6 +37294,102 @@
         ],
         "title": "ResponseModel[MerchantDetailRead]"
       },
+      "ResponseModel_MerchantOverviewRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantOverviewRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[MerchantOverviewRead]"
+      },
+      "ResponseModel_MerchantSettlementDetailRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantSettlementDetailRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[MerchantSettlementDetailRead]"
+      },
+      "ResponseModel_MerchantStoreRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantStoreRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[MerchantStoreRead]"
+      },
       "ResponseModel_MiniappRegistrationRead_": {
         "properties": {
           "code": {
@@ -37133,6 +38447,38 @@
         ],
         "title": "ResponseModel[PageResult[MembershipQualificationEventRead]]"
       },
+      "ResponseModel_PageResult_MerchantPendingOrderRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_MerchantPendingOrderRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[MerchantPendingOrderRead]]"
+      },
       "ResponseModel_PageResult_MerchantRead__": {
         "properties": {
           "code": {
@@ -37164,6 +38510,38 @@
           "request_id"
         ],
         "title": "ResponseModel[PageResult[MerchantRead]]"
+      },
+      "ResponseModel_PageResult_MerchantStoreProductRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_MerchantStoreProductRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[MerchantStoreProductRead]]"
       },
       "ResponseModel_PageResult_OperatorRead__": {
         "properties": {
@@ -38028,6 +39406,38 @@
           "request_id"
         ],
         "title": "ResponseModel[PropertyGrantRead]"
+      },
+      "ResponseModel_PropertyOverviewRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PropertyOverviewRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PropertyOverviewRead]"
       },
       "ResponseModel_PropertyTargetRead_": {
         "properties": {
@@ -39727,6 +41137,19 @@
             "format": "date-time",
             "title": "Created At",
             "description": "创建时间"
+          },
+          "receivable_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receivable Count",
+            "description": "批次包含的核销应收笔数"
           }
         },
         "type": "object",
@@ -42214,6 +43637,70 @@
             ],
             "title": "Order Gross Amount",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "cash_amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Amount",
+            "description": "消费者微信实付金额"
+          },
+          "points_deduction": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points Deduction",
+            "description": "订单抵扣积分数量"
+          },
+          "item_details": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantOrderItemSummaryRead"
+            },
+            "type": "array",
+            "title": "Item Details",
+            "description": "结构化商品与规格明细"
+          },
+          "settlement_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unsettled",
+                  "open",
+                  "paid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Status",
+            "description": "关联应收的结算状态：unsettled待对账、open待打款、paid已结清"
+          },
+          "settlement_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Id",
+            "description": "已入账时的结算批次 ID"
           }
         },
         "type": "object",

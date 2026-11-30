@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -24,7 +24,12 @@ from app.services.local_commerce_schemas import (
     LocalRolesRead,
     MerchantDetailRead,
     MerchantInput,
+    MerchantOverviewRead,
+    MerchantPendingOrderRead,
     MerchantRead,
+    MerchantSettlementDetailRead,
+    MerchantStoreProductRead,
+    MerchantStoreRead,
     MerchantUpdate,
     OperatorInput,
     OperatorRead,
@@ -32,6 +37,7 @@ from app.services.local_commerce_schemas import (
     PhoneLookup,
     PropertyGrantCreate,
     PropertyGrantRead,
+    PropertyOverviewRead,
     PropertyTargetRead,
     PublicMerchantDetailRead,
     PublicMerchantRead,
@@ -250,15 +256,32 @@ async def grant_request(request_id: UUID, service: LocalActors, current: LocalUs
 
 
 @router.get(
+    "/property/overview",
+    response_model=ResponseModel[PropertyOverviewRead],
+    summary="查看本人物业积分发放聚合概览",
+)
+async def property_overview(service: LocalActors, current: LocalUser) -> ResponseModel[PropertyOverviewRead]:
+    return success_response(data=await service.property_overview(current.user.id), request_id=current_request_id())
+
+
+@router.get(
     "/property/points/grants",
     response_model=ResponseModel[PageResult[PropertyGrantRead]],
     summary="查询本人物业发放记录",
 )
 async def grants(
-    service: LocalActors, current: LocalUser, page: Page = 1, page_size: PageSize = 20
+    service: LocalActors,
+    current: LocalUser,
+    page: Page = 1,
+    page_size: PageSize = 20,
+    date_range: Literal["all", "today", "7d", "month"] = "all",
+    phone: Annotated[
+        str | None, Query(max_length=32, description="按受赠会员完整手机号精确筛选，支持 11 位或 E.164")
+    ] = None,
 ) -> ResponseModel[PageResult[PropertyGrantRead]]:
     return success_response(
-        data=await service.grants(current.user.id, page, page_size), request_id=current_request_id()
+        data=await service.grants(current.user.id, page, page_size, date_range=date_range, phone=phone),
+        request_id=current_request_id(),
     )
 
 
@@ -290,13 +313,69 @@ async def redemption_confirm(
 
 
 @router.get(
+    "/merchant/overview",
+    response_model=ResponseModel[MerchantOverviewRead],
+    summary="查看本商家经营与财务聚合概览",
+)
+async def merchant_overview(service: Redemptions, current: LocalUser) -> ResponseModel[MerchantOverviewRead]:
+    return success_response(data=await service.overview(current.user.id), request_id=current_request_id())
+
+
+@router.get(
+    "/merchant/pending-orders",
+    response_model=ResponseModel[PageResult[MerchantPendingOrderRead]],
+    summary="分页查看本商家待到店核销订单只读备货摘要",
+)
+async def merchant_pending_orders(
+    service: Redemptions,
+    current: LocalUser,
+    page: Page = 1,
+    page_size: PageSize = 20,
+    sort: Literal["expiring", "newest"] = "expiring",
+) -> ResponseModel[PageResult[MerchantPendingOrderRead]]:
+    return success_response(
+        data=await service.pending_orders(current.user.id, page, page_size, sort=sort),
+        request_id=current_request_id(),
+    )
+
+
+@router.get(
+    "/merchant/store",
+    response_model=ResponseModel[MerchantStoreRead],
+    summary="只读查看本商家门店资料快照",
+)
+async def own_merchant_store(service: LocalActors, current: LocalUser) -> ResponseModel[MerchantStoreRead]:
+    return success_response(data=await service.own_store(current.user.id), request_id=current_request_id())
+
+
+@router.get(
+    "/merchant/products",
+    response_model=ResponseModel[PageResult[MerchantStoreProductRead]],
+    summary="分页只读查看本商家在售商品及 SKU 库存与积分上限",
+)
+async def own_merchant_products(
+    service: LocalActors, current: LocalUser, page: Page = 1, page_size: PageSize = 20
+) -> ResponseModel[PageResult[MerchantStoreProductRead]]:
+    return success_response(
+        data=await service.own_products(current.user.id, page, page_size),
+        request_id=current_request_id(),
+    )
+
+
+@router.get(
     "/merchant/redemptions", response_model=ResponseModel[PageResult[VoucherRead]], summary="查看本商家整单核销记录"
 )
 async def redemption_records(
-    service: Redemptions, current: LocalUser, page: Page = 1, page_size: PageSize = 20
+    service: Redemptions,
+    current: LocalUser,
+    page: Page = 1,
+    page_size: PageSize = 20,
+    date_range: Literal["all", "today", "7d", "month"] = "all",
+    order_search: Annotated[str | None, Query(max_length=64, description="按订单 ID 子串筛选")] = None,
 ) -> ResponseModel[PageResult[VoucherRead]]:
     return success_response(
-        data=await service.records(current.user.id, page, page_size), request_id=current_request_id()
+        data=await service.records(current.user.id, page, page_size, date_range=date_range, order_search=order_search),
+        request_id=current_request_id(),
     )
 
 
@@ -304,10 +383,15 @@ async def redemption_records(
     "/merchant/receivables", response_model=ResponseModel[PageResult[ReceivableRead]], summary="商家查看本人全额应收"
 )
 async def own_receivables(
-    service: MerchantFinance, current: LocalUser, page: Page = 1, page_size: PageSize = 20
+    service: MerchantFinance,
+    current: LocalUser,
+    page: Page = 1,
+    page_size: PageSize = 20,
+    status: Literal["unsettled", "settled"] | None = None,
 ) -> ResponseModel[PageResult[ReceivableRead]]:
     return success_response(
-        data=await service.receivables(page, page_size, None, current.user.id), request_id=current_request_id()
+        data=await service.receivables(page, page_size, None, current.user.id, status=status),
+        request_id=current_request_id(),
     )
 
 
@@ -315,10 +399,29 @@ async def own_receivables(
     "/merchant/settlements", response_model=ResponseModel[PageResult[SettlementRead]], summary="商家查看本人结算"
 )
 async def own_settlements(
-    service: MerchantFinance, current: LocalUser, page: Page = 1, page_size: PageSize = 20
+    service: MerchantFinance,
+    current: LocalUser,
+    page: Page = 1,
+    page_size: PageSize = 20,
+    status: Literal["open", "paid"] | None = None,
 ) -> ResponseModel[PageResult[SettlementRead]]:
     return success_response(
-        data=await service.settlements(page, page_size, None, current.user.id), request_id=current_request_id()
+        data=await service.settlements(page, page_size, None, current.user.id, status=status),
+        request_id=current_request_id(),
+    )
+
+
+@router.get(
+    "/merchant/settlements/{settlement_id}",
+    response_model=ResponseModel[MerchantSettlementDetailRead],
+    summary="商家查看单个结算批次明细及付款冲正历史",
+)
+async def own_settlement_detail(
+    settlement_id: UUID, service: MerchantFinance, current: LocalUser
+) -> ResponseModel[MerchantSettlementDetailRead]:
+    return success_response(
+        data=await service.own_settlement_detail(current.user.id, settlement_id),
+        request_id=current_request_id(),
     )
 
 

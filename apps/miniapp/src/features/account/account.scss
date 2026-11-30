@@ -35,6 +35,9 @@
 .account-welcome { font-size: 24px; color: t.$account-muted; }
 .account-roles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .account-role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   max-width: 100%;
   padding: 4px 14px;
   border-radius: 999px;
@@ -45,6 +48,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.account-role-icon { flex: none; }
 .account-role-tag--member { background: t.$surface-tint; color: t.$info; }
 .account-role-tag--merchant { background: t.$primary-soft; color: t.$primary; }
 .account-role-tag--property { background: t.$reward-soft; color: t.$reward-ink; }
