@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+### 小程序物业工作台与积分发放完善
+
+- 后端在 `apps/backend/app/api/local_commerce_router.py`、`local_commerce_schemas.py`、`local_actors.py` 与 `db/repositories/local_commerce.py` 中完成物业发分与台账查询升级（无数据库表结构或迁移变更）：新增 `require_property_readonly` 鉴权依赖与 `GET /api/v1/property/overview`（北京时间今日/本月/累计发放笔数与大整数积分字符串聚合，支持停用态只读查历史）；向后兼容扩展 `PropertyTargetRead.available_points`（查会员时返回目标当前可用积分，兼容管理端绑定查人接口）与 `PropertyGrantRead`（补充 `target_display_name` 与 `target_phone_masked` 批量脱敏回填，取代前端裸 UUID 展示）；扩展 `GET /api/v1/property/points/grants` 支持 `date_range`（`all/today/7d/month`）与完整手机号精确反查（严禁片段模糊扫号），并将记录分页与 `GET /api/v1/property/points/grants/by-request/{request_id}` 开放停用态本人只读查看（查人与发分写入继续严格校验启用态）。同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 小程序在“我的”页面新增独立“物业工作台”卡片（`PropertyWorkbenchCard.tsx`，全量消费标准配色 tokens，并移除原“我的服务”中重复的“物业发放积分”格子）：展示物业名称与启停状态胶囊、简洁通栏「给业主发放积分」主按钮、右上角「发放记录」入口、本地未确认请求与停用态警示条及今日发放/今日发分/累计发分三列速览条（与精简后的商家工作台布局对称，不设底部快捷图标栏）；同步将 `PropertyPointsPage.tsx` 重构为“发放积分 / 发放记录”双 Tab 页面，查会员确认卡展示目标昵称、脱敏手机号与当前可用积分（未建账明确拦截提示），内置 `50 / 100 / 200 / 500` 常用积分胶囊与常用备注快捷标签（仅填入不自动提交），保留强确认弹窗与原请求幂等恢复并新增成功结果卡，记录页支持统计看板、时间筛选、完整手机号精确反查及触底连续加载，并补齐 `/subpackages/local/property/index` 带参认证回跳白名单。全栈轻量与治理门禁通过；重型自动化测试与微信真机动态验收未执行。
+
+### 小程序商家工作台与全栈经营财务功能完善
+
+- 后端在 `apps/backend/app/api/local_commerce_router.py`、`local_commerce_schemas.py`、`local_actors.py`、`redemptions.py`、`merchant_finance.py` 及对应 Repository 中实现商家工作台全栈只读与核销增强能力（无数据库表结构或迁移变更）：新增 `GET /api/v1/merchant/overview`（北京时间今日/本月/累计核销、待核销订单数与待对账/待打款/已结清/累计全额应收聚合）、`GET /api/v1/merchant/pending-orders`（脱敏待核销备货单，严禁返回核销码、二维码与买家完整手机号）、`GET /api/v1/merchant/settlements/{settlement_id}`（批次汇总、所属核销应收明细与不可变付款/冲正历史时间线）、`GET /api/v1/merchant/store`（门店只读资料快照与脱敏授权手机号）与 `GET /api/v1/merchant/products`（本店在售到店商品及各 SKU 售价、单件最高可抵积分与实时可用库存）；向后兼容扩展核销预览/记录与应收/结算查询字段及筛选参数，并将商家本人只读查询统一由 `require_merchant_readonly` 鉴权以支持已停用商家继续核对历史账目（核销写入仍严格校验启用态）。同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 小程序在公共 `Icon` 组件按需新增 NutUI `Scan`、`Store`、`Copy` 图标，将“我的”页面原混排的商家格子升级为独立“商家工作台”卡片（`MerchantWorkbenchCard.tsx`）：支持点击主按钮一键调起微信扫码经纯内存一次性中转直达核销自动预览、今日经营与待对账速览、停用态警示与四大快捷入口；重构 `RedemptionPage.tsx`（扫码自动预览、结构化商品规格与现金/积分明细、原 `request_id` 幂等恢复、成功结果卡直达继续扫码与应收账单、核销记录按时间/订单号筛选与触底连续加载）与 `MerchantFinancePage.tsx`（顶部四指标汇总卡、核销应收与结算批次双 Tab 及状态筛选）；新增 `MerchantSettlementDetailPage.tsx`（批次订单清单、付款凭据复制与付款/冲正时间线）与 `MerchantStorePage.tsx`（门店只读自查、待核销备货单、在售商品库存与积分上限清单、主页预览及微信卡片转发），并同步公开门店详情页 `useShareAppMessage` 转发能力与认证回跳白名单。全栈轻量与治理门禁通过；重型自动化测试与微信真机动态验收未执行。
+
 ### 小程序订单列表视觉重构与本人待处理订单计数接口
 
 - 后端在 `apps/backend/app/api/transaction_router.py`（置于 `/orders/{order_id}` 之前）、`trade_queries.py`、`trade_query_schemas.py` 与 `lifecycle/schemas.py` 中新增无破坏性本人只读聚合接口 `GET /api/v1/orders/summary`（返回 `pending_payment` 与 `awaiting_delivery` 全量笔数），扩展 `TradeFilter` 支持 `refund_completed` 筛选并在 `FulfillmentRead` 补充只读可选字段 `cancelled_at`（保持既有接口零破坏、零冲突），同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。

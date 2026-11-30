@@ -6297,6 +6297,212 @@ export type MerchantInput = {
 };
 
 /**
+ * MerchantOrderItemSummaryRead
+ */
+export type MerchantOrderItemSummaryRead = {
+    /**
+     * Product Name
+     *
+     * 成交商品名称
+     */
+    product_name: string;
+    /**
+     * Sku Code
+     *
+     * 成交 SKU 编码
+     */
+    sku_code: string;
+    /**
+     * Specifications
+     *
+     * 成交规格快照
+     */
+    specifications?: {
+        [key: string]: string;
+    };
+    /**
+     * Quantity
+     *
+     * 成交数量
+     */
+    quantity: number;
+    /**
+     * Unit Price
+     *
+     * 成交单价
+     */
+    unit_price: string;
+    /**
+     * Line Amount
+     *
+     * 成交行小计
+     */
+    line_amount: string;
+    /**
+     * Points Deduction
+     *
+     * 行分摊抵扣积分
+     */
+    points_deduction?: number;
+};
+
+/**
+ * MerchantOverviewRead
+ */
+export type MerchantOverviewRead = {
+    /**
+     * Merchant Id
+     *
+     * 商家标识
+     */
+    merchant_id: string;
+    /**
+     * Merchant Name
+     *
+     * 商家名称
+     */
+    merchant_name: string;
+    /**
+     * Is Active
+     *
+     * 当前商家是否启用
+     */
+    is_active: boolean;
+    /**
+     * Today Redeemed Count
+     *
+     * 今日已核销笔数（北京时间）
+     */
+    today_redeemed_count: number;
+    /**
+     * Today Redeemed Amount
+     *
+     * 今日已核销成交总额
+     */
+    today_redeemed_amount: string;
+    /**
+     * Month Redeemed Count
+     *
+     * 本月已核销笔数（北京时间）
+     */
+    month_redeemed_count: number;
+    /**
+     * Month Redeemed Amount
+     *
+     * 本月已核销成交总额
+     */
+    month_redeemed_amount: string;
+    /**
+     * Total Redeemed Count
+     *
+     * 累计已核销笔数
+     */
+    total_redeemed_count: number;
+    /**
+     * Total Redeemed Amount
+     *
+     * 累计已核销成交总额
+     */
+    total_redeemed_amount: string;
+    /**
+     * Pending Voucher Count
+     *
+     * 待到店核销且未过期的订单数
+     */
+    pending_voucher_count: number;
+    /**
+     * Unsettled Amount
+     *
+     * 待平台对账组批应收总额
+     */
+    unsettled_amount: string;
+    /**
+     * Pending Payout Amount
+     *
+     * 已组批待平台线下打款总额
+     */
+    pending_payout_amount: string;
+    /**
+     * Paid Amount
+     *
+     * 平台已登记线下结清总额
+     */
+    paid_amount: string;
+    /**
+     * Total Receivable Amount
+     *
+     * 累计全额应收总额
+     */
+    total_receivable_amount: string;
+};
+
+/**
+ * MerchantPendingOrderRead
+ */
+export type MerchantPendingOrderRead = {
+    /**
+     * Order Id
+     *
+     * 待核销订单标识
+     */
+    order_id: string;
+    /**
+     * Merchant Id
+     *
+     * 所属商家标识
+     */
+    merchant_id: string;
+    /**
+     * Order Gross Amount
+     *
+     * 完整成交总额
+     */
+    order_gross_amount: string;
+    /**
+     * Cash Amount
+     *
+     * 消费者微信实付
+     */
+    cash_amount: string;
+    /**
+     * Points Deduction
+     *
+     * 积分抵扣数量
+     */
+    points_deduction: number;
+    /**
+     * Paid At
+     *
+     * 支付成交时间
+     */
+    paid_at: string;
+    /**
+     * Expires At
+     *
+     * 七天核销截止时间
+     */
+    expires_at: string;
+    /**
+     * Buyer Display Name
+     *
+     * 买家脱敏称呼，不含手机号
+     */
+    buyer_display_name?: string;
+    /**
+     * Items
+     *
+     * 订单商品摘要
+     */
+    items?: Array<string>;
+    /**
+     * Item Details
+     *
+     * 结构化商品与规格明细
+     */
+    item_details?: Array<MerchantOrderItemSummaryRead>;
+};
+
+/**
  * MerchantRead
  */
 export type MerchantRead = {
@@ -6396,6 +6602,254 @@ export type MerchantRead = {
      * 已绑定的商家相册图片数量
      */
     album_image_count?: number;
+};
+
+/**
+ * MerchantSettlementDetailRead
+ */
+export type MerchantSettlementDetailRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Merchant Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    merchant_id: string;
+    /**
+     * Amount
+     *
+     * 业务金额，单位人民币元
+     */
+    amount: string;
+    /**
+     * Status
+     *
+     * 当前状态代码
+     */
+    status: string;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+    /**
+     * Payment Reference
+     *
+     * 已确认支付参考号
+     */
+    payment_reference: string | null;
+    /**
+     * Paid At
+     *
+     * 可信支付确认时间
+     */
+    paid_at: string | null;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Receivable Count
+     *
+     * 批次包含的核销应收笔数
+     */
+    receivable_count?: number | null;
+    /**
+     * Receivables
+     *
+     * 该批次绑定的全部核销应收明细
+     */
+    receivables?: Array<ReceivableRead>;
+    /**
+     * Events
+     *
+     * 不可变的付款登记与纠错冲正时间线
+     */
+    events?: Array<SettlementEventRead>;
+};
+
+/**
+ * MerchantStoreProductRead
+ */
+export type MerchantStoreProductRead = {
+    /**
+     * Id
+     *
+     * 商品标识
+     */
+    id: string;
+    /**
+     * Name
+     *
+     * 商品名称
+     */
+    name: string;
+    /**
+     * Status
+     *
+     * 商品状态
+     */
+    status: 'draft' | 'on_sale' | 'off_sale';
+    /**
+     * Cover Url
+     *
+     * 封面原图路径
+     */
+    cover_url?: string | null;
+    /**
+     * Cover Thumb Url
+     *
+     * 封面缩略图路径
+     */
+    cover_thumb_url?: string | null;
+    /**
+     * Total Available Stock
+     *
+     * 启用 SKU 合计可售库存
+     */
+    total_available_stock: number;
+    /**
+     * Skus
+     *
+     * 启用且未归档 SKU 列表
+     */
+    skus?: Array<MerchantStoreSkuRead>;
+};
+
+/**
+ * MerchantStoreRead
+ */
+export type MerchantStoreRead = {
+    /**
+     * Id
+     *
+     * 商家标识
+     */
+    id: string;
+    /**
+     * Name
+     *
+     * 商家名称
+     */
+    name: string;
+    /**
+     * Is Active
+     *
+     * 商家启用状态
+     */
+    is_active: boolean;
+    /**
+     * Logo Url
+     *
+     * 商家 LOGO 公开路径
+     */
+    logo_url?: string | null;
+    /**
+     * Address
+     *
+     * 线下消费地址
+     */
+    address: string;
+    /**
+     * Has Coordinates
+     *
+     * 是否已配置门店地图坐标
+     */
+    has_coordinates: boolean;
+    /**
+     * Business Hours
+     *
+     * 营业时间
+     */
+    business_hours: string;
+    /**
+     * Public Phone
+     *
+     * 公开联系电话
+     */
+    public_phone: string;
+    /**
+     * Auth Phone Masked
+     *
+     * 脱敏后的核销授权手机号
+     */
+    auth_phone_masked: string;
+    /**
+     * Album Image Count
+     *
+     * 门店相册张数
+     */
+    album_image_count: number;
+    /**
+     * On Sale Product Count
+     *
+     * 在售到店商品数
+     */
+    on_sale_product_count: number;
+    /**
+     * Pending Voucher Count
+     *
+     * 当前待到店核销订单数
+     */
+    pending_voucher_count: number;
+};
+
+/**
+ * MerchantStoreSkuRead
+ */
+export type MerchantStoreSkuRead = {
+    /**
+     * Id
+     *
+     * SKU 标识
+     */
+    id: string;
+    /**
+     * Code
+     *
+     * SKU 编码
+     */
+    code: string;
+    /**
+     * Specifications
+     *
+     * 规格组合
+     */
+    specifications?: {
+        [key: string]: string;
+    };
+    /**
+     * Price
+     *
+     * 基础售价
+     */
+    price: string;
+    /**
+     * Max Points Deduction
+     *
+     * 单件最高可抵积分
+     */
+    max_points_deduction: number;
+    /**
+     * Available Stock
+     *
+     * 当前可售库存
+     */
+    available_stock: number;
 };
 
 /**
@@ -7975,6 +8429,42 @@ export type PageResultMembershipQualificationEventRead = {
 };
 
 /**
+ * PageResult[MerchantPendingOrderRead]
+ */
+export type PageResultMerchantPendingOrderRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<MerchantPendingOrderRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
  * PageResult[MerchantRead]
  */
 export type PageResultMerchantRead = {
@@ -7984,6 +8474,42 @@ export type PageResultMerchantRead = {
      * 当前分页中的资源列表
      */
     items: Array<MerchantRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
+ * PageResult[MerchantStoreProductRead]
+ */
+export type PageResultMerchantStoreProductRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<MerchantStoreProductRead>;
     /**
      * Page
      *
@@ -9756,6 +10282,78 @@ export type PropertyGrantRead = {
      * 创建时间
      */
     created_at: string;
+    /**
+     * Target Display Name
+     *
+     * 受赠会员展示名称
+     */
+    target_display_name?: string | null;
+    /**
+     * Target Phone Masked
+     *
+     * 受赠会员脱敏手机号
+     */
+    target_phone_masked?: string | null;
+};
+
+/**
+ * PropertyOverviewRead
+ */
+export type PropertyOverviewRead = {
+    /**
+     * Operator Id
+     *
+     * 物业授权标识
+     */
+    operator_id: string;
+    /**
+     * Operator Name
+     *
+     * 物业授权名称
+     */
+    operator_name: string;
+    /**
+     * Is Active
+     *
+     * 当前物业授权是否启用
+     */
+    is_active: boolean;
+    /**
+     * Today Grant Count
+     *
+     * 今日已发放笔数（北京时间）
+     */
+    today_grant_count: number;
+    /**
+     * Today Grant Points
+     *
+     * 今日已发放总积分字符串
+     */
+    today_grant_points: string;
+    /**
+     * Month Grant Count
+     *
+     * 本月已发放笔数（北京时间）
+     */
+    month_grant_count: number;
+    /**
+     * Month Grant Points
+     *
+     * 本月已发放总积分字符串
+     */
+    month_grant_points: string;
+    /**
+     * Total Grant Count
+     *
+     * 累计已发放笔数
+     */
+    total_grant_count: number;
+    /**
+     * Total Grant Points
+     *
+     * 累计已发放总积分字符串
+     */
+    total_grant_points: string;
 };
 
 /**
@@ -9786,6 +10384,12 @@ export type PropertyTargetRead = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     phone_verified_at: string;
+    /**
+     * Available Points
+     *
+     * 目标会员当前可用积分；历史用户尚未初始化积分账户时为空
+     */
+    available_points?: number | null;
 };
 
 /**
@@ -10522,6 +11126,24 @@ export type ReceivableRead = {
      * 创建时间
      */
     created_at: string;
+    /**
+     * Items Summary
+     *
+     * 核销订单商品摘要
+     */
+    items_summary?: Array<string>;
+    /**
+     * Redeemed At
+     *
+     * 核销时间
+     */
+    redeemed_at?: string | null;
+    /**
+     * Settlement Status
+     *
+     * 结算状态：unsettled待对账、open待打款、paid已结清
+     */
+    settlement_status?: 'unsettled' | 'open' | 'paid' | null;
 };
 
 /**
@@ -10786,6 +11408,30 @@ export type RedemptionPreviewRead = {
      * 当前状态代码
      */
     status: string;
+    /**
+     * Cash Amount
+     *
+     * 消费者微信实付金额
+     */
+    cash_amount?: string;
+    /**
+     * Points Deduction
+     *
+     * 订单抵扣积分数量
+     */
+    points_deduction?: number;
+    /**
+     * Order Created At
+     *
+     * 订单创建时间
+     */
+    order_created_at?: string | null;
+    /**
+     * Item Details
+     *
+     * 结构化商品与规格明细
+     */
+    item_details?: Array<MerchantOrderItemSummaryRead>;
 };
 
 /**
@@ -12567,6 +13213,90 @@ export type ResponseModelMerchantDetailRead = {
 };
 
 /**
+ * ResponseModel[MerchantOverviewRead]
+ */
+export type ResponseModelMerchantOverviewRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: MerchantOverviewRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[MerchantSettlementDetailRead]
+ */
+export type ResponseModelMerchantSettlementDetailRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: MerchantSettlementDetailRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[MerchantStoreRead]
+ */
+export type ResponseModelMerchantStoreRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: MerchantStoreRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[MiniappRegistrationRead]
  */
 export type ResponseModelMiniappRegistrationRead = {
@@ -13493,6 +14223,34 @@ export type ResponseModelPageResultMembershipQualificationEventRead = {
 };
 
 /**
+ * ResponseModel[PageResult[MerchantPendingOrderRead]]
+ */
+export type ResponseModelPageResultMerchantPendingOrderRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultMerchantPendingOrderRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[PageResult[MerchantRead]]
  */
 export type ResponseModelPageResultMerchantRead = {
@@ -13512,6 +14270,34 @@ export type ResponseModelPageResultMerchantRead = {
      * 响应业务数据
      */
     data: PageResultMerchantRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[MerchantStoreProductRead]]
+ */
+export type ResponseModelPageResultMerchantStoreProductRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultMerchantStoreProductRead;
     /**
      * Request Id
      *
@@ -14268,6 +15054,34 @@ export type ResponseModelPropertyGrantRead = {
      * 响应业务数据
      */
     data: PropertyGrantRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PropertyOverviewRead]
+ */
+export type ResponseModelPropertyOverviewRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PropertyOverviewRead;
     /**
      * Request Id
      *
@@ -15652,6 +16466,12 @@ export type SettlementRead = {
      * 创建时间
      */
     created_at: string;
+    /**
+     * Receivable Count
+     *
+     * 批次包含的核销应收笔数
+     */
+    receivable_count?: number | null;
 };
 
 /**
@@ -17300,6 +18120,36 @@ export type VoucherRead = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     order_gross_amount?: string | null;
+    /**
+     * Cash Amount
+     *
+     * 消费者微信实付金额
+     */
+    cash_amount?: string | null;
+    /**
+     * Points Deduction
+     *
+     * 订单抵扣积分数量
+     */
+    points_deduction?: number | null;
+    /**
+     * Item Details
+     *
+     * 结构化商品与规格明细
+     */
+    item_details?: Array<MerchantOrderItemSummaryRead>;
+    /**
+     * Settlement Status
+     *
+     * 关联应收的结算状态：unsettled待对账、open待打款、paid已结清
+     */
+    settlement_status?: 'unsettled' | 'open' | 'paid' | null;
+    /**
+     * Settlement Id
+     *
+     * 已入账时的结算批次 ID
+     */
+    settlement_id?: string | null;
 };
 
 /**
@@ -18078,6 +18928,16 @@ export type GrantsApiV1PropertyPointsGrantsGetData = {
          * 每页数量
          */
         page_size?: number;
+        /**
+         * Date Range
+         */
+        date_range?: 'all' | 'today' | '7d' | 'month';
+        /**
+         * Phone
+         *
+         * 按受赠会员完整手机号精确筛选，支持 11 位或 E.164
+         */
+        phone?: string | null;
     };
     url: '/api/v1/property/points/grants';
 };
@@ -18154,6 +19014,22 @@ export type GrantRequestApiV1PropertyPointsGrantsByRequestRequestIdGetResponses 
 };
 
 export type GrantRequestApiV1PropertyPointsGrantsByRequestRequestIdGetResponse = GrantRequestApiV1PropertyPointsGrantsByRequestRequestIdGetResponses[keyof GrantRequestApiV1PropertyPointsGrantsByRequestRequestIdGetResponses];
+
+export type PropertyOverviewApiV1PropertyOverviewGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/property/overview';
+};
+
+export type PropertyOverviewApiV1PropertyOverviewGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPropertyOverviewRead;
+};
+
+export type PropertyOverviewApiV1PropertyOverviewGetResponse = PropertyOverviewApiV1PropertyOverviewGetResponses[keyof PropertyOverviewApiV1PropertyOverviewGetResponses];
 
 export type BuyerVoucherApiV1OrdersOrderIdRedemptionGetData = {
     body?: never;
@@ -18235,6 +19111,118 @@ export type RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses = {
 
 export type RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponse = RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses[keyof RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses];
 
+export type MerchantOverviewApiV1MerchantOverviewGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/merchant/overview';
+};
+
+export type MerchantOverviewApiV1MerchantOverviewGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelMerchantOverviewRead;
+};
+
+export type MerchantOverviewApiV1MerchantOverviewGetResponse = MerchantOverviewApiV1MerchantOverviewGetResponses[keyof MerchantOverviewApiV1MerchantOverviewGetResponses];
+
+export type MerchantPendingOrdersApiV1MerchantPendingOrdersGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * 页码，从一开始
+         */
+        page?: number;
+        /**
+         * Page Size
+         *
+         * 每页数量
+         */
+        page_size?: number;
+        /**
+         * Sort
+         */
+        sort?: 'expiring' | 'newest';
+    };
+    url: '/api/v1/merchant/pending-orders';
+};
+
+export type MerchantPendingOrdersApiV1MerchantPendingOrdersGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type MerchantPendingOrdersApiV1MerchantPendingOrdersGetError = MerchantPendingOrdersApiV1MerchantPendingOrdersGetErrors[keyof MerchantPendingOrdersApiV1MerchantPendingOrdersGetErrors];
+
+export type MerchantPendingOrdersApiV1MerchantPendingOrdersGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultMerchantPendingOrderRead;
+};
+
+export type MerchantPendingOrdersApiV1MerchantPendingOrdersGetResponse = MerchantPendingOrdersApiV1MerchantPendingOrdersGetResponses[keyof MerchantPendingOrdersApiV1MerchantPendingOrdersGetResponses];
+
+export type OwnMerchantStoreApiV1MerchantStoreGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/merchant/store';
+};
+
+export type OwnMerchantStoreApiV1MerchantStoreGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelMerchantStoreRead;
+};
+
+export type OwnMerchantStoreApiV1MerchantStoreGetResponse = OwnMerchantStoreApiV1MerchantStoreGetResponses[keyof OwnMerchantStoreApiV1MerchantStoreGetResponses];
+
+export type OwnMerchantProductsApiV1MerchantProductsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * 页码，从一开始
+         */
+        page?: number;
+        /**
+         * Page Size
+         *
+         * 每页数量
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/merchant/products';
+};
+
+export type OwnMerchantProductsApiV1MerchantProductsGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type OwnMerchantProductsApiV1MerchantProductsGetError = OwnMerchantProductsApiV1MerchantProductsGetErrors[keyof OwnMerchantProductsApiV1MerchantProductsGetErrors];
+
+export type OwnMerchantProductsApiV1MerchantProductsGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultMerchantStoreProductRead;
+};
+
+export type OwnMerchantProductsApiV1MerchantProductsGetResponse = OwnMerchantProductsApiV1MerchantProductsGetResponses[keyof OwnMerchantProductsApiV1MerchantProductsGetResponses];
+
 export type RedemptionRecordsApiV1MerchantRedemptionsGetData = {
     body?: never;
     path?: never;
@@ -18251,6 +19239,16 @@ export type RedemptionRecordsApiV1MerchantRedemptionsGetData = {
          * 每页数量
          */
         page_size?: number;
+        /**
+         * Date Range
+         */
+        date_range?: 'all' | 'today' | '7d' | 'month';
+        /**
+         * Order Search
+         *
+         * 按订单 ID 子串筛选
+         */
+        order_search?: string | null;
     };
     url: '/api/v1/merchant/redemptions';
 };
@@ -18289,6 +19287,10 @@ export type OwnReceivablesApiV1MerchantReceivablesGetData = {
          * 每页数量
          */
         page_size?: number;
+        /**
+         * Status
+         */
+        status?: 'unsettled' | 'settled' | null;
     };
     url: '/api/v1/merchant/receivables';
 };
@@ -18327,6 +19329,10 @@ export type OwnSettlementsApiV1MerchantSettlementsGetData = {
          * 每页数量
          */
         page_size?: number;
+        /**
+         * Status
+         */
+        status?: 'open' | 'paid' | null;
     };
     url: '/api/v1/merchant/settlements';
 };
@@ -18348,6 +19354,36 @@ export type OwnSettlementsApiV1MerchantSettlementsGetResponses = {
 };
 
 export type OwnSettlementsApiV1MerchantSettlementsGetResponse = OwnSettlementsApiV1MerchantSettlementsGetResponses[keyof OwnSettlementsApiV1MerchantSettlementsGetResponses];
+
+export type OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Settlement Id
+         */
+        settlement_id: string;
+    };
+    query?: never;
+    url: '/api/v1/merchant/settlements/{settlement_id}';
+};
+
+export type OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetError = OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetErrors[keyof OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetErrors];
+
+export type OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelMerchantSettlementDetailRead;
+};
+
+export type OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetResponse = OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetResponses[keyof OwnSettlementDetailApiV1MerchantSettlementsSettlementIdGetResponses];
 
 export type ReceivablesApiV1AdminMerchantReceivablesGetData = {
     body?: never;

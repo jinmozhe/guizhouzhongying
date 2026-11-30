@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useDidShow } from '@tarojs/taro'
-import { Button, Image, View } from '@tarojs/components'
+import { Button, Image, Text, View } from '@tarojs/components'
 import { useQuery } from '@tanstack/react-query'
 import type {
   ConsumerUserRead,
@@ -73,12 +73,14 @@ export function AccountSummary({
             )}
             {merchantRole && (
               <View className={`account-role-tag ${merchantRole.is_active ? 'account-role-tag--merchant' : 'account-role-tag--disabled'}`}>
-                商家 · {merchantRole.name}{merchantRole.is_active ? '' : '（已停用）'}
+                <Icon className='account-role-icon' name='Store' size={22} />
+                <Text>商家</Text>
               </View>
             )}
             {propertyRole && (
               <View className={`account-role-tag ${propertyRole.is_active ? 'account-role-tag--property' : 'account-role-tag--disabled'}`}>
-                物业 · {propertyRole.name}{propertyRole.is_active ? '' : '（已停用）'}
+                <Icon className='account-role-icon' name='Home' size={22} />
+                <Text>物业</Text>
               </View>
             )}
           </View>

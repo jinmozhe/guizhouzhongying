@@ -184,6 +184,9 @@ class PropertyTargetRead(BaseModel):
     display_name: str | None
     phone_masked: str
     phone_verified_at: datetime
+    available_points: int | None = Field(
+        default=None, ge=0, description="目标会员当前可用积分；历史用户尚未初始化积分账户时为空"
+    )
 
 
 class PropertyGrantCreate(PhoneLookup):
@@ -209,6 +212,34 @@ class PropertyGrantRead(BaseModel):
     note: str
     ledger_id: UUID
     created_at: datetime
+    target_display_name: str | None = Field(default=None, description="受赠会员展示名称")
+    target_phone_masked: str | None = Field(default=None, description="受赠会员脱敏手机号")
+
+
+class PropertyOverviewRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    operator_id: UUID = Field(description="物业授权标识")
+    operator_name: str = Field(description="物业授权名称")
+    is_active: bool = Field(description="当前物业授权是否启用")
+    today_grant_count: int = Field(ge=0, description="今日已发放笔数（北京时间）")
+    today_grant_points: str = Field(description="今日已发放总积分字符串")
+    month_grant_count: int = Field(ge=0, description="本月已发放笔数（北京时间）")
+    month_grant_points: str = Field(description="本月已发放总积分字符串")
+    total_grant_count: int = Field(ge=0, description="累计已发放笔数")
+    total_grant_points: str = Field(description="累计已发放总积分字符串")
+
+
+class MerchantOrderItemSummaryRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_name: str = Field(description="成交商品名称")
+    sku_code: str = Field(description="成交 SKU 编码")
+    specifications: dict[str, str] = Field(default_factory=dict, description="成交规格快照")
+    quantity: int = Field(ge=1, description="成交数量")
+    unit_price: Decimal = Field(description="成交单价")
+    line_amount: Decimal = Field(description="成交行小计")
+    points_deduction: int = Field(default=0, ge=0, description="行分摊抵扣积分")
 
 
 class VoucherRead(BaseModel):
@@ -221,6 +252,13 @@ class VoucherRead(BaseModel):
     redeemed_at: datetime | None
     items: list[str] = Field(default_factory=list, description="核销记录的订单商品快照")
     order_gross_amount: Decimal | None = None
+    cash_amount: Decimal | None = Field(default=None, description="消费者微信实付金额")
+    points_deduction: int | None = Field(default=None, ge=0, description="订单抵扣积分数量")
+    item_details: list[MerchantOrderItemSummaryRead] = Field(default_factory=list, description="结构化商品与规格明细")
+    settlement_status: Literal["unsettled", "open", "paid"] | None = Field(
+        default=None, description="关联应收的结算状态：unsettled待对账、open待打款、paid已结清"
+    )
+    settlement_id: UUID | None = Field(default=None, description="已入账时的结算批次 ID")
 
 
 class RedemptionPreviewInput(LocalInput):
@@ -240,6 +278,10 @@ class RedemptionPreviewRead(BaseModel):
     order_gross_amount: Decimal
     expires_at: datetime
     status: str
+    cash_amount: Decimal = Field(default=Decimal("0.00"), description="消费者微信实付金额")
+    points_deduction: int = Field(default=0, ge=0, description="订单抵扣积分数量")
+    order_created_at: datetime | None = Field(default=None, description="订单创建时间")
+    item_details: list[MerchantOrderItemSummaryRead] = Field(default_factory=list, description="结构化商品与规格明细")
 
 
 class ReceivableRead(BaseModel):
@@ -252,6 +294,11 @@ class ReceivableRead(BaseModel):
     points_amount: Decimal
     settlement_id: UUID | None
     created_at: datetime
+    items_summary: list[str] = Field(default_factory=list, description="核销订单商品摘要")
+    redeemed_at: datetime | None = Field(default=None, description="核销时间")
+    settlement_status: Literal["unsettled", "open", "paid"] | None = Field(
+        default=None, description="结算状态：unsettled待对账、open待打款、paid已结清"
+    )
 
 
 class SettlementCreate(LocalInput):
@@ -305,3 +352,83 @@ class SettlementRead(BaseModel):
     paid_at: datetime | None
     revision: int
     created_at: datetime
+    receivable_count: int | None = Field(default=None, ge=0, description="批次包含的核销应收笔数")
+
+
+class MerchantSettlementDetailRead(SettlementRead):
+    receivables: list[ReceivableRead] = Field(default_factory=list, description="该批次绑定的全部核销应收明细")
+    events: list[SettlementEventRead] = Field(default_factory=list, description="不可变的付款登记与纠错冲正时间线")
+
+
+class MerchantOverviewRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    merchant_id: UUID = Field(description="商家标识")
+    merchant_name: str = Field(description="商家名称")
+    is_active: bool = Field(description="当前商家是否启用")
+    today_redeemed_count: int = Field(ge=0, description="今日已核销笔数（北京时间）")
+    today_redeemed_amount: Decimal = Field(description="今日已核销成交总额")
+    month_redeemed_count: int = Field(ge=0, description="本月已核销笔数（北京时间）")
+    month_redeemed_amount: Decimal = Field(description="本月已核销成交总额")
+    total_redeemed_count: int = Field(ge=0, description="累计已核销笔数")
+    total_redeemed_amount: Decimal = Field(description="累计已核销成交总额")
+    pending_voucher_count: int = Field(ge=0, description="待到店核销且未过期的订单数")
+    unsettled_amount: Decimal = Field(description="待平台对账组批应收总额")
+    pending_payout_amount: Decimal = Field(description="已组批待平台线下打款总额")
+    paid_amount: Decimal = Field(description="平台已登记线下结清总额")
+    total_receivable_amount: Decimal = Field(description="累计全额应收总额")
+
+
+class MerchantPendingOrderRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    order_id: UUID = Field(description="待核销订单标识")
+    merchant_id: UUID = Field(description="所属商家标识")
+    order_gross_amount: Decimal = Field(description="完整成交总额")
+    cash_amount: Decimal = Field(description="消费者微信实付")
+    points_deduction: int = Field(ge=0, description="积分抵扣数量")
+    paid_at: datetime = Field(description="支付成交时间")
+    expires_at: datetime = Field(description="七天核销截止时间")
+    buyer_display_name: str = Field(default="", description="买家脱敏称呼，不含手机号")
+    items: list[str] = Field(default_factory=list, description="订单商品摘要")
+    item_details: list[MerchantOrderItemSummaryRead] = Field(default_factory=list, description="结构化商品与规格明细")
+
+
+class MerchantStoreSkuRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID = Field(description="SKU 标识")
+    code: str = Field(description="SKU 编码")
+    specifications: dict[str, str] = Field(default_factory=dict, description="规格组合")
+    price: Decimal = Field(description="基础售价")
+    max_points_deduction: int = Field(ge=0, description="单件最高可抵积分")
+    available_stock: int = Field(ge=0, description="当前可售库存")
+
+
+class MerchantStoreProductRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID = Field(description="商品标识")
+    name: str = Field(description="商品名称")
+    status: Literal["draft", "on_sale", "off_sale"] = Field(description="商品状态")
+    cover_url: str | None = Field(default=None, description="封面原图路径")
+    cover_thumb_url: str | None = Field(default=None, description="封面缩略图路径")
+    total_available_stock: int = Field(ge=0, description="启用 SKU 合计可售库存")
+    skus: list[MerchantStoreSkuRead] = Field(default_factory=list, description="启用且未归档 SKU 列表")
+
+
+class MerchantStoreRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID = Field(description="商家标识")
+    name: str = Field(description="商家名称")
+    is_active: bool = Field(description="商家启用状态")
+    logo_url: str | None = Field(default=None, description="商家 LOGO 公开路径")
+    address: str = Field(description="线下消费地址")
+    has_coordinates: bool = Field(description="是否已配置门店地图坐标")
+    business_hours: str = Field(description="营业时间")
+    public_phone: str = Field(description="公开联系电话")
+    auth_phone_masked: str = Field(description="脱敏后的核销授权手机号")
+    album_image_count: int = Field(ge=0, description="门店相册张数")
+    on_sale_product_count: int = Field(ge=0, description="在售到店商品数")
+    pending_voucher_count: int = Field(ge=0, description="当前待到店核销订单数")

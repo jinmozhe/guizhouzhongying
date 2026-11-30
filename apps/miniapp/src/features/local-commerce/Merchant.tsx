@@ -1,6 +1,6 @@
 import { richTextStyle } from '@/styles/colors'
 import { useState } from 'react'
-import Taro, { useRouter } from '@tarojs/taro'
+import Taro, { useRouter, useShareAppMessage } from '@tarojs/taro'
 import { ScrollView, Text, View } from '@tarojs/components'
 import { useQuery } from '@tanstack/react-query'
 import type { ResponseModelPublicMerchantDetailRead, ResponseModelPageResultPublicProductRead } from '@pinjie/api-client'
@@ -71,6 +71,10 @@ export function MerchantPage() {
   const [page, setPage] = useState(1)
   const merchant = useQuery({ queryKey: ['merchant-public', id], queryFn: ({ signal }) => getPublic<ResponseModelPublicMerchantDetailRead>(`/merchants/${id}`, signal), enabled: !!id })
   const products = useQuery({ queryKey: ['merchant-products', id, page], queryFn: ({ signal }) => getPublic<ResponseModelPageResultPublicProductRead>(`/products?merchant_id=${id}&page=${page}&page_size=20`, signal), enabled: !!id })
+  useShareAppMessage(() => ({
+    title: merchant.data ? `${merchant.data.name} · 线上选购到店核销` : '众赢生活合作商家',
+    path: id ? `/subpackages/local/merchant/index?id=${id}` : '/pages/home/index',
+  }))
   if (!id) return <QueryState title='商家链接无效' />
   if (merchant.isPending) return <QueryState title='正在加载商家' />
   if (merchant.isError) return <QueryState title='商家加载失败' error={merchant.error} retry={() => { void merchant.refetch() }} />

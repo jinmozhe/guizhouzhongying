@@ -1,0 +1,1191 @@
+@use '../../styles/tokens' as t;
+
+// 商家工作台、核销、财务结算与我的门店共享标准配色语义 tokens，不另建独立主题。
+.merchant-wb-card {
+  margin-top: 22px;
+  padding: 24px;
+  border-radius: 26px;
+  background: t.$surface;
+}
+
+.merchant-wb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid t.$border;
+}
+
+.merchant-wb-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.merchant-wb-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.merchant-wb-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: t.$text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merchant-wb-subtitle {
+  font-size: 24px;
+  color: t.$secondary;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merchant-wb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-height: 64px;
+  padding: 0 8px;
+  color: t.$info;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.merchant-wb-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.merchant-wb-badge--success {
+  background: t.$success-soft;
+  color: t.$success;
+}
+
+.merchant-wb-badge--warning {
+  background: t.$warning-soft;
+  color: t.$warning;
+}
+
+.merchant-wb-badge--info {
+  background: t.$primary-soft;
+  color: t.$info;
+}
+
+.merchant-wb-card button.merchant-wb-scan-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 92px;
+  margin-top: 20px;
+  padding: 0 24px;
+  border-radius: 18px;
+  background: t.$primary;
+  color: t.$surface;
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.merchant-wb-card button.merchant-wb-scan-btn:active {
+  background: t.$primary-pressed;
+}
+
+.merchant-wb-card button.merchant-wb-scan-btn--disabled {
+  background: t.$background;
+  color: t.$disabled;
+  border: 1px solid t.$border;
+}
+
+.merchant-wb-alert {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: t.$warning-soft;
+  color: t.$warning;
+  font-size: 24px;
+  line-height: 1.5;
+}
+
+.merchant-wb-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+  padding: 18px 12px;
+  border-radius: 18px;
+  background: t.$surface-tint;
+}
+
+.merchant-wb-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+
+.merchant-wb-metric-val {
+  font-size: 30px;
+  font-weight: 700;
+  color: t.$text;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.merchant-wb-metric-val--money {
+  color: t.$price;
+}
+
+.merchant-wb-metric-label {
+  font-size: 22px;
+  color: t.$secondary;
+}
+
+.merchant-wb-metrics-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: t.$danger-soft;
+  color: t.$danger;
+  font-size: 24px;
+}
+
+.merchant-wb-card button.merchant-wb-retry {
+  flex: none;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid t.$danger;
+  color: t.$danger;
+  font-size: 22px;
+}
+
+// 商家子页面通用分段 Tab、筛选胶囊与数据卡片。
+.mw-page {
+  padding: 24px 24px calc(48px + env(safe-area-inset-bottom));
+}
+
+.mw-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  margin-bottom: 24px;
+  border-radius: 18px;
+  background: t.$surface;
+}
+
+.mw-tab {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  font-size: 28px;
+  font-weight: 500;
+  color: t.$secondary;
+}
+
+.mw-tab--active {
+  background: t.$primary;
+  color: t.$surface;
+  font-weight: 600;
+}
+
+.mw-card {
+  padding: 24px;
+  margin-bottom: 20px;
+  border-radius: 20px;
+  background: t.$surface;
+}
+
+.mw-card--tint {
+  background: t.$surface-tint;
+}
+
+.mw-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.mw-card-title {
+  font-size: 30px;
+  font-weight: 600;
+  color: t.$text;
+}
+
+.mw-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.mw-chip {
+  min-height: 64px;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+  color: t.$secondary;
+  font-size: 24px;
+}
+
+.mw-chip--active {
+  background: t.$primary-soft;
+  border-color: t.$primary;
+  color: t.$primary;
+  font-weight: 600;
+}
+
+.mw-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+}
+
+.mw-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  font-size: 26px;
+}
+
+.mw-search-action {
+  flex: none;
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: t.$primary;
+  color: t.$surface;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.mw-search-clear {
+  flex: none;
+  padding: 12px 16px;
+  color: t.$secondary;
+  font-size: 24px;
+}
+
+.mw-input-box {
+  width: 100%;
+  min-height: 84px;
+  padding: 0 20px;
+  margin: 16px 0;
+  border-radius: 14px;
+  border: 1px solid t.$control-border;
+  background: t.$background;
+  font-size: 28px;
+}
+
+.mw-stats-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.mw-stats-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.mw-stat-box {
+  padding: 18px 14px;
+  border-radius: 16px;
+  background: t.$surface;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mw-stat-box--tint {
+  background: t.$surface-tint;
+}
+
+.mw-stat-label {
+  font-size: 22px;
+  color: t.$secondary;
+}
+
+.mw-stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: t.$text;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.mw-stat-value--price {
+  color: t.$price;
+}
+
+.mw-stat-value--success {
+  color: t.$success;
+}
+
+.mw-stat-sub {
+  font-size: 22px;
+  color: t.$secondary;
+}
+
+.mw-kv-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  font-size: 26px;
+}
+
+.mw-kv-label {
+  flex: none;
+  color: t.$secondary;
+}
+
+.mw-kv-value {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: t.$text;
+  overflow-wrap: anywhere;
+}
+
+.mw-item-row {
+  padding: 14px 0;
+  border-bottom: 1px solid t.$border;
+}
+
+.mw-item-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.mw-item-name {
+  font-size: 28px;
+  font-weight: 600;
+  color: t.$text;
+}
+
+.mw-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 24px;
+  color: t.$secondary;
+}
+
+.mw-amount-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid t.$border;
+}
+
+.mw-amount-main {
+  font-size: 36px;
+  font-weight: 700;
+  color: t.$price;
+  font-variant-numeric: tabular-nums;
+}
+
+.mw-points-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: t.$reward-soft;
+  color: t.$reward-ink;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.mw-success-banner {
+  padding: 24px;
+  margin-bottom: 20px;
+  border-radius: 20px;
+  background: t.$success-soft;
+  color: t.$success;
+}
+
+.mw-success-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.mw-success-desc {
+  margin-top: 10px;
+  font-size: 26px;
+  color: t.$text;
+}
+
+.mw-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.mw-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid t.$border;
+  font-size: 24px;
+  color: t.$info;
+}
+
+.mw-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: t.$surface-tint;
+  color: t.$info;
+  font-size: 22px;
+}
+
+.mw-timeline-item {
+  position: relative;
+  padding: 16px 0 16px 28px;
+  border-left: 2px solid t.$border;
+}
+
+.mw-timeline-dot {
+  position: absolute;
+  left: -9px;
+  top: 24px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: t.$success;
+}
+
+.mw-timeline-dot--reversal {
+  background: t.$warning;
+}
+
+.mw-store-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.mw-store-logo {
+  flex: none;
+  width: 108px;
+  height: 108px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid t.$border;
+  background: t.$background;
+}
+
+.mw-store-logo .image-box,
+.mw-store-logo image {
+  width: 100%;
+  height: 100%;
+}
+
+.mw-sku-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-top: 10px;
+  border-radius: 12px;
+  background: t.$background;
+  font-size: 24px;
+}
+
+.mw-sku-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mw-sku-right {
+  flex: none;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.mw-divider-top {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid t.$border;
+}
+
+.mw-share-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 88px;
+  margin: 0;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: t.$primary;
+  color: t.$surface;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.mw-share-inline:active {
+  background: t.$primary-pressed;
+}
+
+.mw-share-inline::after {
+  border: 0;
+}
+
+.mw-load-more {
+  text-align: center;
+  padding: 20px 0;
+  color: t.$secondary;
+  font-size: 24px;
+}
+
+// “我的门店”卡片、KPI 条、坐标警示块、双胶囊按钮、双 Tab 与空态样式。
+.ms-card {
+  padding: 28px 24px 22px;
+  margin-bottom: 24px;
+  border-radius: 26px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+}
+
+.ms-head {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.ms-logo {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid t.$border;
+  background: t.$surface;
+}
+
+.ms-logo--placeholder {
+  border-color: transparent;
+  background: t.$surface-tint;
+  color: t.$primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ms-logo .image-box,
+.ms-logo image {
+  width: 100%;
+  height: 100%;
+}
+
+.ms-head-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ms-name {
+  font-size: 34px;
+  font-weight: 700;
+  color: t.$text;
+  overflow-wrap: anywhere;
+}
+
+.ms-status-badge {
+  flex: none;
+  padding: 4px 14px;
+  border-radius: 10px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ms-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 24px;
+  padding: 22px 12px;
+  border-radius: 20px;
+  background: t.$surface-tint;
+}
+
+.ms-kpi-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ms-kpi-col--divider {
+  border-left: 1px solid t.$border;
+}
+
+.ms-kpi-val {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: t.$primary;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.ms-kpi-num {
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.ms-kpi-unit {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.ms-kpi-label {
+  font-size: 24px;
+  color: t.$secondary;
+}
+
+.ms-info-list {
+  margin-top: 12px;
+}
+
+.ms-info-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid t.$border;
+  font-size: 26px;
+}
+
+.ms-info-row--last {
+  border-bottom: 0;
+}
+
+.ms-info-label {
+  flex: none;
+  color: t.$secondary;
+}
+
+.ms-info-val {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-weight: 600;
+  color: t.$text;
+  overflow-wrap: anywhere;
+}
+
+.ms-info-val--num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-coord-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 14px 0 4px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: t.$warning-soft;
+  color: t.$warning;
+}
+
+.ms-coord-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.ms-coord-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  text-align: right;
+}
+
+.ms-coord-status {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.ms-coord-sub {
+  font-size: 22px;
+}
+
+.ms-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.ms-preview-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 84px;
+  margin: 0;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 2px solid t.$info;
+  background: t.$surface;
+  color: t.$info;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.ms-preview-btn::after {
+  border: 0;
+}
+
+.ms-preview-btn:active {
+  background: t.$surface-tint;
+}
+
+.ms-share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 84px;
+  margin: 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: t.$primary;
+  color: t.$surface;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.ms-share-btn::after {
+  border: 0;
+}
+
+.ms-share-btn:active {
+  background: t.$primary-pressed;
+}
+
+.ms-help-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid t.$border;
+  font-size: 24px;
+}
+
+.ms-help-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.ms-help-muted {
+  color: t.$secondary;
+}
+
+.ms-help-link {
+  margin-left: 6px;
+  color: t.$info;
+  font-weight: 600;
+}
+
+.ms-help-arrow {
+  flex: none;
+  color: t.$info;
+}
+
+.ms-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  margin-bottom: 22px;
+  border-radius: 22px;
+  background: t.$surface-tint;
+}
+
+.ms-tab {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  font-size: 28px;
+  font-weight: 500;
+  color: t.$text;
+}
+
+.ms-tab--active {
+  background: t.$primary;
+  color: t.$surface;
+  font-weight: 600;
+}
+
+.ms-safety-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 24px;
+  margin-bottom: 22px;
+  border-radius: 20px;
+  background: t.$surface-tint;
+}
+
+.ms-safety-icon {
+  flex: none;
+  margin-top: 4px;
+  color: t.$info;
+}
+
+.ms-safety-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+  line-height: 1.6;
+  color: t.$secondary;
+}
+
+.ms-sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.ms-sort-chip {
+  min-height: 64px;
+  padding: 0 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+  color: t.$text;
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.ms-sort-chip--active {
+  background: t.$primary;
+  border-color: t.$primary;
+  color: t.$surface;
+  font-weight: 600;
+}
+
+.ms-empty {
+  padding: 56px 24px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ms-empty-circle {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: t.$surface-tint;
+  color: t.$primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ms-empty-title {
+  margin-top: 24px;
+  font-size: 30px;
+  font-weight: 700;
+  color: t.$text;
+}
+
+.ms-empty-sub {
+  margin-top: 10px;
+  font-size: 24px;
+  color: t.$secondary;
+}
+
+// “我的门店 · 在售商品”单规格与多规格商品卡片样式。
+.ms-prod-card {
+  padding: 26px 24px;
+  margin-bottom: 22px;
+  border-radius: 26px;
+  background: t.$surface;
+  border: 1px solid t.$border;
+}
+
+.ms-prod-head {
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+}
+
+.ms-prod-thumb {
+  flex: none;
+  width: 136px;
+  height: 136px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid t.$border;
+  background: t.$background;
+}
+
+.ms-prod-thumb--placeholder {
+  border-color: transparent;
+  background: t.$surface-tint;
+  color: t.$primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ms-prod-thumb .image-box,
+.ms-prod-thumb image {
+  width: 100%;
+  height: 100%;
+}
+
+.ms-prod-info {
+  flex: 1;
+  min-width: 0;
+  min-height: 136px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ms-prod-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ms-prod-name {
+  font-size: 32px;
+  font-weight: 700;
+  color: t.$text;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ms-prod-status {
+  flex: none;
+  padding: 4px 14px;
+  border-radius: 10px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ms-prod-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ms-prod-tag {
+  padding: 6px 16px;
+  border-radius: 10px;
+  background: t.$surface-tint;
+  color: t.$info;
+  font-size: 23px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-prod-single-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 24px;
+  line-height: 1.4;
+}
+
+.ms-meta-sep {
+  color: t.$border;
+}
+
+.ms-prod-single-points {
+  color: t.$reward-ink;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-stock-normal {
+  font-size: 24px;
+  color: t.$secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-stock-warn {
+  font-size: 24px;
+  color: t.$warning;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-price-line {
+  display: flex;
+  align-items: baseline;
+  color: t.$price;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.ms-price-line--right {
+  justify-content: flex-end;
+}
+
+.ms-price-sym {
+  font-size: 24px;
+  font-weight: 700;
+  margin-right: 2px;
+}
+
+.ms-price-int {
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.ms-price-dec {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.ms-sku-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.ms-sku-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: t.$background;
+}
+
+.ms-sku-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ms-sku-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: t.$text;
+  overflow-wrap: anywhere;
+}
+
+.ms-sku-points-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: t.$reward-soft;
+  color: t.$reward-ink;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-sku-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}

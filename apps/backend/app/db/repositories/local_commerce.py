@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, delete, func, or_, select, text, true
@@ -6,9 +7,14 @@ from sqlalchemy.orm import InstrumentedAttribute
 
 from app.db.models import (
     Asset,
+    InventoryAccount,
     LocalBindingEvent,
     Merchant,
     MerchantAlbumImage,
+    PointsAccount,
+    Product,
+    ProductImage,
+    ProductSku,
     PropertyGrant,
     PropertyOperator,
     User,
@@ -223,18 +229,153 @@ class LocalActorsRepository:
             )
         ).one_or_none()
 
+    async def points_account_available(self, user_id: UUID) -> int | None:
+        """读取目标会员当前积分账户可用余额，未初始化账户时返回空。"""
+        value = await self.session.scalar(
+            select(PointsAccount.available_points).where(PointsAccount.user_id == user_id)
+        )
+        return int(value) if value is not None else None
+
+    async def user_target_summaries(self, user_ids: list[UUID]) -> dict[UUID, tuple[str | None, str | None]]:
+        """批量读取受赠会员昵称与脱敏手机号，避免记录分页产生 N+1 查询。"""
+        if not user_ids:
+            return {}
+        users = await self.session.scalars(select(User).where(User.id.in_(user_ids)))
+        return {user.id: (user.display_name, user.phone_masked) for user in users}
+
+    async def property_grant_stats(
+        self, operator_id: UUID, actor_id: UUID, *, today_start: datetime, month_start: datetime
+    ) -> tuple[int, int, int, int, int, int]:
+        """聚合统计本人物业今日、本月与累计发放笔数及总积分。"""
+        base_predicate = and_(PropertyGrant.operator_id == operator_id, PropertyGrant.actor_id == actor_id)
+        total_row = (
+            await self.session.execute(
+                select(func.count(PropertyGrant.id), func.coalesce(func.sum(PropertyGrant.points), 0)).where(
+                    base_predicate
+                )
+            )
+        ).one()
+        today_row = (
+            await self.session.execute(
+                select(func.count(PropertyGrant.id), func.coalesce(func.sum(PropertyGrant.points), 0)).where(
+                    base_predicate, PropertyGrant.created_at >= today_start
+                )
+            )
+        ).one()
+        month_row = (
+            await self.session.execute(
+                select(func.count(PropertyGrant.id), func.coalesce(func.sum(PropertyGrant.points), 0)).where(
+                    base_predicate, PropertyGrant.created_at >= month_start
+                )
+            )
+        ).one()
+        return (
+            int(today_row[0] or 0),
+            int(today_row[1] or 0),
+            int(month_row[0] or 0),
+            int(month_row[1] or 0),
+            int(total_row[0] or 0),
+            int(total_row[1] or 0),
+        )
+
     async def grant_page(
-        self, operator_id: UUID, page: int, page_size: int, actor_id: UUID
+        self,
+        operator_id: UUID,
+        page: int,
+        page_size: int,
+        actor_id: UUID,
+        *,
+        created_from: datetime | None = None,
+        created_to: datetime | None = None,
+        target_phone_e164: str | None = None,
     ) -> tuple[list[PropertyGrant], int]:
+        """分页查询本人物业发放记录，支持时间范围与受赠会员完整手机号精确筛选。"""
         query = select(PropertyGrant).where(
             PropertyGrant.operator_id == operator_id, PropertyGrant.actor_id == actor_id
         )
+        if created_from is not None:
+            query = query.where(PropertyGrant.created_at >= created_from)
+        if created_to is not None:
+            query = query.where(PropertyGrant.created_at < created_to)
+        if target_phone_e164 is not None:
+            query = query.join(User, User.id == PropertyGrant.user_id).where(User.phone_e164 == target_phone_e164)
         total = int(await self.session.scalar(select(func.count()).select_from(query.subquery())) or 0)
         return list(
             await self.session.scalars(
                 query.order_by(PropertyGrant.id.desc()).offset((page - 1) * page_size).limit(page_size)
             )
         ), total
+
+    async def merchant_on_sale_product_count(self, merchant_id: UUID) -> int:
+        """统计商家当前在售的到店商品数量。"""
+        return int(
+            await self.session.scalar(
+                select(func.count(Product.id)).where(
+                    Product.merchant_id == merchant_id,
+                    Product.fulfillment_mode == "local",
+                    Product.status == "on_sale",
+                )
+            )
+            or 0
+        )
+
+    async def merchant_store_products_page(
+        self, merchant_id: UUID, page: int, page_size: int
+    ) -> tuple[
+        list[Product],
+        int,
+        dict[UUID, tuple[str | None, str | None]],
+        dict[UUID, list[tuple[ProductSku, int]]],
+    ]:
+        """分页只读查询商家在售到店商品，并批量加载首图、启用 SKU 与当前可售库存。"""
+        query = select(Product).where(
+            Product.merchant_id == merchant_id,
+            Product.fulfillment_mode == "local",
+            Product.status == "on_sale",
+        )
+        total = int(await self.session.scalar(select(func.count()).select_from(query.subquery())) or 0)
+        products = list(
+            await self.session.scalars(
+                query.order_by(Product.id.desc()).offset((page - 1) * page_size).limit(page_size)
+            )
+        )
+        if not products:
+            return [], total, {}, {}
+        product_ids = [p.id for p in products]
+        cover_rows = (
+            (
+                await self.session.execute(
+                    select(ProductImage.product_id, Asset.url, Asset.thumb_url)
+                    .join(Asset, Asset.id == ProductImage.asset_id)
+                    .where(ProductImage.product_id.in_(product_ids), ProductImage.position == 0)
+                )
+            )
+            .tuples()
+            .all()
+        )
+        covers: dict[UUID, tuple[str | None, str | None]] = {
+            pid: (url, thumb_url) for pid, url, thumb_url in cover_rows
+        }
+        sku_rows = (
+            (
+                await self.session.execute(
+                    select(ProductSku, func.coalesce(InventoryAccount.available, 0))
+                    .outerjoin(InventoryAccount, InventoryAccount.sku_id == ProductSku.id)
+                    .where(
+                        ProductSku.product_id.in_(product_ids),
+                        ProductSku.is_active.is_(True),
+                        ProductSku.archived_at.is_(None),
+                    )
+                    .order_by(ProductSku.sku_no.asc(), ProductSku.id.asc())
+                )
+            )
+            .tuples()
+            .all()
+        )
+        skus_by_product: dict[UUID, list[tuple[ProductSku, int]]] = {}
+        for sku, available in sku_rows:
+            skus_by_product.setdefault(sku.product_id, []).append((sku, int(available or 0)))
+        return products, total, covers, skus_by_product
 
     async def save(self, value: Merchant | PropertyOperator | PropertyGrant | LocalBindingEvent) -> None:
         self.session.add(value)

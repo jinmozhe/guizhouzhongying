@@ -1,5 +1,7 @@
 import hashlib
+import re
 from datetime import UTC, datetime, timedelta, timezone
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +14,7 @@ from app.core.pagination import PageResult
 from app.db.models import Asset, LocalBindingEvent, Merchant, PropertyGrant, PropertyOperator, User
 from app.db.repositories import SessionRepository
 from app.db.repositories.local_commerce import LocalActorsRepository
+from app.db.repositories.redemptions import RedemptionRepository
 from app.db.transaction import transaction_scope
 from app.domains.admin.permissions import PermissionCode
 from app.domains.points import PointsService
@@ -27,12 +30,16 @@ from app.services.local_commerce_schemas import (
     MerchantDetailRead,
     MerchantInput,
     MerchantRead,
+    MerchantStoreProductRead,
+    MerchantStoreRead,
+    MerchantStoreSkuRead,
     MerchantUpdate,
     OperatorInput,
     OperatorRead,
     OperatorUpdate,
     PropertyGrantCreate,
     PropertyGrantRead,
+    PropertyOverviewRead,
     PropertyTargetRead,
     PublicMerchantAlbumImageRead,
     PublicMerchantDetailRead,
@@ -41,6 +48,51 @@ from app.services.local_commerce_schemas import (
 
 _ALBUM_ALLOWED_MIMES = frozenset({"image/jpeg", "image/png", "image/webp"})
 _ALBUM_ALLOWED_UPLOADERS = frozenset({"admin", "system"})
+_BEIJING_TZ = timezone(timedelta(hours=8))
+_E164_PATTERN = re.compile(r"^\+[1-9][0-9]{6,14}$")
+
+
+def _normalize_exact_phone_filter(raw_phone: str | None) -> str | None:
+    """将发放记录的手机号筛选参数归一化为完整 E.164 格式，禁止片段模糊搜索。"""
+    if raw_phone is None:
+        return None
+    cleaned = raw_phone.strip()
+    if not cleaned:
+        return None
+    if len(cleaned) == 11 and cleaned.startswith("1") and cleaned.isascii() and cleaned.isdigit():
+        return f"+86{cleaned}"
+    if _E164_PATTERN.match(cleaned):
+        return cleaned
+    raise AppException(
+        status_code=422,
+        code=ErrorCode.VALIDATION_ERROR,
+        message="请输入完整的 11 位手机号或国际格式手机号进行查询",
+    )
+
+
+def _beijing_date_window(date_range: Literal["all", "today", "7d", "month"]) -> tuple[datetime | None, datetime | None]:
+    """按北京时间计算发放记录筛选起止时间（转换为 UTC）。"""
+    if date_range == "all":
+        return None, None
+    now_bj = datetime.now(_BEIJING_TZ)
+    today_bj = now_bj.replace(hour=0, minute=0, second=0, microsecond=0)
+    if date_range == "today":
+        return today_bj.astimezone(UTC), None
+    if date_range == "7d":
+        return (today_bj - timedelta(days=6)).astimezone(UTC), None
+    month_bj = today_bj.replace(day=1)
+    return month_bj.astimezone(UTC), None
+
+
+def mask_phone_e164(phone_e164: str) -> str:
+    """对授权手机号脱敏展示，避免在只读门店资料接口暴露完整手机号。"""
+    cleaned = phone_e164.strip()
+    if cleaned.startswith("+86") and len(cleaned) == 14:
+        local = cleaned[3:]
+        return f"{local[:3]}****{local[-4:]}"
+    if len(cleaned) >= 7:
+        return f"{cleaned[:3]}****{cleaned[-3:]}"
+    return "****"
 
 
 def local_conflict(message: str) -> AppException:
@@ -149,6 +201,80 @@ class LocalActorsService:
         if row is None or not row.is_active or row.phone_e164 != user.phone_e164:
             raise AppException(status_code=403, code=ErrorCode.PERMISSION_DENIED, message="当前业务身份已失效")
         return row
+
+    async def require_merchant_readonly(self, user_id: UUID) -> Merchant:
+        """校验商家本人只读归属，允许已停用商家继续查询历史核销、财务与门店资料。"""
+        user = await self._valid_user(user_id)
+        row = await self.repository.by_user(Merchant, user_id)
+        if row is None or row.phone_e164 != user.phone_e164:
+            raise AppException(status_code=403, code=ErrorCode.PERMISSION_DENIED, message="未关联有效的商家身份")
+        return row
+
+    async def require_property_readonly(self, user_id: UUID) -> PropertyOperator:
+        """校验物业本人只读归属，允许已停用物业继续查询历史发放统计与记录。"""
+        user = await self._valid_user(user_id)
+        row = await self.repository.by_user(PropertyOperator, user_id)
+        if row is None or row.phone_e164 != user.phone_e164:
+            raise AppException(status_code=403, code=ErrorCode.PERMISSION_DENIED, message="未关联有效的物业身份")
+        return row
+
+    async def own_store(self, user_id: UUID) -> MerchantStoreRead:
+        """读取商家本人门店资料快照与经营概览计数，不含完整授权手机号。"""
+        merchant = await self.require_merchant_readonly(user_id)
+        logo = await self.repository.asset(merchant.logo_asset_id) if merchant.logo_asset_id else None
+        album_counts = await self.repository.merchant_album_counts([merchant.id])
+        on_sale_count = await self.repository.merchant_on_sale_product_count(merchant.id)
+        pending_count = await RedemptionRepository(self.session).pending_count(merchant.id, now=datetime.now(UTC))
+        return MerchantStoreRead(
+            id=merchant.id,
+            name=merchant.name,
+            is_active=merchant.is_active,
+            logo_url=logo.url if logo else None,
+            address=merchant.address,
+            has_coordinates=merchant.latitude is not None and merchant.longitude is not None,
+            business_hours=merchant.business_hours,
+            public_phone=merchant.public_phone,
+            auth_phone_masked=mask_phone_e164(merchant.phone_e164),
+            album_image_count=album_counts.get(merchant.id, 0),
+            on_sale_product_count=on_sale_count,
+            pending_voucher_count=pending_count,
+        )
+
+    async def own_products(self, user_id: UUID, page: int, page_size: int) -> PageResult[MerchantStoreProductRead]:
+        """分页只读查询本商家当前在售到店商品及各 SKU 售价、可抵积分与可用库存。"""
+        merchant = await self.require_merchant_readonly(user_id)
+        products, total, covers, skus_by_product = await self.repository.merchant_store_products_page(
+            merchant.id, page, page_size
+        )
+        items: list[MerchantStoreProductRead] = []
+        for product in products:
+            cover_url, cover_thumb_url = covers.get(product.id, (None, None))
+            sku_reads = [
+                MerchantStoreSkuRead(
+                    id=sku.id,
+                    code=sku.code,
+                    specifications=sku.specifications,
+                    price=sku.price,
+                    max_points_deduction=sku.max_points_deduction,
+                    available_stock=available,
+                )
+                for sku, available in skus_by_product.get(product.id, [])
+            ]
+            status_literal: Literal["draft", "on_sale", "off_sale"] = (
+                "on_sale" if product.status == "on_sale" else ("off_sale" if product.status == "off_sale" else "draft")
+            )
+            items.append(
+                MerchantStoreProductRead(
+                    id=product.id,
+                    name=product.name,
+                    status=status_literal,
+                    cover_url=cover_url,
+                    cover_thumb_url=cover_thumb_url,
+                    total_available_stock=sum(sku.available_stock for sku in sku_reads),
+                    skus=sku_reads,
+                )
+            )
+        return PageResult[MerchantStoreProductRead].create(items=items, total=total, page=page, page_size=page_size)
 
     async def roles(self, user_id: UUID) -> LocalRolesRead:
         user = await self.repository.user(user_id)
@@ -435,15 +561,22 @@ class LocalActorsService:
             or user.phone_masked is None
         ):
             raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="未找到有效且已绑定该手机号的用户")
+        available_points = await self.repository.points_account_available(user.id)
         return PropertyTargetRead(
             id=user.id,
             display_name=user.display_name,
             phone_masked=user.phone_masked,
             phone_verified_at=user.phone_verified_at,
+            available_points=available_points,
         )
 
     @staticmethod
-    def grant_read(row: PropertyGrant) -> PropertyGrantRead:
+    def grant_read(
+        row: PropertyGrant,
+        *,
+        target_display_name: str | None = None,
+        target_phone_masked: str | None = None,
+    ) -> PropertyGrantRead:
         return PropertyGrantRead(
             id=row.id,
             request_id=row.request_id,
@@ -452,6 +585,8 @@ class LocalActorsService:
             note=row.note,
             ledger_id=row.ledger_id,
             created_at=row.created_at,
+            target_display_name=target_display_name,
+            target_phone_masked=target_phone_masked,
         )
 
     async def grant_points(self, actor_id: UUID, data: PropertyGrantCreate) -> PropertyGrantRead:
@@ -465,7 +600,9 @@ class LocalActorsService:
             if existing is not None:
                 if existing.actor_id != actor_id or existing.request_hash != request_hash:
                     raise local_conflict("请求号已用于其他发放内容")
-                return self.grant_read(existing)
+                summaries = await self.repository.user_target_summaries([existing.user_id])
+                display_name, phone_masked = summaries.get(existing.user_id, (None, None))
+                return self.grant_read(existing, target_display_name=display_name, target_phone_masked=phone_masked)
             target = await self.lookup_target(data.phone_e164)
             if target.id != data.user_id or target.phone_verified_at != data.phone_verified_at:
                 raise AppException(
@@ -489,18 +626,77 @@ class LocalActorsService:
                 ledger_id=ledger_id,
             )
             await self.repository.save(row)
-            return self.grant_read(row)
+            return self.grant_read(
+                row, target_display_name=target.display_name, target_phone_masked=target.phone_masked
+            )
 
     async def grant_by_request(self, actor_id: UUID, request_id: UUID) -> PropertyGrantRead:
-        operator = await self.require_role(PropertyOperator, actor_id)
+        """按原请求号只读找回本人历史发放结果，允许已停用物业核对历史未确认请求。"""
+        operator = await self.require_property_readonly(actor_id)
         row = await self.repository.grant(operator.id, request_id)
         if row is None or row.actor_id != actor_id:
             raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="该请求尚无发放结果")
-        return self.grant_read(row)
+        summaries = await self.repository.user_target_summaries([row.user_id])
+        display_name, phone_masked = summaries.get(row.user_id, (None, None))
+        return self.grant_read(row, target_display_name=display_name, target_phone_masked=phone_masked)
 
-    async def grants(self, actor_id: UUID, page: int, page_size: int) -> PageResult[PropertyGrantRead]:
-        operator = await self.require_role(PropertyOperator, actor_id)
-        rows, total = await self.repository.grant_page(operator.id, page, page_size, actor_id)
-        return PageResult[PropertyGrantRead].create(
-            items=[self.grant_read(row) for row in rows], total=total, page=page, page_size=page_size
+    async def property_overview(self, actor_id: UUID) -> PropertyOverviewRead:
+        """读取本人物业今日、本月与累计积分发放概览（北京时间口径），支持停用态只读查看。"""
+        operator = await self.require_property_readonly(actor_id)
+        now_bj = datetime.now(_BEIJING_TZ)
+        today_start = now_bj.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
+        month_start = now_bj.replace(day=1, hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
+        (
+            today_count,
+            today_points,
+            month_count,
+            month_points,
+            total_count,
+            total_points,
+        ) = await self.repository.property_grant_stats(
+            operator.id, actor_id, today_start=today_start, month_start=month_start
         )
+        return PropertyOverviewRead(
+            operator_id=operator.id,
+            operator_name=operator.name,
+            is_active=operator.is_active,
+            today_grant_count=today_count,
+            today_grant_points=str(today_points),
+            month_grant_count=month_count,
+            month_grant_points=str(month_points),
+            total_grant_count=total_count,
+            total_grant_points=str(total_points),
+        )
+
+    async def grants(
+        self,
+        actor_id: UUID,
+        page: int,
+        page_size: int,
+        *,
+        date_range: Literal["all", "today", "7d", "month"] = "all",
+        phone: str | None = None,
+    ) -> PageResult[PropertyGrantRead]:
+        """分页查询本人物业发放记录，支持时间范围与完整手机号精确反查及停用态只读查看。"""
+        operator = await self.require_property_readonly(actor_id)
+        created_from, created_to = _beijing_date_window(date_range)
+        normalized_phone = _normalize_exact_phone_filter(phone)
+        rows, total = await self.repository.grant_page(
+            operator.id,
+            page,
+            page_size,
+            actor_id,
+            created_from=created_from,
+            created_to=created_to,
+            target_phone_e164=normalized_phone,
+        )
+        summaries = await self.repository.user_target_summaries(list({row.user_id for row in rows}))
+        items = [
+            self.grant_read(
+                row,
+                target_display_name=summaries.get(row.user_id, (None, None))[0],
+                target_phone_masked=summaries.get(row.user_id, (None, None))[1],
+            )
+            for row in rows
+        ]
+        return PageResult[PropertyGrantRead].create(items=items, total=total, page=page, page_size=page_size)
