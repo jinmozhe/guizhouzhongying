@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.advertising_router import router as advertising_router
 from app.api.catalog_router import router as catalog_router
 from app.api.commerce_reporting_router import router as commerce_reporting_router
 from app.api.commerce_router import router as commerce_router
@@ -20,6 +21,7 @@ from app.domains.system.router import router as system_router
 from app.domains.users.router import router as users_router
 
 api_router = APIRouter()
+api_router.include_router(advertising_router)
 api_router.include_router(local_commerce_router)
 api_router.include_router(catalog_router)
 api_router.include_router(commerce_reporting_router)

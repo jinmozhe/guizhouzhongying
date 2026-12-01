@@ -96,6 +96,7 @@ _SCENE_ALLOWED_IMAGE_PROFILES: dict[UploadScene, frozenset[ImageProfile]] = {
             ImageProfile.PRODUCT_GALLERY,
             ImageProfile.PRODUCT_DETAIL,
             ImageProfile.MERCHANT_ALBUM,
+            ImageProfile.AD_BANNER,
             ImageProfile.LOGO_ICON,
         }
     ),
@@ -394,6 +395,10 @@ class AssetService:
                 if await commerce_access.asset_is_merchant_album_image(asset.id):
                     raise AppException(
                         status_code=409, code=ErrorCode.STATE_CONFLICT, message="商家相册图片正在被使用，无法删除"
+                    )
+                if await commerce_access.asset_is_ad_image(asset.id):
+                    raise AppException(
+                        status_code=409, code=ErrorCode.STATE_CONFLICT, message="广告图片正在被使用，无法删除"
                     )
                 if await self._assets.is_referenced_by_avatar(asset.url):
                     raise AppException(

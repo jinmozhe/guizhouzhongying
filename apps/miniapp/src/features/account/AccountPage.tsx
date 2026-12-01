@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react'
-import Taro, { useDidShow } from '@tarojs/taro'
+import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
 import { useQuery } from '@tanstack/react-query'
 import type { ResponseModelLocalRolesRead } from '@pinjie/api-client'
 import { Button, View } from '@tarojs/components'
 import { Icon } from '@/components/Icon'
 import { AccountFrame } from '@/components/AccountFrame'
 import { beginAuthentication } from '@/lib/auth-navigation'
+import { queryClient } from '@/lib/query'
 import { privateRequest, useSession } from '@/lib/session'
 import { useSiteName } from '@/lib/site-brand'
 import { QueryState } from '@/components/QueryState'
+import { AdSlotBanner, adCategoryQueryKey } from '@/features/advertising'
 import { MerchantWorkbenchCard, PropertyWorkbenchCard } from '@/features/local-commerce'
 import { AccountSummary, SignedInSummary } from './AccountSummary'
 import { orderEntries, serviceEntries } from './entries'
@@ -18,10 +20,18 @@ export function AccountPage() {
   const session = useSession()
   const siteName = useSiteName()
   const loggedIn = !!session.user?.phone_bound
+  const [visible, setVisible] = useState(true)
   const [error, setError] = useState('')
   const navigating = useRef(false)
   const roles = useQuery({ queryKey: ['private', 'business-roles', session.epoch], enabled: loggedIn, gcTime: 0, queryFn: ({ signal }) => privateRequest<ResponseModelLocalRolesRead>('/users/me/business-roles', { signal }) })
-  useDidShow(() => { if (loggedIn) void roles.refetch() })
+  useDidShow(() => {
+    setVisible(true)
+    if (loggedIn) void roles.refetch()
+  })
+  useDidHide(() => {
+    setVisible(false)
+    void queryClient.cancelQueries({ queryKey: adCategoryQueryKey('mine') })
+  })
 
   async function open(target: string, access: 'phone' | 'public' | 'identity' = 'phone') {
     if (navigating.current) return
@@ -58,6 +68,7 @@ export function AccountPage() {
         open={(target, access) => { void open(target, access) }}
       />
     )}
+    <AdSlotBanner code='mine' visible={visible} variant='mine' />
     <View className='account-services'>
       <View className='account-section-title' role='heading'>我的服务</View>
       <View className='account-service-grid'>

@@ -8,6 +8,7 @@ import { queryClient } from '@/lib/query'
 import { QueryState } from '@/components/QueryState'
 import { Button } from '@/components/Button'
 import { ProductImage } from '@/components/ProductImage'
+import { AdSlotBanner, adCategoryQueryKey } from '@/features/advertising'
 import { HomeMerchants, homeMerchantQueryKey } from '@/features/local-commerce'
 import { assetUrl } from '@/platform/media'
 import { CatalogSearch } from './CatalogSearch'
@@ -91,10 +92,12 @@ function HomeCatalogPage() {
     setVisible(false)
     void queryClient.cancelQueries({ queryKey: homeRecommendationsKey })
     void queryClient.cancelQueries({ queryKey: homeMerchantQueryKey })
+    void queryClient.cancelQueries({ queryKey: adCategoryQueryKey('home') })
   })
   const categories = useQuery({ queryKey: ['catalog', 'categories'], queryFn: ({ signal }) => getPublic<ResponseModelListCategoryRead>('/product-categories', signal), enabled: visible })
   usePullDownRefresh(() => {
     void Promise.all([
+      queryClient.invalidateQueries({ queryKey: adCategoryQueryKey('home') }),
       queryClient.invalidateQueries({ queryKey: homeRecommendationsKey }),
       queryClient.invalidateQueries({ queryKey: homeMerchantQueryKey }),
       queryClient.invalidateQueries({ queryKey: ['catalog', 'categories'] }),
@@ -110,6 +113,7 @@ function HomeCatalogPage() {
         void openCategoryTab({ keyword })
       }} />
     <View className='home-catalog-content'>
+      <AdSlotBanner code='home' visible={visible} variant='home' />
       {categories.isPending && <QueryState title={categories.fetchStatus === 'paused' ? '等待网络连接' : '正在加载分类'} />}
       {categories.isError && <QueryState title='分类加载失败' error={categories.error} retry={() => { void categories.refetch() }} />}
       {categories.data && !categories.isError && <>

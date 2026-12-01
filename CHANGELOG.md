@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+### 运营广告分类与广告管理
+
+- 数据库与后端新增 `ad_categories`（广告分类）与 `ads`（广告内容）模型及 `20261201_01` Alembic 迁移（默认空表、不预置固定分类）；扩展 `ImageProfile.AD_BANNER` 压缩档位（1440px、400 KiB WebP + 480px 缩略图）并在 `AssetService` 资产删除环节拦截正在被广告引用的图片；新增 `ads:read`、`ads:create`、`ads:update`、`ads:delete` 四项权限并升级目录版本至 `2026-12-01.1`。
+- 后端交付公开广告投放接口（`GET /api/v1/ads/categories/{code}` 与多编码批量查询 `GET /api/v1/ads/categories?codes=...`，支持可选消费者令牌识别受众定向、实时过滤停用分类/排期外/已下架商品或停用分类死链，未配置分类稳定返回空列表）及完整管理端分页、单条详情、新建、编辑、原子批量启停、单条/批量硬删除与空分类删除保护接口；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 管理端新增独立一级菜单“运营中心”（`/marketing`），下设“广告管理”与“广告分类”两个二级页面：支持按编码人工创建分类与一键复制、按关联广告数一键下钻查看、广告图片上传与素材库选择、默认无跳转的四种结构化跳转配置（无跳转、商品远程搜索绑定、商品分类树绑定、受控小程序路径快捷模板与自定义输入）、定时排期、受众定向、派生运行态与目标失效原因提示、原子批量启停与 `StandardConfirmModal` 删除确认。
+- 小程序新增独立 Feature `apps/miniapp/src/features/advertising/`（公开导出 `AdSlotBanner`、`adCategoryQueryKey` 与统一跳转分发器 `openAdTarget`，提取共享分类 Tab 跳转基础层消除循环依赖），在首页搜索栏下方接入 `home`、在“我的”商家/物业工作台下方与“我的服务”上方接入 `mine`，支持轮播/单图/双列宫格形态与无有效广告零高度自动隐藏，全量样式消费标准配色 tokens。本机开发库 `guizhouzhongying_dev` 已完成仓库外备份校验并升级至 `20261201_01`（`alembic check` 无漂移），权限目录已同步且复查无差异；全栈轻量与治理门禁通过，重型自动化测试与动态视觉验收未执行。
+
 ### 小程序物业工作台与积分发放完善
 
 - 后端在 `apps/backend/app/api/local_commerce_router.py`、`local_commerce_schemas.py`、`local_actors.py` 与 `db/repositories/local_commerce.py` 中完成物业发分与台账查询升级（无数据库表结构或迁移变更）：新增 `require_property_readonly` 鉴权依赖与 `GET /api/v1/property/overview`（北京时间今日/本月/累计发放笔数与大整数积分字符串聚合，支持停用态只读查历史）；向后兼容扩展 `PropertyTargetRead.available_points`（查会员时返回目标当前可用积分，兼容管理端绑定查人接口）与 `PropertyGrantRead`（补充 `target_display_name` 与 `target_phone_masked` 批量脱敏回填，取代前端裸 UUID 展示）；扩展 `GET /api/v1/property/points/grants` 支持 `date_range`（`all/today/7d/month`）与完整手机号精确反查（严禁片段模糊扫号），并将记录分页与 `GET /api/v1/property/points/grants/by-request/{request_id}` 开放停用态本人只读查看（查人与发分写入继续严格校验启用态）。同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
