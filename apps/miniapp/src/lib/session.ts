@@ -124,6 +124,12 @@ async function privateCall<T>(operation: (accessToken: string, signal: RequestSi
 export function privateRequest<R extends Envelope>(path: string, options: { signal?: RequestSignal; method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; data?: object; timeoutMs?: number } = {}): Promise<R['data']> {
   return privateCall((accessToken, signal) => request<R>(path, { ...options, signal, accessToken }), options.signal)
 }
+export function optionalAuthRequest<R extends Envelope>(path: string, signal?: RequestSignal): Promise<R['data']> {
+  const accessToken = credentials && Date.parse(credentials.access_expires_at) > Date.now() + 5_000
+    ? credentials.access_token
+    : undefined
+  return request<R>(path, { signal, accessToken })
+}
 export function privateAvatarUpload(filePath: string, signal?: RequestSignal) {
   return privateCall((accessToken, uploadSignal) => uploadAvatar(filePath, accessToken, uploadSignal), signal)
 }

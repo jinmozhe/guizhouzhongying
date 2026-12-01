@@ -6,6 +6,1033 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/ads/categories/{code}": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "按编码获取公开广告分类及有效广告列表",
+        "operationId": "public_ad_category_api_v1_ads_categories__code__get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 64,
+              "description": "广告分类调用编码，如 home、mine",
+              "title": "Code"
+            },
+            "description": "广告分类调用编码，如 home、mine"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PublicAdCategoryRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ads/categories": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "按多个编码批量获取公开广告列表",
+        "operationId": "public_ad_categories_api_v1_ads_categories_get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "codes",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 640,
+              "description": "逗号分隔的广告分类编码列表，最多 10 个",
+              "title": "Codes"
+            },
+            "description": "逗号分隔的广告分类编码列表，最多 10 个"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_list_PublicAdCategoryRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-categories": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "分页查看广告分类",
+        "operationId": "admin_ad_categories_api_v1_admin_ad_categories_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "页码，从一开始",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "页码，从一开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "每页数量",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "每页数量"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按分类名称或编码模糊搜索",
+              "title": "Search"
+            },
+            "description": "按分类名称或编码模糊搜索"
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按启用状态筛选",
+              "title": "Is Active"
+            },
+            "description": "按启用状态筛选"
+          },
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_AdCategoryRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "创建广告分类",
+        "operationId": "create_ad_category_api_v1_admin_ad_categories_post",
+        "parameters": [
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdCategoryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdCategoryRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-categories/all": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "获取全部广告分类选项列表",
+        "operationId": "admin_all_ad_categories_api_v1_admin_ad_categories_all_get",
+        "parameters": [
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_list_AdCategoryRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-categories/{category_id}": {
+      "put": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "修改广告分类",
+        "operationId": "update_ad_category_api_v1_admin_ad_categories__category_id__put",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdCategoryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdCategoryRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "删除无下属广告的空广告分类",
+        "operationId": "delete_ad_category_api_v1_admin_ad_categories__category_id__delete",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ad-categories/status/batch": {
+      "patch": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "原子批量启停广告分类",
+        "operationId": "ad_categories_status_batch_api_v1_admin_ad_categories_status_batch_patch",
+        "parameters": [
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveStatusBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "分页查看广告列表",
+        "operationId": "admin_ads_api_v1_admin_ads_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "页码，从一开始",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "页码，从一开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "每页数量",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "每页数量"
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按所属广告分类筛选",
+              "title": "Category Id"
+            },
+            "description": "按所属广告分类筛选"
+          },
+          {
+            "name": "delivery_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "scheduled",
+                    "expired",
+                    "disabled",
+                    "target_invalid"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按派生运行状态筛选",
+              "title": "Delivery Status"
+            },
+            "description": "按派生运行状态筛选"
+          },
+          {
+            "name": "link_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "none",
+                    "product",
+                    "category",
+                    "miniapp_page"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按跳转类型筛选",
+              "title": "Link Type"
+            },
+            "description": "按跳转类型筛选"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按标题、副标题或备注模糊搜索",
+              "title": "Search"
+            },
+            "description": "按标题、副标题或备注模糊搜索"
+          },
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_AdRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "创建广告",
+        "operationId": "create_ad_api_v1_admin_ads_post",
+        "parameters": [
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads/{ad_id}": {
+      "get": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "查看广告详情",
+        "operationId": "admin_ad_detail_api_v1_admin_ads__ad_id__get",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ad Id"
+            }
+          },
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "修改广告",
+        "operationId": "update_ad_api_v1_admin_ads__ad_id__put",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ad Id"
+            }
+          },
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "删除单条广告",
+        "operationId": "delete_ad_api_v1_admin_ads__ad_id__delete",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ad Id"
+            }
+          },
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads/status/batch": {
+      "patch": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "原子批量启停广告",
+        "operationId": "ads_status_batch_api_v1_admin_ads_status_batch_patch",
+        "parameters": [
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveStatusBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads/delete/batch": {
+      "post": {
+        "tags": [
+          "运营广告"
+        ],
+        "summary": "原子批量删除广告",
+        "operationId": "ads_delete_batch_api_v1_admin_ads_delete_batch_post",
+        "parameters": [
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionedBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/merchants": {
       "get": {
         "tags": [
@@ -18684,6 +19711,981 @@
         ],
         "title": "ActiveStatusBatch"
       },
+      "AdCategoryCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "广告分类名称"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "description": "投放位置说明与使用提示",
+            "default": ""
+          },
+          "layout_type": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "single",
+              "grid"
+            ],
+            "title": "Layout Type",
+            "description": "展示形态：carousel 轮播 / single 单图 / grid 宫格",
+            "default": "carousel"
+          },
+          "max_items": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Items",
+            "description": "单次前台最多展示条数",
+            "default": 5
+          },
+          "recommended_width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Width",
+            "description": "建议图片宽度，单位像素"
+          },
+          "recommended_height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Height",
+            "description": "建议图片高度，单位像素"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，留空排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "广告分类总开关",
+            "default": true
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Code",
+            "description": "前端调用唯一编码，如 home、mine"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "code"
+        ],
+        "title": "AdCategoryCreate"
+      },
+      "AdCategoryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "广告分类唯一标识"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "前端调用唯一编码"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "广告分类名称"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "投放位置说明与使用提示"
+          },
+          "layout_type": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "single",
+              "grid"
+            ],
+            "title": "Layout Type",
+            "description": "展示形态"
+          },
+          "max_items": {
+            "type": "integer",
+            "title": "Max Items",
+            "description": "单次前台最多展示条数"
+          },
+          "recommended_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Width",
+            "description": "建议图片宽度，单位像素"
+          },
+          "recommended_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Height",
+            "description": "建议图片高度，单位像素"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "编辑版本"
+          },
+          "ad_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ad Count",
+            "description": "分类下总广告数",
+            "default": 0
+          },
+          "live_ad_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Live Ad Count",
+            "description": "分类下当前有效投放中的广告数",
+            "default": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "layout_type",
+          "max_items",
+          "is_active",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdCategoryRead"
+      },
+      "AdCategoryUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "广告分类名称"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "description": "投放位置说明与使用提示",
+            "default": ""
+          },
+          "layout_type": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "single",
+              "grid"
+            ],
+            "title": "Layout Type",
+            "description": "展示形态：carousel 轮播 / single 单图 / grid 宫格",
+            "default": "carousel"
+          },
+          "max_items": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Items",
+            "description": "单次前台最多展示条数",
+            "default": 5
+          },
+          "recommended_width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Width",
+            "description": "建议图片宽度，单位像素"
+          },
+          "recommended_height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Height",
+            "description": "建议图片高度，单位像素"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，留空排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "广告分类总开关",
+            "default": true
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "当前编辑版本号"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "revision"
+        ],
+        "title": "AdCategoryUpdate"
+      },
+      "AdInput": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id",
+            "description": "所属广告分类唯一标识"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "description": "广告标题"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle",
+            "description": "可选副标题或角标"
+          },
+          "image_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Image Asset Id",
+            "description": "广告图片资产唯一标识"
+          },
+          "bg_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Color",
+            "description": "可选占位背景色（#RRGGBB）"
+          },
+          "link_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "product",
+              "category",
+              "miniapp_page"
+            ],
+            "title": "Link Type",
+            "description": "跳转类型，默认无跳转",
+            "default": "none"
+          },
+          "target_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Id",
+            "description": "绑定跳转商品标识"
+          },
+          "target_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Id",
+            "description": "绑定跳转商品分类标识"
+          },
+          "link_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Value",
+            "description": "小程序内部页面路径"
+          },
+          "audience_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "guest_only",
+              "member_only"
+            ],
+            "title": "Audience Type",
+            "description": "定向展示人群",
+            "default": "all"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "定时生效时间（UTC），留空立即生效"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "定时失效时间（UTC），留空长期有效"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，留空排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用",
+            "default": true
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Remark",
+            "description": "运营内部备注，不对外暴露",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category_id",
+          "title",
+          "image_asset_id"
+        ],
+        "title": "AdInput"
+      },
+      "AdRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "广告唯一标识"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id",
+            "description": "所属广告分类唯一标识"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code",
+            "description": "所属广告分类调用编码"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name",
+            "description": "所属广告分类名称"
+          },
+          "category_is_active": {
+            "type": "boolean",
+            "title": "Category Is Active",
+            "description": "所属广告分类当前是否启用"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "广告标题"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle",
+            "description": "可选副标题"
+          },
+          "image_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Image Asset Id",
+            "description": "广告图片资产标识"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url",
+            "description": "广告图片公开访问 URL"
+          },
+          "image_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Thumb Url",
+            "description": "广告图片缩略图 URL"
+          },
+          "image_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Width",
+            "description": "广告图片宽度，像素"
+          },
+          "image_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Height",
+            "description": "广告图片高度，像素"
+          },
+          "bg_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Color",
+            "description": "可选占位背景色"
+          },
+          "link_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "product",
+              "category",
+              "miniapp_page"
+            ],
+            "title": "Link Type",
+            "description": "跳转类型"
+          },
+          "target_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Id",
+            "description": "绑定跳转商品标识"
+          },
+          "target_product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Name",
+            "description": "绑定商品名称快照"
+          },
+          "target_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Id",
+            "description": "绑定跳转商品分类标识"
+          },
+          "target_category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Name",
+            "description": "绑定商品分类名称"
+          },
+          "link_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Value",
+            "description": "小程序内部页面路径"
+          },
+          "audience_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "guest_only",
+              "member_only"
+            ],
+            "title": "Audience Type",
+            "description": "定向展示人群"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "定时生效时间"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "定时失效时间"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "人工启停状态"
+          },
+          "delivery_status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "scheduled",
+              "expired",
+              "disabled",
+              "target_invalid"
+            ],
+            "title": "Delivery Status",
+            "description": "派生投放运行状态"
+          },
+          "invalid_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invalid Reason",
+            "description": "目标或分类失效原因说明"
+          },
+          "remark": {
+            "type": "string",
+            "title": "Remark",
+            "description": "运营内部备注"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "编辑版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "category_id",
+          "category_code",
+          "category_name",
+          "category_is_active",
+          "title",
+          "image_asset_id",
+          "image_url",
+          "link_type",
+          "audience_type",
+          "is_active",
+          "delivery_status",
+          "remark",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdRead"
+      },
+      "AdUpdate": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id",
+            "description": "所属广告分类唯一标识"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "description": "广告标题"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle",
+            "description": "可选副标题或角标"
+          },
+          "image_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Image Asset Id",
+            "description": "广告图片资产唯一标识"
+          },
+          "bg_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Color",
+            "description": "可选占位背景色（#RRGGBB）"
+          },
+          "link_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "product",
+              "category",
+              "miniapp_page"
+            ],
+            "title": "Link Type",
+            "description": "跳转类型，默认无跳转",
+            "default": "none"
+          },
+          "target_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Id",
+            "description": "绑定跳转商品标识"
+          },
+          "target_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Id",
+            "description": "绑定跳转商品分类标识"
+          },
+          "link_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Value",
+            "description": "小程序内部页面路径"
+          },
+          "audience_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "guest_only",
+              "member_only"
+            ],
+            "title": "Audience Type",
+            "description": "定向展示人群",
+            "default": "all"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "定时生效时间（UTC），留空立即生效"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "定时失效时间（UTC），留空长期有效"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，留空排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用",
+            "default": true
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Remark",
+            "description": "运营内部备注，不对外暴露",
+            "default": ""
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "当前编辑版本号"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category_id",
+          "title",
+          "image_asset_id",
+          "revision"
+        ],
+        "title": "AdUpdate"
+      },
       "AddressInput": {
         "properties": {
           "receiver_name": {
@@ -26286,6 +28288,7 @@
           "product_gallery",
           "product_detail",
           "merchant_album",
+          "ad_banner",
           "logo_icon",
           "avatar"
         ],
@@ -29779,6 +31782,100 @@
           "revision"
         ],
         "title": "OrderShippingSettingUpdate"
+      },
+      "PageResult_AdCategoryRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdCategoryRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[AdCategoryRead]"
+      },
+      "PageResult_AdRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[AdRead]"
       },
       "PageResult_AdminMemberProfileRead_": {
         "properties": {
@@ -33727,6 +35824,208 @@
         ],
         "title": "PropertyTargetRead"
       },
+      "PublicAdCategoryRead": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "广告分类调用编码"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "广告分类名称，未配置时为空字符串"
+          },
+          "layout_type": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "single",
+              "grid"
+            ],
+            "title": "Layout Type",
+            "description": "展示形态"
+          },
+          "recommended_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Width",
+            "description": "建议图片宽度，单位像素"
+          },
+          "recommended_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Height",
+            "description": "建议图片高度，单位像素"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAdRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前有效可投放的广告列表"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "layout_type"
+        ],
+        "title": "PublicAdCategoryRead"
+      },
+      "PublicAdRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "广告唯一标识"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "广告标题"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle",
+            "description": "可选副标题"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url",
+            "description": "广告图片公开访问 URL"
+          },
+          "image_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Thumb Url",
+            "description": "广告图片缩略图 URL"
+          },
+          "image_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Width",
+            "description": "广告图片宽度，像素"
+          },
+          "image_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Height",
+            "description": "广告图片高度，像素"
+          },
+          "bg_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bg Color",
+            "description": "可选占位背景色"
+          },
+          "link_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "product",
+              "category",
+              "miniapp_page"
+            ],
+            "title": "Link Type",
+            "description": "跳转类型"
+          },
+          "target_product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Product Id",
+            "description": "绑定跳转商品标识"
+          },
+          "target_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Category Id",
+            "description": "绑定跳转商品分类标识"
+          },
+          "link_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Value",
+            "description": "小程序内部页面路径"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "image_url",
+          "link_type"
+        ],
+        "title": "PublicAdRead"
+      },
       "PublicDetailImageRead": {
         "properties": {
           "url": {
@@ -35726,6 +38025,70 @@
         ],
         "title": "ResponseModel[ActionResult]"
       },
+      "ResponseModel_AdCategoryRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdCategoryRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[AdCategoryRead]"
+      },
+      "ResponseModel_AdRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[AdRead]"
+      },
       "ResponseModel_AddressRead_": {
         "properties": {
           "code": {
@@ -37582,6 +39945,70 @@
           "request_id"
         ],
         "title": "ResponseModel[OrderShippingSettingRead]"
+      },
+      "ResponseModel_PageResult_AdCategoryRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_AdCategoryRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[AdCategoryRead]]"
+      },
+      "ResponseModel_PageResult_AdRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_AdRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[AdRead]]"
       },
       "ResponseModel_PageResult_AdminMemberProfileRead__": {
         "properties": {
@@ -39471,6 +41898,38 @@
         ],
         "title": "ResponseModel[PropertyTargetRead]"
       },
+      "ResponseModel_PublicAdCategoryRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PublicAdCategoryRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PublicAdCategoryRead]"
+      },
       "ResponseModel_PublicMerchantDetailRead_": {
         "properties": {
           "code": {
@@ -40080,6 +42539,42 @@
         ],
         "title": "ResponseModel[bool]"
       },
+      "ResponseModel_list_AdCategoryRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AdCategoryRead"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[list[AdCategoryRead]]"
+      },
       "ResponseModel_list_AddressRead__": {
         "properties": {
           "code": {
@@ -40367,6 +42862,42 @@
           "request_id"
         ],
         "title": "ResponseModel[list[PermissionRead]]"
+      },
+      "ResponseModel_list_PublicAdCategoryRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAdCategoryRead"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[list[PublicAdCategoryRead]]"
       },
       "ResponseModel_list_PublicMerchantRead__": {
         "properties": {
@@ -43508,6 +46039,26 @@
         ],
         "title": "ValidationError"
       },
+      "VersionedBatch": {
+        "properties": {
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/VersionedTarget"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Targets",
+            "description": "一至一百个不重复的目标及版本"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "targets"
+        ],
+        "title": "VersionedBatch"
+      },
       "VersionedTarget": {
         "properties": {
           "id": {
@@ -44116,6 +46667,10 @@
     {
       "name": "系统设置",
       "description": "受权限保护的站点资料、配置媒体和公开注册设置接口。"
+    },
+    {
+      "name": "运营广告",
+      "description": "广告分类与广告内容管理，以及面向小程序的公开投放接口。"
     },
     {
       "name": "健康检查",

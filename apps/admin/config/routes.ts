@@ -8,6 +8,17 @@ export default [
     component: "../features/welcome/WelcomePage",
   },
   {
+    path: "/marketing",
+    name: "运营中心",
+    icon: "NotificationOutlined",
+    access: "canMarketing",
+    routes: [
+      { path: "/marketing", redirect: "/marketing/ads" },
+      { path: "/marketing/ads", name: "广告管理", component: "../features/advertising/AdsPage", access: "canAds" },
+      { path: "/marketing/ad-categories", name: "广告分类", component: "../features/advertising/AdCategoriesPage", access: "canAds" },
+    ],
+  },
+  {
     path: "/local-commerce", name: "商家&物业", icon: "ShopOutlined", access: "canLocalCommerce",
     routes: [
       { path: "/local-commerce/merchants", name: "商家管理", component: "../features/local-commerce/MerchantsPage", access: "canMerchants" },

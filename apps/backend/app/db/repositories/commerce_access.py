@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.advertising import Ad
 from app.db.models.asset import Asset
 from app.db.models.catalog import Brand
 from app.db.models.identity import Admin, AdminSession, User
@@ -82,3 +83,6 @@ class CommerceAccessRepository:
             )
             is not None
         )
+
+    async def asset_is_ad_image(self, asset_id: UUID) -> bool:
+        return await self.session.scalar(select(Ad.id).where(Ad.image_asset_id == asset_id).limit(1)) is not None

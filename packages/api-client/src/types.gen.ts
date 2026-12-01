@@ -35,6 +35,606 @@ export type ActiveStatusBatch = {
 };
 
 /**
+ * AdCategoryCreate
+ */
+export type AdCategoryCreate = {
+    /**
+     * Name
+     *
+     * 广告分类名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 投放位置说明与使用提示
+     */
+    description?: string;
+    /**
+     * Layout Type
+     *
+     * 展示形态：carousel 轮播 / single 单图 / grid 宫格
+     */
+    layout_type?: 'carousel' | 'single' | 'grid';
+    /**
+     * Max Items
+     *
+     * 单次前台最多展示条数
+     */
+    max_items?: number;
+    /**
+     * Recommended Width
+     *
+     * 建议图片宽度，单位像素
+     */
+    recommended_width?: number | null;
+    /**
+     * Recommended Height
+     *
+     * 建议图片高度，单位像素
+     */
+    recommended_height?: number | null;
+    /**
+     * Sort Order
+     *
+     * 排序权重，值越小越靠前，留空排最后
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 广告分类总开关
+     */
+    is_active?: boolean;
+    /**
+     * Code
+     *
+     * 前端调用唯一编码，如 home、mine
+     */
+    code: string;
+};
+
+/**
+ * AdCategoryRead
+ */
+export type AdCategoryRead = {
+    /**
+     * Id
+     *
+     * 广告分类唯一标识
+     */
+    id: string;
+    /**
+     * Code
+     *
+     * 前端调用唯一编码
+     */
+    code: string;
+    /**
+     * Name
+     *
+     * 广告分类名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 投放位置说明与使用提示
+     */
+    description: string;
+    /**
+     * Layout Type
+     *
+     * 展示形态
+     */
+    layout_type: 'carousel' | 'single' | 'grid';
+    /**
+     * Max Items
+     *
+     * 单次前台最多展示条数
+     */
+    max_items: number;
+    /**
+     * Recommended Width
+     *
+     * 建议图片宽度，单位像素
+     */
+    recommended_width?: number | null;
+    /**
+     * Recommended Height
+     *
+     * 建议图片高度，单位像素
+     */
+    recommended_height?: number | null;
+    /**
+     * Sort Order
+     *
+     * 排序权重
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 是否启用
+     */
+    is_active: boolean;
+    /**
+     * Revision
+     *
+     * 编辑版本
+     */
+    revision: number;
+    /**
+     * Ad Count
+     *
+     * 分类下总广告数
+     */
+    ad_count?: number;
+    /**
+     * Live Ad Count
+     *
+     * 分类下当前有效投放中的广告数
+     */
+    live_ad_count?: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
+ * AdCategoryUpdate
+ */
+export type AdCategoryUpdate = {
+    /**
+     * Name
+     *
+     * 广告分类名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 投放位置说明与使用提示
+     */
+    description?: string;
+    /**
+     * Layout Type
+     *
+     * 展示形态：carousel 轮播 / single 单图 / grid 宫格
+     */
+    layout_type?: 'carousel' | 'single' | 'grid';
+    /**
+     * Max Items
+     *
+     * 单次前台最多展示条数
+     */
+    max_items?: number;
+    /**
+     * Recommended Width
+     *
+     * 建议图片宽度，单位像素
+     */
+    recommended_width?: number | null;
+    /**
+     * Recommended Height
+     *
+     * 建议图片高度，单位像素
+     */
+    recommended_height?: number | null;
+    /**
+     * Sort Order
+     *
+     * 排序权重，值越小越靠前，留空排最后
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 广告分类总开关
+     */
+    is_active?: boolean;
+    /**
+     * Revision
+     *
+     * 当前编辑版本号
+     */
+    revision: number;
+};
+
+/**
+ * AdInput
+ */
+export type AdInput = {
+    /**
+     * Category Id
+     *
+     * 所属广告分类唯一标识
+     */
+    category_id: string;
+    /**
+     * Title
+     *
+     * 广告标题
+     */
+    title: string;
+    /**
+     * Subtitle
+     *
+     * 可选副标题或角标
+     */
+    subtitle?: string | null;
+    /**
+     * Image Asset Id
+     *
+     * 广告图片资产唯一标识
+     */
+    image_asset_id: string;
+    /**
+     * Bg Color
+     *
+     * 可选占位背景色（#RRGGBB）
+     */
+    bg_color?: string | null;
+    /**
+     * Link Type
+     *
+     * 跳转类型，默认无跳转
+     */
+    link_type?: 'none' | 'product' | 'category' | 'miniapp_page';
+    /**
+     * Target Product Id
+     *
+     * 绑定跳转商品标识
+     */
+    target_product_id?: string | null;
+    /**
+     * Target Category Id
+     *
+     * 绑定跳转商品分类标识
+     */
+    target_category_id?: string | null;
+    /**
+     * Link Value
+     *
+     * 小程序内部页面路径
+     */
+    link_value?: string | null;
+    /**
+     * Audience Type
+     *
+     * 定向展示人群
+     */
+    audience_type?: 'all' | 'guest_only' | 'member_only';
+    /**
+     * Starts At
+     *
+     * 定时生效时间（UTC），留空立即生效
+     */
+    starts_at?: string | null;
+    /**
+     * Ends At
+     *
+     * 定时失效时间（UTC），留空长期有效
+     */
+    ends_at?: string | null;
+    /**
+     * Sort Order
+     *
+     * 排序权重，值越小越靠前，留空排最后
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 是否启用
+     */
+    is_active?: boolean;
+    /**
+     * Remark
+     *
+     * 运营内部备注，不对外暴露
+     */
+    remark?: string;
+};
+
+/**
+ * AdRead
+ */
+export type AdRead = {
+    /**
+     * Id
+     *
+     * 广告唯一标识
+     */
+    id: string;
+    /**
+     * Category Id
+     *
+     * 所属广告分类唯一标识
+     */
+    category_id: string;
+    /**
+     * Category Code
+     *
+     * 所属广告分类调用编码
+     */
+    category_code: string;
+    /**
+     * Category Name
+     *
+     * 所属广告分类名称
+     */
+    category_name: string;
+    /**
+     * Category Is Active
+     *
+     * 所属广告分类当前是否启用
+     */
+    category_is_active: boolean;
+    /**
+     * Title
+     *
+     * 广告标题
+     */
+    title: string;
+    /**
+     * Subtitle
+     *
+     * 可选副标题
+     */
+    subtitle?: string | null;
+    /**
+     * Image Asset Id
+     *
+     * 广告图片资产标识
+     */
+    image_asset_id: string;
+    /**
+     * Image Url
+     *
+     * 广告图片公开访问 URL
+     */
+    image_url: string;
+    /**
+     * Image Thumb Url
+     *
+     * 广告图片缩略图 URL
+     */
+    image_thumb_url?: string | null;
+    /**
+     * Image Width
+     *
+     * 广告图片宽度，像素
+     */
+    image_width?: number | null;
+    /**
+     * Image Height
+     *
+     * 广告图片高度，像素
+     */
+    image_height?: number | null;
+    /**
+     * Bg Color
+     *
+     * 可选占位背景色
+     */
+    bg_color?: string | null;
+    /**
+     * Link Type
+     *
+     * 跳转类型
+     */
+    link_type: 'none' | 'product' | 'category' | 'miniapp_page';
+    /**
+     * Target Product Id
+     *
+     * 绑定跳转商品标识
+     */
+    target_product_id?: string | null;
+    /**
+     * Target Product Name
+     *
+     * 绑定商品名称快照
+     */
+    target_product_name?: string | null;
+    /**
+     * Target Category Id
+     *
+     * 绑定跳转商品分类标识
+     */
+    target_category_id?: string | null;
+    /**
+     * Target Category Name
+     *
+     * 绑定商品分类名称
+     */
+    target_category_name?: string | null;
+    /**
+     * Link Value
+     *
+     * 小程序内部页面路径
+     */
+    link_value?: string | null;
+    /**
+     * Audience Type
+     *
+     * 定向展示人群
+     */
+    audience_type: 'all' | 'guest_only' | 'member_only';
+    /**
+     * Starts At
+     *
+     * 定时生效时间
+     */
+    starts_at?: string | null;
+    /**
+     * Ends At
+     *
+     * 定时失效时间
+     */
+    ends_at?: string | null;
+    /**
+     * Sort Order
+     *
+     * 排序权重
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 人工启停状态
+     */
+    is_active: boolean;
+    /**
+     * Delivery Status
+     *
+     * 派生投放运行状态
+     */
+    delivery_status: 'live' | 'scheduled' | 'expired' | 'disabled' | 'target_invalid';
+    /**
+     * Invalid Reason
+     *
+     * 目标或分类失效原因说明
+     */
+    invalid_reason?: string | null;
+    /**
+     * Remark
+     *
+     * 运营内部备注
+     */
+    remark: string;
+    /**
+     * Revision
+     *
+     * 编辑版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
+ * AdUpdate
+ */
+export type AdUpdate = {
+    /**
+     * Category Id
+     *
+     * 所属广告分类唯一标识
+     */
+    category_id: string;
+    /**
+     * Title
+     *
+     * 广告标题
+     */
+    title: string;
+    /**
+     * Subtitle
+     *
+     * 可选副标题或角标
+     */
+    subtitle?: string | null;
+    /**
+     * Image Asset Id
+     *
+     * 广告图片资产唯一标识
+     */
+    image_asset_id: string;
+    /**
+     * Bg Color
+     *
+     * 可选占位背景色（#RRGGBB）
+     */
+    bg_color?: string | null;
+    /**
+     * Link Type
+     *
+     * 跳转类型，默认无跳转
+     */
+    link_type?: 'none' | 'product' | 'category' | 'miniapp_page';
+    /**
+     * Target Product Id
+     *
+     * 绑定跳转商品标识
+     */
+    target_product_id?: string | null;
+    /**
+     * Target Category Id
+     *
+     * 绑定跳转商品分类标识
+     */
+    target_category_id?: string | null;
+    /**
+     * Link Value
+     *
+     * 小程序内部页面路径
+     */
+    link_value?: string | null;
+    /**
+     * Audience Type
+     *
+     * 定向展示人群
+     */
+    audience_type?: 'all' | 'guest_only' | 'member_only';
+    /**
+     * Starts At
+     *
+     * 定时生效时间（UTC），留空立即生效
+     */
+    starts_at?: string | null;
+    /**
+     * Ends At
+     *
+     * 定时失效时间（UTC），留空长期有效
+     */
+    ends_at?: string | null;
+    /**
+     * Sort Order
+     *
+     * 排序权重，值越小越靠前，留空排最后
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 是否启用
+     */
+    is_active?: boolean;
+    /**
+     * Remark
+     *
+     * 运营内部备注，不对外暴露
+     */
+    remark?: string;
+    /**
+     * Revision
+     *
+     * 当前编辑版本号
+     */
+    revision: number;
+};
+
+/**
  * AddressInput
  */
 export type AddressInput = {
@@ -5050,7 +5650,7 @@ export type HttpValidationError = {
  *
  * 服务端图片自动缩放、转 WebP 与 480px 缩略图派生档位。
  */
-export type ImageProfile = 'product_gallery' | 'product_detail' | 'merchant_album' | 'logo_icon' | 'avatar';
+export type ImageProfile = 'product_gallery' | 'product_detail' | 'merchant_album' | 'ad_banner' | 'logo_icon' | 'avatar';
 
 /**
  * InfrastructureOverviewRead
@@ -7454,6 +8054,78 @@ export type OrderShippingSettingUpdate = {
      * 资源并发控制版本
      */
     revision: number;
+};
+
+/**
+ * PageResult[AdCategoryRead]
+ */
+export type PageResultAdCategoryRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<AdCategoryRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
+ * PageResult[AdRead]
+ */
+export type PageResultAdRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<AdRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
 };
 
 /**
@@ -10393,6 +11065,126 @@ export type PropertyTargetRead = {
 };
 
 /**
+ * PublicAdCategoryRead
+ */
+export type PublicAdCategoryRead = {
+    /**
+     * Code
+     *
+     * 广告分类调用编码
+     */
+    code: string;
+    /**
+     * Name
+     *
+     * 广告分类名称，未配置时为空字符串
+     */
+    name: string;
+    /**
+     * Layout Type
+     *
+     * 展示形态
+     */
+    layout_type: 'carousel' | 'single' | 'grid';
+    /**
+     * Recommended Width
+     *
+     * 建议图片宽度，单位像素
+     */
+    recommended_width?: number | null;
+    /**
+     * Recommended Height
+     *
+     * 建议图片高度，单位像素
+     */
+    recommended_height?: number | null;
+    /**
+     * Items
+     *
+     * 当前有效可投放的广告列表
+     */
+    items?: Array<PublicAdRead>;
+};
+
+/**
+ * PublicAdRead
+ */
+export type PublicAdRead = {
+    /**
+     * Id
+     *
+     * 广告唯一标识
+     */
+    id: string;
+    /**
+     * Title
+     *
+     * 广告标题
+     */
+    title: string;
+    /**
+     * Subtitle
+     *
+     * 可选副标题
+     */
+    subtitle?: string | null;
+    /**
+     * Image Url
+     *
+     * 广告图片公开访问 URL
+     */
+    image_url: string;
+    /**
+     * Image Thumb Url
+     *
+     * 广告图片缩略图 URL
+     */
+    image_thumb_url?: string | null;
+    /**
+     * Image Width
+     *
+     * 广告图片宽度，像素
+     */
+    image_width?: number | null;
+    /**
+     * Image Height
+     *
+     * 广告图片高度，像素
+     */
+    image_height?: number | null;
+    /**
+     * Bg Color
+     *
+     * 可选占位背景色
+     */
+    bg_color?: string | null;
+    /**
+     * Link Type
+     *
+     * 跳转类型
+     */
+    link_type: 'none' | 'product' | 'category' | 'miniapp_page';
+    /**
+     * Target Product Id
+     *
+     * 绑定跳转商品标识
+     */
+    target_product_id?: string | null;
+    /**
+     * Target Category Id
+     *
+     * 绑定跳转商品分类标识
+     */
+    target_category_id?: string | null;
+    /**
+     * Link Value
+     *
+     * 小程序内部页面路径
+     */
+    link_value?: string | null;
+};
+
+/**
  * PublicDetailImageRead
  */
 export type PublicDetailImageRead = {
@@ -11832,6 +12624,62 @@ export type ResponseModelActionResult = {
      * 响应业务数据
      */
     data: ActionResult;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[AdCategoryRead]
+ */
+export type ResponseModelAdCategoryRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: AdCategoryRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[AdRead]
+ */
+export type ResponseModelAdRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: AdRead;
     /**
      * Request Id
      *
@@ -13458,6 +14306,62 @@ export type ResponseModelOrderShippingSettingRead = {
      * 响应业务数据
      */
     data: OrderShippingSettingRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[AdCategoryRead]]
+ */
+export type ResponseModelPageResultAdCategoryRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultAdCategoryRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[AdRead]]
+ */
+export type ResponseModelPageResultAdRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultAdRead;
     /**
      * Request Id
      *
@@ -15119,6 +16023,34 @@ export type ResponseModelPropertyTargetRead = {
 };
 
 /**
+ * ResponseModel[PublicAdCategoryRead]
+ */
+export type ResponseModelPublicAdCategoryRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PublicAdCategoryRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[PublicMerchantDetailRead]
  */
 export type ResponseModelPublicMerchantDetailRead = {
@@ -15653,6 +16585,36 @@ export type ResponseModelBool = {
 };
 
 /**
+ * ResponseModel[list[AdCategoryRead]]
+ */
+export type ResponseModelListAdCategoryRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * Data
+     *
+     * 响应业务数据
+     */
+    data: Array<AdCategoryRead>;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[list[AddressRead]]
  */
 export type ResponseModelListAddressRead = {
@@ -15884,6 +16846,36 @@ export type ResponseModelListPermissionRead = {
      * 响应业务数据
      */
     data: Array<PermissionRead>;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[list[PublicAdCategoryRead]]
+ */
+export type ResponseModelListPublicAdCategoryRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * Data
+     *
+     * 响应业务数据
+     */
+    data: Array<PublicAdCategoryRead>;
     /**
      * Request Id
      *
@@ -18027,6 +19019,18 @@ export type ValidationError = {
 };
 
 /**
+ * VersionedBatch
+ */
+export type VersionedBatch = {
+    /**
+     * Targets
+     *
+     * 一至一百个不重复的目标及版本
+     */
+    targets: Array<VersionedTarget>;
+};
+
+/**
  * VersionedTarget
  */
 export type VersionedTarget = {
@@ -18425,6 +19429,482 @@ export type WithdrawalReview = {
      */
     note: string;
 };
+
+export type PublicAdCategoryApiV1AdsCategoriesCodeGetData = {
+    body?: never;
+    path: {
+        /**
+         * Code
+         *
+         * 广告分类调用编码，如 home、mine
+         */
+        code: string;
+    };
+    query?: never;
+    url: '/api/v1/ads/categories/{code}';
+};
+
+export type PublicAdCategoryApiV1AdsCategoriesCodeGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PublicAdCategoryApiV1AdsCategoriesCodeGetError = PublicAdCategoryApiV1AdsCategoriesCodeGetErrors[keyof PublicAdCategoryApiV1AdsCategoriesCodeGetErrors];
+
+export type PublicAdCategoryApiV1AdsCategoriesCodeGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPublicAdCategoryRead;
+};
+
+export type PublicAdCategoryApiV1AdsCategoriesCodeGetResponse = PublicAdCategoryApiV1AdsCategoriesCodeGetResponses[keyof PublicAdCategoryApiV1AdsCategoriesCodeGetResponses];
+
+export type PublicAdCategoriesApiV1AdsCategoriesGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Codes
+         *
+         * 逗号分隔的广告分类编码列表，最多 10 个
+         */
+        codes: string;
+    };
+    url: '/api/v1/ads/categories';
+};
+
+export type PublicAdCategoriesApiV1AdsCategoriesGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PublicAdCategoriesApiV1AdsCategoriesGetError = PublicAdCategoriesApiV1AdsCategoriesGetErrors[keyof PublicAdCategoriesApiV1AdsCategoriesGetErrors];
+
+export type PublicAdCategoriesApiV1AdsCategoriesGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelListPublicAdCategoryRead;
+};
+
+export type PublicAdCategoriesApiV1AdsCategoriesGetResponse = PublicAdCategoriesApiV1AdsCategoriesGetResponses[keyof PublicAdCategoriesApiV1AdsCategoriesGetResponses];
+
+export type AdminAdCategoriesApiV1AdminAdCategoriesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * 页码，从一开始
+         */
+        page?: number;
+        /**
+         * Page Size
+         *
+         * 每页数量
+         */
+        page_size?: number;
+        /**
+         * Search
+         *
+         * 按分类名称或编码模糊搜索
+         */
+        search?: string | null;
+        /**
+         * Is Active
+         *
+         * 按启用状态筛选
+         */
+        is_active?: boolean | null;
+    };
+    url: '/api/v1/admin/ad-categories';
+};
+
+export type AdminAdCategoriesApiV1AdminAdCategoriesGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAdCategoriesApiV1AdminAdCategoriesGetError = AdminAdCategoriesApiV1AdminAdCategoriesGetErrors[keyof AdminAdCategoriesApiV1AdminAdCategoriesGetErrors];
+
+export type AdminAdCategoriesApiV1AdminAdCategoriesGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultAdCategoryRead;
+};
+
+export type AdminAdCategoriesApiV1AdminAdCategoriesGetResponse = AdminAdCategoriesApiV1AdminAdCategoriesGetResponses[keyof AdminAdCategoriesApiV1AdminAdCategoriesGetResponses];
+
+export type CreateAdCategoryApiV1AdminAdCategoriesPostData = {
+    body: AdCategoryCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/ad-categories';
+};
+
+export type CreateAdCategoryApiV1AdminAdCategoriesPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type CreateAdCategoryApiV1AdminAdCategoriesPostError = CreateAdCategoryApiV1AdminAdCategoriesPostErrors[keyof CreateAdCategoryApiV1AdminAdCategoriesPostErrors];
+
+export type CreateAdCategoryApiV1AdminAdCategoriesPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelAdCategoryRead;
+};
+
+export type CreateAdCategoryApiV1AdminAdCategoriesPostResponse = CreateAdCategoryApiV1AdminAdCategoriesPostResponses[keyof CreateAdCategoryApiV1AdminAdCategoriesPostResponses];
+
+export type AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/ad-categories/all';
+};
+
+export type AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetError = AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetErrors[keyof AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetErrors];
+
+export type AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelListAdCategoryRead;
+};
+
+export type AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetResponse = AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetResponses[keyof AdminAllAdCategoriesApiV1AdminAdCategoriesAllGetResponses];
+
+export type DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/ad-categories/{category_id}';
+};
+
+export type DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteError = DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteErrors[keyof DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteErrors];
+
+export type DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelNoneType;
+};
+
+export type DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteResponse = DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteResponses[keyof DeleteAdCategoryApiV1AdminAdCategoriesCategoryIdDeleteResponses];
+
+export type UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutData = {
+    body: AdCategoryUpdate;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/ad-categories/{category_id}';
+};
+
+export type UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutError = UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutErrors[keyof UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutErrors];
+
+export type UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelAdCategoryRead;
+};
+
+export type UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutResponse = UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutResponses[keyof UpdateAdCategoryApiV1AdminAdCategoriesCategoryIdPutResponses];
+
+export type AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchData = {
+    body: ActiveStatusBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/ad-categories/status/batch';
+};
+
+export type AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchError = AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchErrors[keyof AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchErrors];
+
+export type AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchResponse = AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchResponses[keyof AdCategoriesStatusBatchApiV1AdminAdCategoriesStatusBatchPatchResponses];
+
+export type AdminAdsApiV1AdminAdsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * 页码，从一开始
+         */
+        page?: number;
+        /**
+         * Page Size
+         *
+         * 每页数量
+         */
+        page_size?: number;
+        /**
+         * Category Id
+         *
+         * 按所属广告分类筛选
+         */
+        category_id?: string | null;
+        /**
+         * Delivery Status
+         *
+         * 按派生运行状态筛选
+         */
+        delivery_status?: 'live' | 'scheduled' | 'expired' | 'disabled' | 'target_invalid' | null;
+        /**
+         * Link Type
+         *
+         * 按跳转类型筛选
+         */
+        link_type?: 'none' | 'product' | 'category' | 'miniapp_page' | null;
+        /**
+         * Search
+         *
+         * 按标题、副标题或备注模糊搜索
+         */
+        search?: string | null;
+    };
+    url: '/api/v1/admin/ads';
+};
+
+export type AdminAdsApiV1AdminAdsGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAdsApiV1AdminAdsGetError = AdminAdsApiV1AdminAdsGetErrors[keyof AdminAdsApiV1AdminAdsGetErrors];
+
+export type AdminAdsApiV1AdminAdsGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultAdRead;
+};
+
+export type AdminAdsApiV1AdminAdsGetResponse = AdminAdsApiV1AdminAdsGetResponses[keyof AdminAdsApiV1AdminAdsGetResponses];
+
+export type CreateAdApiV1AdminAdsPostData = {
+    body: AdInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/ads';
+};
+
+export type CreateAdApiV1AdminAdsPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type CreateAdApiV1AdminAdsPostError = CreateAdApiV1AdminAdsPostErrors[keyof CreateAdApiV1AdminAdsPostErrors];
+
+export type CreateAdApiV1AdminAdsPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelAdRead;
+};
+
+export type CreateAdApiV1AdminAdsPostResponse = CreateAdApiV1AdminAdsPostResponses[keyof CreateAdApiV1AdminAdsPostResponses];
+
+export type DeleteAdApiV1AdminAdsAdIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Ad Id
+         */
+        ad_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/ads/{ad_id}';
+};
+
+export type DeleteAdApiV1AdminAdsAdIdDeleteErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteAdApiV1AdminAdsAdIdDeleteError = DeleteAdApiV1AdminAdsAdIdDeleteErrors[keyof DeleteAdApiV1AdminAdsAdIdDeleteErrors];
+
+export type DeleteAdApiV1AdminAdsAdIdDeleteResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelNoneType;
+};
+
+export type DeleteAdApiV1AdminAdsAdIdDeleteResponse = DeleteAdApiV1AdminAdsAdIdDeleteResponses[keyof DeleteAdApiV1AdminAdsAdIdDeleteResponses];
+
+export type AdminAdDetailApiV1AdminAdsAdIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Ad Id
+         */
+        ad_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/ads/{ad_id}';
+};
+
+export type AdminAdDetailApiV1AdminAdsAdIdGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAdDetailApiV1AdminAdsAdIdGetError = AdminAdDetailApiV1AdminAdsAdIdGetErrors[keyof AdminAdDetailApiV1AdminAdsAdIdGetErrors];
+
+export type AdminAdDetailApiV1AdminAdsAdIdGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelAdRead;
+};
+
+export type AdminAdDetailApiV1AdminAdsAdIdGetResponse = AdminAdDetailApiV1AdminAdsAdIdGetResponses[keyof AdminAdDetailApiV1AdminAdsAdIdGetResponses];
+
+export type UpdateAdApiV1AdminAdsAdIdPutData = {
+    body: AdUpdate;
+    path: {
+        /**
+         * Ad Id
+         */
+        ad_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/ads/{ad_id}';
+};
+
+export type UpdateAdApiV1AdminAdsAdIdPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateAdApiV1AdminAdsAdIdPutError = UpdateAdApiV1AdminAdsAdIdPutErrors[keyof UpdateAdApiV1AdminAdsAdIdPutErrors];
+
+export type UpdateAdApiV1AdminAdsAdIdPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelAdRead;
+};
+
+export type UpdateAdApiV1AdminAdsAdIdPutResponse = UpdateAdApiV1AdminAdsAdIdPutResponses[keyof UpdateAdApiV1AdminAdsAdIdPutResponses];
+
+export type AdsStatusBatchApiV1AdminAdsStatusBatchPatchData = {
+    body: ActiveStatusBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/ads/status/batch';
+};
+
+export type AdsStatusBatchApiV1AdminAdsStatusBatchPatchErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdsStatusBatchApiV1AdminAdsStatusBatchPatchError = AdsStatusBatchApiV1AdminAdsStatusBatchPatchErrors[keyof AdsStatusBatchApiV1AdminAdsStatusBatchPatchErrors];
+
+export type AdsStatusBatchApiV1AdminAdsStatusBatchPatchResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type AdsStatusBatchApiV1AdminAdsStatusBatchPatchResponse = AdsStatusBatchApiV1AdminAdsStatusBatchPatchResponses[keyof AdsStatusBatchApiV1AdminAdsStatusBatchPatchResponses];
+
+export type AdsDeleteBatchApiV1AdminAdsDeleteBatchPostData = {
+    body: VersionedBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/ads/delete/batch';
+};
+
+export type AdsDeleteBatchApiV1AdminAdsDeleteBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdsDeleteBatchApiV1AdminAdsDeleteBatchPostError = AdsDeleteBatchApiV1AdminAdsDeleteBatchPostErrors[keyof AdsDeleteBatchApiV1AdminAdsDeleteBatchPostErrors];
+
+export type AdsDeleteBatchApiV1AdminAdsDeleteBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type AdsDeleteBatchApiV1AdminAdsDeleteBatchPostResponse = AdsDeleteBatchApiV1AdminAdsDeleteBatchPostResponses[keyof AdsDeleteBatchApiV1AdminAdsDeleteBatchPostResponses];
 
 export type CategoryMerchantsApiV1MerchantsGetData = {
     body?: never;

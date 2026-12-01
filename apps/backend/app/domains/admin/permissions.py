@@ -113,6 +113,10 @@ class PermissionCode(StrEnum):
     WITHDRAWALS_COMPLETE_MANUAL = "withdrawals:complete-manual"
     DURABLE_TASKS_READ = "durable-tasks:read"
     DURABLE_TASKS_EXPORT = "durable-tasks:export"
+    ADS_READ = "ads:read"
+    ADS_CREATE = "ads:create"
+    ADS_UPDATE = "ads:update"
+    ADS_DELETE = "ads:delete"
 
 
 PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
@@ -223,11 +227,15 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("withdrawals:complete-manual", "确认线下提现", "确认线下转账完成并结清提现冻结余额"),
     PermissionDefinition("durable-tasks:read", "查看异步任务", "查看持久任务状态、执行次数与脱敏错误信息"),
     PermissionDefinition("durable-tasks:export", "导出异步任务", "导出持久任务脱敏诊断信息"),
+    PermissionDefinition("ads:read", "查看广告", "查看广告分类、广告列表与投放详情"),
+    PermissionDefinition("ads:create", "创建广告", "新建广告分类与广告"),
+    PermissionDefinition("ads:update", "编辑广告", "修改广告分类与广告资料、排期、排序及批量启停"),
+    PermissionDefinition("ads:delete", "删除广告", "删除广告及无下属广告的空广告分类"),
 )
 
 PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG)
 ROLE_ASSIGNABLE_PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG if item.assignable_to_roles)
-CATALOG_VERSION = "2026-10-09.1"
+CATALOG_VERSION = "2026-12-01.1"
 
 __all__ = [
     "CATALOG_VERSION",
