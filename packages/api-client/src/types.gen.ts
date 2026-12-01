@@ -5316,6 +5316,324 @@ export type ConsumerWithdrawalRead = {
 };
 
 /**
+ * ContentBlockCreate
+ */
+export type ContentBlockCreate = {
+    /**
+     * Name
+     *
+     * 内容碎片名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 碎片用途与投放位置说明，仅后台可见
+     */
+    description?: string;
+    /**
+     * Content Html
+     *
+     * 碎片富文本 HTML 内容，支持纯文字、纯图片、图文混排与超链接
+     */
+    content_html: string;
+    /**
+     * Is Active
+     *
+     * 是否启用
+     */
+    is_active?: boolean;
+    /**
+     * Starts At
+     *
+     * 可选定时生效时间（UTC），留空立即生效
+     */
+    starts_at?: string | null;
+    /**
+     * Ends At
+     *
+     * 可选定时失效时间（UTC），留空长期有效
+     */
+    ends_at?: string | null;
+    /**
+     * Remark
+     *
+     * 运营内部备注，不对外暴露
+     */
+    remark?: string;
+    /**
+     * Code
+     *
+     * 全站唯一调用编码，以小写字母开头，可包含小写字母、数字、下划线或短横线，创建后锁定不可改
+     */
+    code: string;
+};
+
+/**
+ * ContentBlockListItem
+ */
+export type ContentBlockListItem = {
+    /**
+     * Id
+     *
+     * 内容碎片唯一标识
+     */
+    id: string;
+    /**
+     * Code
+     *
+     * 全站唯一调用编码
+     */
+    code: string;
+    /**
+     * Name
+     *
+     * 内容碎片名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 碎片用途与投放位置说明
+     */
+    description: string;
+    /**
+     * Content Format
+     *
+     * 内容格式版本标识
+     */
+    content_format?: 'block_html_v1';
+    /**
+     * Plain Text Preview
+     *
+     * 内容纯文本摘要预览
+     */
+    plain_text_preview: string;
+    /**
+     * Image Count
+     *
+     * 内容中包含的图片数量
+     */
+    image_count: number;
+    /**
+     * Asset Count
+     *
+     * 关联的唯一图片资产数量
+     */
+    asset_count: number;
+    /**
+     * Is Active
+     *
+     * 启用状态
+     */
+    is_active: boolean;
+    /**
+     * Delivery Status
+     *
+     * 当前派生运行状态
+     */
+    delivery_status: 'live' | 'scheduled' | 'expired' | 'disabled';
+    /**
+     * Starts At
+     *
+     * 定时生效时间
+     */
+    starts_at?: string | null;
+    /**
+     * Ends At
+     *
+     * 定时失效时间
+     */
+    ends_at?: string | null;
+    /**
+     * Remark
+     *
+     * 运营内部备注
+     */
+    remark: string;
+    /**
+     * Revision
+     *
+     * 编辑版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
+ * ContentBlockRead
+ */
+export type ContentBlockRead = {
+    /**
+     * Id
+     *
+     * 内容碎片唯一标识
+     */
+    id: string;
+    /**
+     * Code
+     *
+     * 全站唯一调用编码
+     */
+    code: string;
+    /**
+     * Name
+     *
+     * 内容碎片名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 碎片用途与投放位置说明
+     */
+    description: string;
+    /**
+     * Content Format
+     *
+     * 内容格式版本标识
+     */
+    content_format?: 'block_html_v1';
+    /**
+     * Plain Text Preview
+     *
+     * 内容纯文本摘要预览
+     */
+    plain_text_preview: string;
+    /**
+     * Image Count
+     *
+     * 内容中包含的图片数量
+     */
+    image_count: number;
+    /**
+     * Asset Count
+     *
+     * 关联的唯一图片资产数量
+     */
+    asset_count: number;
+    /**
+     * Is Active
+     *
+     * 启用状态
+     */
+    is_active: boolean;
+    /**
+     * Delivery Status
+     *
+     * 当前派生运行状态
+     */
+    delivery_status: 'live' | 'scheduled' | 'expired' | 'disabled';
+    /**
+     * Starts At
+     *
+     * 定时生效时间
+     */
+    starts_at?: string | null;
+    /**
+     * Ends At
+     *
+     * 定时失效时间
+     */
+    ends_at?: string | null;
+    /**
+     * Remark
+     *
+     * 运营内部备注
+     */
+    remark: string;
+    /**
+     * Revision
+     *
+     * 编辑版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+    /**
+     * Content Html
+     *
+     * 经服务端规范化后的安全 HTML 正文
+     */
+    content_html: string;
+};
+
+/**
+ * ContentBlockUpdate
+ */
+export type ContentBlockUpdate = {
+    /**
+     * Name
+     *
+     * 内容碎片名称
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * 碎片用途与投放位置说明，仅后台可见
+     */
+    description?: string;
+    /**
+     * Content Html
+     *
+     * 碎片富文本 HTML 内容，支持纯文字、纯图片、图文混排与超链接
+     */
+    content_html: string;
+    /**
+     * Is Active
+     *
+     * 是否启用
+     */
+    is_active?: boolean;
+    /**
+     * Starts At
+     *
+     * 可选定时生效时间（UTC），留空立即生效
+     */
+    starts_at?: string | null;
+    /**
+     * Ends At
+     *
+     * 可选定时失效时间（UTC），留空长期有效
+     */
+    ends_at?: string | null;
+    /**
+     * Remark
+     *
+     * 运营内部备注，不对外暴露
+     */
+    remark?: string;
+    /**
+     * Revision
+     *
+     * 当前编辑版本号
+     */
+    revision: number;
+};
+
+/**
  * DatabaseHealthRead
  */
 export type DatabaseHealthRead = {
@@ -5650,7 +5968,7 @@ export type HttpValidationError = {
  *
  * 服务端图片自动缩放、转 WebP 与 480px 缩略图派生档位。
  */
-export type ImageProfile = 'product_gallery' | 'product_detail' | 'merchant_album' | 'ad_banner' | 'logo_icon' | 'avatar';
+export type ImageProfile = 'product_gallery' | 'product_detail' | 'merchant_album' | 'ad_banner' | 'content_block' | 'logo_icon' | 'avatar';
 
 /**
  * InfrastructureOverviewRead
@@ -8813,6 +9131,42 @@ export type PageResultConsumerWithdrawalRead = {
 };
 
 /**
+ * PageResult[ContentBlockListItem]
+ */
+export type PageResultContentBlockListItem = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<ContentBlockListItem>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
  * PageResult[DurableTaskRead]
  */
 export type PageResultDurableTaskRead = {
@@ -10375,6 +10729,112 @@ export type ProductCreate = {
 };
 
 /**
+ * ProductDeleteBlockerRead
+ */
+export type ProductDeleteBlockerRead = {
+    /**
+     * Code
+     *
+     * 阻断原因编码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向管理员的中文阻断说明
+     */
+    message: string;
+    /**
+     * Count
+     *
+     * 命中该阻断项的关联记录条数
+     */
+    count: number;
+};
+
+/**
+ * ProductDeleteCheckRead
+ */
+export type ProductDeleteCheckRead = {
+    /**
+     * Product Id
+     *
+     * 待预检商品唯一标识
+     */
+    product_id: string;
+    /**
+     * Product Name
+     *
+     * 商品名称
+     */
+    product_name: string;
+    /**
+     * Status
+     *
+     * 商品当前状态
+     */
+    status: 'draft' | 'on_sale' | 'off_sale';
+    /**
+     * Deletable
+     *
+     * 当前是否满足全部安全删除前置条件
+     */
+    deletable: boolean;
+    /**
+     * Blockers
+     *
+     * 阻断删除的原因清单，可删除时为空列表
+     */
+    blockers: Array<ProductDeleteBlockerRead>;
+    /**
+     * 确认删除时将同步清理的商品附属数据摘要
+     */
+    cleanup_summary: ProductDeleteCleanupSummary;
+};
+
+/**
+ * ProductDeleteCleanupSummary
+ */
+export type ProductDeleteCleanupSummary = {
+    /**
+     * Sku Count
+     *
+     * 将同步删除的 SKU 变体数量
+     */
+    sku_count: number;
+    /**
+     * Spec Attribute Count
+     *
+     * 将同步删除的商品规格属性数量
+     */
+    spec_attribute_count: number;
+    /**
+     * Spec Value Count
+     *
+     * 将同步删除的商品规格值数量
+     */
+    spec_value_count: number;
+    /**
+     * Image Binding Count
+     *
+     * 将同步解除的轮播与详情图绑定数量（保留素材库原图）
+     */
+    image_binding_count: number;
+    /**
+     * Inventory Account Count
+     *
+     * 将同步删除的 SKU 库存账户数量
+     */
+    inventory_account_count: number;
+    /**
+     * Inventory Movement Count
+     *
+     * 宽松口径下将同步清理的未交易人工或归档库存记录数量
+     */
+    inventory_movement_count: number;
+};
+
+/**
  * ProductDetailRead
  */
 export type ProductDetailRead = {
@@ -10444,6 +10904,12 @@ export type ProductDetailRead = {
      * 商品 ID
      */
     id: string;
+    /**
+     * Merchant Name
+     *
+     * 绑定的到店消费商家名称
+     */
+    merchant_name?: string | null;
     /**
      * Status
      *
@@ -10624,6 +11090,12 @@ export type ProductRead = {
      * 商品 ID
      */
     id: string;
+    /**
+     * Merchant Name
+     *
+     * 绑定的到店消费商家名称
+     */
+    merchant_name?: string | null;
     /**
      * Status
      *
@@ -11182,6 +11654,42 @@ export type PublicAdRead = {
      * 小程序内部页面路径
      */
     link_value?: string | null;
+};
+
+/**
+ * PublicContentBlockRead
+ */
+export type PublicContentBlockRead = {
+    /**
+     * Code
+     *
+     * 请求的内容碎片编码
+     */
+    code: string;
+    /**
+     * Exists
+     *
+     * 当前是否存在有效且在生效期内的碎片内容
+     */
+    exists: boolean;
+    /**
+     * Content Format
+     *
+     * 内容格式版本标识
+     */
+    content_format?: 'block_html_v1';
+    /**
+     * Content Html
+     *
+     * 公开渲染的安全 HTML 正文，未命中时为空字符串
+     */
+    content_html?: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间，未命中时为空
+     */
+    updated_at?: string | null;
 };
 
 /**
@@ -13809,6 +14317,34 @@ export type ResponseModelConsumerUserRead = {
 };
 
 /**
+ * ResponseModel[ContentBlockRead]
+ */
+export type ResponseModelContentBlockRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: ContentBlockRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[FreightQuote]
  */
 export type ResponseModelFreightQuote = {
@@ -14903,6 +15439,34 @@ export type ResponseModelPageResultConsumerWithdrawalRead = {
 };
 
 /**
+ * ResponseModel[PageResult[ContentBlockListItem]]
+ */
+export type ResponseModelPageResultContentBlockListItem = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultContentBlockListItem;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[PageResult[DurableTaskRead]]
  */
 export type ResponseModelPageResultDurableTaskRead = {
@@ -15855,6 +16419,34 @@ export type ResponseModelPointsTargetRead = {
 };
 
 /**
+ * ResponseModel[ProductDeleteCheckRead]
+ */
+export type ResponseModelProductDeleteCheckRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: ProductDeleteCheckRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[ProductDetailRead]
  */
 export type ResponseModelProductDetailRead = {
@@ -16042,6 +16634,34 @@ export type ResponseModelPublicAdCategoryRead = {
      * 响应业务数据
      */
     data: PublicAdCategoryRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PublicContentBlockRead]
+ */
+export type ResponseModelPublicContentBlockRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PublicContentBlockRead;
     /**
      * Request Id
      *
@@ -16876,6 +17496,36 @@ export type ResponseModelListPublicAdCategoryRead = {
      * 响应业务数据
      */
     data: Array<PublicAdCategoryRead>;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[list[PublicContentBlockRead]]
+ */
+export type ResponseModelListPublicContentBlockRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * Data
+     *
+     * 响应业务数据
+     */
+    data: Array<PublicContentBlockRead>;
     /**
      * Request Id
      *
@@ -19905,6 +20555,285 @@ export type AdsDeleteBatchApiV1AdminAdsDeleteBatchPostResponses = {
 };
 
 export type AdsDeleteBatchApiV1AdminAdsDeleteBatchPostResponse = AdsDeleteBatchApiV1AdminAdsDeleteBatchPostResponses[keyof AdsDeleteBatchApiV1AdminAdsDeleteBatchPostResponses];
+
+export type PublicContentBlockApiV1BlocksCodeGetData = {
+    body?: never;
+    path: {
+        /**
+         * Code
+         *
+         * 内容碎片全站唯一调用编码
+         */
+        code: string;
+    };
+    query?: never;
+    url: '/api/v1/blocks/{code}';
+};
+
+export type PublicContentBlockApiV1BlocksCodeGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PublicContentBlockApiV1BlocksCodeGetError = PublicContentBlockApiV1BlocksCodeGetErrors[keyof PublicContentBlockApiV1BlocksCodeGetErrors];
+
+export type PublicContentBlockApiV1BlocksCodeGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPublicContentBlockRead;
+};
+
+export type PublicContentBlockApiV1BlocksCodeGetResponse = PublicContentBlockApiV1BlocksCodeGetResponses[keyof PublicContentBlockApiV1BlocksCodeGetResponses];
+
+export type PublicContentBlocksApiV1BlocksGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Codes
+         *
+         * 逗号分隔的内容碎片编码列表，最多 20 个
+         */
+        codes: string;
+    };
+    url: '/api/v1/blocks';
+};
+
+export type PublicContentBlocksApiV1BlocksGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PublicContentBlocksApiV1BlocksGetError = PublicContentBlocksApiV1BlocksGetErrors[keyof PublicContentBlocksApiV1BlocksGetErrors];
+
+export type PublicContentBlocksApiV1BlocksGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelListPublicContentBlockRead;
+};
+
+export type PublicContentBlocksApiV1BlocksGetResponse = PublicContentBlocksApiV1BlocksGetResponses[keyof PublicContentBlocksApiV1BlocksGetResponses];
+
+export type AdminContentBlocksApiV1AdminBlocksGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * 页码，从一开始
+         */
+        page?: number;
+        /**
+         * Page Size
+         *
+         * 每页数量
+         */
+        page_size?: number;
+        /**
+         * Search
+         *
+         * 按编码、名称、说明或备注模糊搜索
+         */
+        search?: string | null;
+        /**
+         * Delivery Status
+         *
+         * 按派生运行状态筛选
+         */
+        delivery_status?: 'live' | 'scheduled' | 'expired' | 'disabled' | null;
+    };
+    url: '/api/v1/admin/blocks';
+};
+
+export type AdminContentBlocksApiV1AdminBlocksGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminContentBlocksApiV1AdminBlocksGetError = AdminContentBlocksApiV1AdminBlocksGetErrors[keyof AdminContentBlocksApiV1AdminBlocksGetErrors];
+
+export type AdminContentBlocksApiV1AdminBlocksGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultContentBlockListItem;
+};
+
+export type AdminContentBlocksApiV1AdminBlocksGetResponse = AdminContentBlocksApiV1AdminBlocksGetResponses[keyof AdminContentBlocksApiV1AdminBlocksGetResponses];
+
+export type CreateContentBlockApiV1AdminBlocksPostData = {
+    body: ContentBlockCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/blocks';
+};
+
+export type CreateContentBlockApiV1AdminBlocksPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type CreateContentBlockApiV1AdminBlocksPostError = CreateContentBlockApiV1AdminBlocksPostErrors[keyof CreateContentBlockApiV1AdminBlocksPostErrors];
+
+export type CreateContentBlockApiV1AdminBlocksPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelContentBlockRead;
+};
+
+export type CreateContentBlockApiV1AdminBlocksPostResponse = CreateContentBlockApiV1AdminBlocksPostResponses[keyof CreateContentBlockApiV1AdminBlocksPostResponses];
+
+export type DeleteContentBlockApiV1AdminBlocksBlockIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Block Id
+         */
+        block_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/blocks/{block_id}';
+};
+
+export type DeleteContentBlockApiV1AdminBlocksBlockIdDeleteErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteContentBlockApiV1AdminBlocksBlockIdDeleteError = DeleteContentBlockApiV1AdminBlocksBlockIdDeleteErrors[keyof DeleteContentBlockApiV1AdminBlocksBlockIdDeleteErrors];
+
+export type DeleteContentBlockApiV1AdminBlocksBlockIdDeleteResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelNoneType;
+};
+
+export type DeleteContentBlockApiV1AdminBlocksBlockIdDeleteResponse = DeleteContentBlockApiV1AdminBlocksBlockIdDeleteResponses[keyof DeleteContentBlockApiV1AdminBlocksBlockIdDeleteResponses];
+
+export type AdminContentBlockDetailApiV1AdminBlocksBlockIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Block Id
+         */
+        block_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/blocks/{block_id}';
+};
+
+export type AdminContentBlockDetailApiV1AdminBlocksBlockIdGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminContentBlockDetailApiV1AdminBlocksBlockIdGetError = AdminContentBlockDetailApiV1AdminBlocksBlockIdGetErrors[keyof AdminContentBlockDetailApiV1AdminBlocksBlockIdGetErrors];
+
+export type AdminContentBlockDetailApiV1AdminBlocksBlockIdGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelContentBlockRead;
+};
+
+export type AdminContentBlockDetailApiV1AdminBlocksBlockIdGetResponse = AdminContentBlockDetailApiV1AdminBlocksBlockIdGetResponses[keyof AdminContentBlockDetailApiV1AdminBlocksBlockIdGetResponses];
+
+export type UpdateContentBlockApiV1AdminBlocksBlockIdPutData = {
+    body: ContentBlockUpdate;
+    path: {
+        /**
+         * Block Id
+         */
+        block_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/blocks/{block_id}';
+};
+
+export type UpdateContentBlockApiV1AdminBlocksBlockIdPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateContentBlockApiV1AdminBlocksBlockIdPutError = UpdateContentBlockApiV1AdminBlocksBlockIdPutErrors[keyof UpdateContentBlockApiV1AdminBlocksBlockIdPutErrors];
+
+export type UpdateContentBlockApiV1AdminBlocksBlockIdPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelContentBlockRead;
+};
+
+export type UpdateContentBlockApiV1AdminBlocksBlockIdPutResponse = UpdateContentBlockApiV1AdminBlocksBlockIdPutResponses[keyof UpdateContentBlockApiV1AdminBlocksBlockIdPutResponses];
+
+export type ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchData = {
+    body: ActiveStatusBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/blocks/status/batch';
+};
+
+export type ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchError = ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchErrors[keyof ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchErrors];
+
+export type ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchResponse = ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchResponses[keyof ContentBlocksStatusBatchApiV1AdminBlocksStatusBatchPatchResponses];
+
+export type ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostData = {
+    body: VersionedBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/blocks/delete/batch';
+};
+
+export type ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostError = ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostErrors[keyof ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostErrors];
+
+export type ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostResponse = ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostResponses[keyof ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostResponses];
 
 export type CategoryMerchantsApiV1MerchantsGetData = {
     body?: never;
@@ -23327,8 +24256,33 @@ export type ProductsRecommendationsBatchApiV1AdminProductsRecommendationsBatchPa
 
 export type ProductsRecommendationsBatchApiV1AdminProductsRecommendationsBatchPatchResponse = ProductsRecommendationsBatchApiV1AdminProductsRecommendationsBatchPatchResponses[keyof ProductsRecommendationsBatchApiV1AdminProductsRecommendationsBatchPatchResponses];
 
-export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutData = {
-    body: ProductRecommendationUpdate;
+export type ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostData = {
+    body: VersionedBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/products/delete/batch';
+};
+
+export type ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostError = ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostErrors[keyof ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostErrors];
+
+export type ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostResponse = ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostResponses[keyof ProductsDeleteBatchApiV1AdminProductsDeleteBatchPostResponses];
+
+export type AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetData = {
+    body?: never;
     path: {
         /**
          * Product Id
@@ -23336,51 +24290,56 @@ export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutDat
         product_id: string;
     };
     query?: never;
-    url: '/api/v1/admin/products/{product_id}/recommendation';
+    url: '/api/v1/admin/products/{product_id}/delete-check';
 };
 
-export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutErrors = {
+export type AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetErrors = {
     /**
      * 请求参数校验失败
      */
     422: HttpValidationError;
 };
 
-export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutError = ProductRecommendationApiV1AdminProductsProductIdRecommendationPutErrors[keyof ProductRecommendationApiV1AdminProductsProductIdRecommendationPutErrors];
+export type AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetError = AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetErrors[keyof AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetErrors];
 
-export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutResponses = {
+export type AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetResponses = {
     /**
      * 请求成功
      */
-    200: ResponseModelProductRead;
+    200: ResponseModelProductDeleteCheckRead;
 };
 
-export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutResponse = ProductRecommendationApiV1AdminProductsProductIdRecommendationPutResponses[keyof ProductRecommendationApiV1AdminProductsProductIdRecommendationPutResponses];
+export type AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetResponse = AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetResponses[keyof AdminProductDeleteCheckApiV1AdminProductsProductIdDeleteCheckGetResponses];
 
-export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchData = {
-    body: ActiveStatusBatch;
-    path?: never;
+export type DeleteProductApiV1AdminProductsProductIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
     query?: never;
-    url: '/api/v1/admin/shipping-templates/status/batch';
+    url: '/api/v1/admin/products/{product_id}';
 };
 
-export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchErrors = {
+export type DeleteProductApiV1AdminProductsProductIdDeleteErrors = {
     /**
      * 请求参数校验失败
      */
     422: HttpValidationError;
 };
 
-export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchError = ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchErrors[keyof ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchErrors];
+export type DeleteProductApiV1AdminProductsProductIdDeleteError = DeleteProductApiV1AdminProductsProductIdDeleteErrors[keyof DeleteProductApiV1AdminProductsProductIdDeleteErrors];
 
-export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchResponses = {
+export type DeleteProductApiV1AdminProductsProductIdDeleteResponses = {
     /**
      * 请求成功
      */
-    200: ResponseModelBatchCompleted;
+    200: ResponseModelNoneType;
 };
 
-export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchResponse = ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchResponses[keyof ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchResponses];
+export type DeleteProductApiV1AdminProductsProductIdDeleteResponse = DeleteProductApiV1AdminProductsProductIdDeleteResponses[keyof DeleteProductApiV1AdminProductsProductIdDeleteResponses];
 
 export type AdminProductApiV1AdminProductsProductIdGetData = {
     body?: never;
@@ -23441,6 +24400,61 @@ export type UpdateProductApiV1AdminProductsProductIdPutResponses = {
 };
 
 export type UpdateProductApiV1AdminProductsProductIdPutResponse = UpdateProductApiV1AdminProductsProductIdPutResponses[keyof UpdateProductApiV1AdminProductsProductIdPutResponses];
+
+export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutData = {
+    body: ProductRecommendationUpdate;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/products/{product_id}/recommendation';
+};
+
+export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutError = ProductRecommendationApiV1AdminProductsProductIdRecommendationPutErrors[keyof ProductRecommendationApiV1AdminProductsProductIdRecommendationPutErrors];
+
+export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelProductRead;
+};
+
+export type ProductRecommendationApiV1AdminProductsProductIdRecommendationPutResponse = ProductRecommendationApiV1AdminProductsProductIdRecommendationPutResponses[keyof ProductRecommendationApiV1AdminProductsProductIdRecommendationPutResponses];
+
+export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchData = {
+    body: ActiveStatusBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/shipping-templates/status/batch';
+};
+
+export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchError = ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchErrors[keyof ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchErrors];
+
+export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchResponse = ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchResponses[keyof ShippingStatusBatchApiV1AdminShippingTemplatesStatusBatchPatchResponses];
 
 export type SetProductStatusApiV1AdminProductsProductIdStatusPutData = {
     body: ProductStatusUpdate;

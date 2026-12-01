@@ -1,6 +1,7 @@
 import type { ProductRead, SkuRead } from "@pinjie/api-client";
 import {
   CheckCircleOutlined,
+  DeleteOutlined,
   EditOutlined,
   MinusCircleOutlined,
   PlusOutlined,
@@ -20,8 +21,11 @@ import {
   Input,
   Select,
   Space,
+  Spin,
   Table,
   Tag,
+  Tooltip,
+  Typography,
   App,
 } from "antd";
 import { useCallback, useRef, useState } from "react";
@@ -29,6 +33,7 @@ import type { ColumnsType } from "antd/es/table";
 
 import { PageFrame } from "@/components/PageFrame";
 import { ResourceTable } from "@/components/ResourceTable";
+import { StandardConfirmModal } from "@/components/StandardConfirmModal";
 import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { commerceApi } from "@/lib/api/commerce";
 import { errorMessage } from "@/lib/api/http";
@@ -58,10 +63,13 @@ export function ProductsPage() {
   const [inspectProduct, setInspectProduct] = useState<ProductRead | null>(null);
   const [inventorySku, setInventorySku] = useState<SkuRead | null>(null);
   const [specificationProductId, setSpecificationProductId] = useState<string>();
+  const [deleteTarget, setDeleteTarget] = useState<ProductRead | null>(null);
+  const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
 
   const allowed = canAccess(admin, "products:read");
   const canCreate = canAccess(admin, "products:create");
   const canUpdate = canAccess(admin, "products:update");
+  const canDelete = canAccess(admin, "products:delete");
 
   const query = useQuery({
     queryKey: ["commerce-products", page, search, statusFilter, typeFilter, recommendedFilter],
@@ -80,6 +88,14 @@ export function ProductsPage() {
     queryKey: ["commerce-categories-map"],
     queryFn: commerceApi.categories,
     enabled: allowed && canAccess(admin, "product-categories:read"),
+  });
+
+  const deleteCheckQuery = useQuery({
+    queryKey: ["commerce-product-delete-check", deleteTarget?.id],
+    queryFn: () => commerceApi.productDeleteCheck(deleteTarget!.id),
+    enabled: Boolean(deleteTarget?.id) && canDelete,
+    gcTime: 0,
+    staleTime: 0,
   });
 
   const categoryMap = new Map((categoriesQuery.data ?? []).map((cat) => [cat.id, cat.name]));
@@ -126,7 +142,33 @@ export function ProductsPage() {
     },
     onError: (error) => message.error(errorMessage(error)),
   });
-  const writing = batchStatusMutation.isPending || singleStatus.isPending || batchRecommendations.isPending;
+  const deleteSingleMutation = useLockedMutation({
+    mutationFn: (product: ProductRead) => commerceApi.deleteProduct(product.id),
+    onSuccess: async (_, product) => {
+      message.success(`已安全删除商品「${product.name}」`);
+      setDeleteTarget(null);
+      setSelected((prev) => prev.filter((item) => item.id !== product.id));
+      await refresh();
+    },
+  });
+  const deleteBatchMutation = useLockedMutation({
+    mutationFn: (targets: ProductRead[]) =>
+      commerceApi.deleteProductsBatch({
+        targets: targets.map(({ id, revision }) => ({ id, revision })),
+      }),
+    onSuccess: async (result) => {
+      message.success(`已批量安全删除 ${result.completed_count} 件商品`);
+      setBatchDeleteOpen(false);
+      setSelected([]);
+      await refresh();
+    },
+  });
+  const writing =
+    batchStatusMutation.isPending ||
+    singleStatus.isPending ||
+    batchRecommendations.isPending ||
+    deleteSingleMutation.isPending ||
+    deleteBatchMutation.isPending;
   const selectionLocked = writing || recommendationLocks.size > 0 || Boolean(specificationProductId);
   const recommendationSaved = async () => {
     setSelected([]);
@@ -220,7 +262,7 @@ export function ProductsPage() {
             total={query.data?.total}
             onPage={(next) => { if (!selectionLocked) { setSelected([]); setPage(next); } }}
             selection={
-              canUpdate
+              canUpdate || canDelete
                 ? {
                     keys: selected.map((row) => row.id),
                     onChange: (_, rows) => setSelected(rows),
@@ -229,30 +271,44 @@ export function ProductsPage() {
                 : undefined
             }
             toolbar={[
-              canUpdate && (
+              (canUpdate || canDelete) && (
                 <Space key="batch" wrap>
-                  <Button
-                    icon={<CheckCircleOutlined />}
-                    disabled={!selected.length || selectionLocked}
-                    onClick={() => { if (!recommendationLocksRef.current.size) batchStatusMutation.mutate("on_sale"); }}
-                  >
-                    批量上架
-                  </Button>
-                  <Button
-                    icon={<MinusCircleOutlined />}
-                    disabled={!selected.length || selectionLocked}
-                    onClick={() => { if (!recommendationLocksRef.current.size) batchStatusMutation.mutate("off_sale"); }}
-                  >
-                    批量下架
-                  </Button>
-                  <Button icon={<StarFilled />} disabled={!selected.length || selectionLocked}
-                    loading={batchRecommendations.isPending && batchRecommendations.variables === true}
-                    onClick={() => { if (!recommendationLocksRef.current.size) batchRecommendations.mutate(true); }}
-                  >批量推荐</Button>
-                  <Button icon={<StarOutlined />} disabled={!selected.length || selectionLocked}
-                    loading={batchRecommendations.isPending && batchRecommendations.variables === false}
-                    onClick={() => { if (!recommendationLocksRef.current.size) batchRecommendations.mutate(false); }}
-                  >批量取消推荐</Button>
+                  {canUpdate && (
+                    <>
+                      <Button
+                        icon={<CheckCircleOutlined />}
+                        disabled={!selected.length || selectionLocked}
+                        onClick={() => { if (!recommendationLocksRef.current.size) batchStatusMutation.mutate("on_sale"); }}
+                      >
+                        批量上架
+                      </Button>
+                      <Button
+                        icon={<MinusCircleOutlined />}
+                        disabled={!selected.length || selectionLocked}
+                        onClick={() => { if (!recommendationLocksRef.current.size) batchStatusMutation.mutate("off_sale"); }}
+                      >
+                        批量下架
+                      </Button>
+                      <Button icon={<StarFilled />} disabled={!selected.length || selectionLocked}
+                        loading={batchRecommendations.isPending && batchRecommendations.variables === true}
+                        onClick={() => { if (!recommendationLocksRef.current.size) batchRecommendations.mutate(true); }}
+                      >批量推荐</Button>
+                      <Button icon={<StarOutlined />} disabled={!selected.length || selectionLocked}
+                        loading={batchRecommendations.isPending && batchRecommendations.variables === false}
+                        onClick={() => { if (!recommendationLocksRef.current.size) batchRecommendations.mutate(false); }}
+                      >批量取消推荐</Button>
+                    </>
+                  )}
+                  {canDelete && (
+                    <Button
+                      danger
+                      icon={<DeleteOutlined />}
+                      disabled={!selected.length || selectionLocked}
+                      onClick={() => setBatchDeleteOpen(true)}
+                    >
+                      批量删除
+                    </Button>
+                  )}
                 </Space>
               ),
               canCreate && (
@@ -278,13 +334,16 @@ export function ProductsPage() {
                 render: (id: unknown) => (typeof id === "string" ? categoryMap.get(id) ?? id : "-"),
               },
               {
-                title: "类型",
-                dataIndex: "product_type",
-                render: (v) =>
-                  v === "physical" ? (
-                    <Tag color="blue">实物商品</Tag>
+                title: "商家",
+                dataIndex: "merchant_name",
+                ellipsis: true,
+                render: (_, row) =>
+                  row.merchant_name ? (
+                    row.merchant_name
+                  ) : row.merchant_id ? (
+                    row.merchant_id
                   ) : (
-                    <Tag color="purple">虚拟服务</Tag>
+                    <Tag color="default">未绑定</Tag>
                   ),
               },
               {
@@ -369,6 +428,27 @@ export function ProductsPage() {
                         下架
                       </Button>
                     )}
+                    {canDelete && (
+                      <Tooltip title={row.status === "on_sale" ? "在售商品请先下架后再删除" : "删除前将自动预检订单与关联引用"}>
+                        <span>
+                          <Button
+                            type="link"
+                            size="small"
+                            danger
+                            icon={<DeleteOutlined />}
+                            disabled={
+                              row.status === "on_sale" ||
+                              writing ||
+                              recommendationLocks.has(row.id) ||
+                              specificationProductId === row.id
+                            }
+                            onClick={() => setDeleteTarget(row)}
+                          >
+                            删除
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    )}
                   </Space>
                 ),
               },
@@ -447,6 +527,88 @@ export function ProductsPage() {
           close={() => setInventorySku(null)}
         />
       )}
+
+      <StandardConfirmModal
+        open={Boolean(deleteTarget)}
+        title="确认删除商品"
+        description={
+          deleteTarget
+            ? `即将永久删除商品「${deleteTarget.name}」及其附属规格与初始库存数据（素材库原图保留）。删除后不可恢复，系统将先完成关联预检。`
+            : ""
+        }
+        loading={deleteSingleMutation.isPending}
+        confirmDisabled={
+          deleteCheckQuery.isFetching ||
+          deleteCheckQuery.isError ||
+          !deleteCheckQuery.data?.deletable
+        }
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteSingleMutation.mutateAsync(deleteTarget);
+        }}
+      >
+        {deleteCheckQuery.isFetching ? (
+          <div style={{ padding: "12px 0", textAlign: "center" }}>
+            <Spin description="正在预检订单、库存预占及外部引用..." />
+          </div>
+        ) : deleteCheckQuery.isError ? (
+          <Alert
+            showIcon
+            type="error"
+            title="删除前预检失败"
+            description={errorMessage(deleteCheckQuery.error)}
+            action={
+              <Button size="small" onClick={() => void deleteCheckQuery.refetch()}>
+                重试预检
+              </Button>
+            }
+          />
+        ) : deleteCheckQuery.data && !deleteCheckQuery.data.deletable ? (
+          <Alert
+            showIcon
+            type="error"
+            title="该商品暂不可删除（建议保持下架处理）"
+            description={
+              <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                {deleteCheckQuery.data.blockers.map((blocker) => (
+                  <li key={blocker.code}>{blocker.message}</li>
+                ))}
+              </ul>
+            }
+          />
+        ) : deleteCheckQuery.data ? (
+          <Alert
+            showIcon
+            type="success"
+            title="预检通过：未发现订单、库存预占及外部规则引用"
+            description={
+              <Typography.Text style={{ fontSize: 13 }}>
+                确认后将同步清理：{deleteCheckQuery.data.cleanup_summary.sku_count} 款 SKU、
+                {deleteCheckQuery.data.cleanup_summary.spec_attribute_count} 项规格属性、
+                {deleteCheckQuery.data.cleanup_summary.spec_value_count} 个规格值、
+                {deleteCheckQuery.data.cleanup_summary.image_binding_count} 条图片绑定（原图保留在素材库）、
+                {deleteCheckQuery.data.cleanup_summary.inventory_account_count} 个库存账户
+                {deleteCheckQuery.data.cleanup_summary.inventory_movement_count > 0
+                  ? `及 ${deleteCheckQuery.data.cleanup_summary.inventory_movement_count} 条未交易人工或归档库存记录`
+                  : ""}。
+              </Typography.Text>
+            }
+          />
+        ) : null}
+      </StandardConfirmModal>
+
+      <StandardConfirmModal
+        open={batchDeleteOpen}
+        title="确认批量删除商品"
+        description={`确定永久删除已选中的 ${selected.length} 件商品及其附属规格、SKU、图片绑定（素材库原图保留）与未交易人工库存记录吗？仅允许删除未上架、无交易且无外部引用的商品；若任一件不符合条件，本批删除将全部取消并提示原因。`}
+        loading={deleteBatchMutation.isPending}
+        onCancel={() => setBatchDeleteOpen(false)}
+        onConfirm={async () => {
+          if (!selected.length) return;
+          await deleteBatchMutation.mutateAsync(selected);
+        }}
+      />
     </PageFrame>
   );
 }

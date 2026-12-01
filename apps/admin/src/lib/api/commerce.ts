@@ -6,8 +6,8 @@ import type {
   ActiveStatusBatch, BatchCompleted, CategoryInput, CategoryRead, CategoryUpdate,
   FreightQuote, FreightQuoteInput, InventoryAdjustment, InventoryMovementRead, InventoryRead,
   PageResultInventoryMovementRead, PageResultProductRead, PageResultShippingTemplateRead,
-  ProductCreate, ProductDetailRead, ProductRead, ProductStatusBatch, ProductStatusUpdate, ProductUpdate,
-  ProductRecommendationUpdate, ProductRecommendationBatch,
+  ProductCreate, ProductDeleteCheckRead, ProductDetailRead, ProductRead, ProductStatusBatch, ProductStatusUpdate, ProductUpdate,
+  ProductRecommendationUpdate, ProductRecommendationBatch, VersionedBatch,
   ShippingTemplateInput, ShippingTemplateRead, ShippingTemplateUpdate, SkuUpdate, SkuStatusBatch,
   OrderRead, OrderAcceptance, FulfillmentRead, RefundRequestRead, RefundReview, ShipmentCreate, VirtualDeliveryCreate,
   PageResultAdminOrderSummary, PageResultRefundRequestRead, PageResultWithdrawalRead, WithdrawalRead, WithdrawalReview,
@@ -83,6 +83,12 @@ export const commerceApi = {
     apiRequest<ProductRead>(`/api/v1/admin/products/${id}/recommendation`, { method: "PUT", body: jsonBody(input) }),
   productsRecommendations: (input: ProductRecommendationBatch) =>
     apiRequest<BatchCompleted>("/api/v1/admin/products/recommendations/batch", { method: "PATCH", body: jsonBody(input) }),
+  productDeleteCheck: (id: string) =>
+    apiRequest<ProductDeleteCheckRead>(`/api/v1/admin/products/${id}/delete-check`),
+  deleteProduct: (id: string) =>
+    apiRequest<null>(`/api/v1/admin/products/${id}`, { method: "DELETE" }),
+  deleteProductsBatch: (input: VersionedBatch) =>
+    apiRequest<BatchCompleted>("/api/v1/admin/products/delete/batch", { method: "POST", body: jsonBody(input) }),
   writeSku: (productId: string, input: SkuUpdate, skuId?: string) => apiRequest<ProductRead>(`/api/v1/admin/products/${productId}/skus${skuId ? `/${skuId}` : ""}`, { method: skuId ? "PUT" : "POST", body: jsonBody(input) }),
   skusStatus: (productId: string, input: SkuStatusBatch) => apiRequest<ProductRead>(`/api/v1/admin/products/${productId}/skus/status/batch`, { method: "PATCH", body: jsonBody(input) }),
   inventory: (skuId: string) => apiRequest<InventoryRead>(`/api/v1/admin/inventory/${skuId}`),

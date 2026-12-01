@@ -1,5 +1,7 @@
 import type { AdCategoryRead, AdRead } from "@pinjie/api-client";
 
+export { MINIAPP_PAGE_PRESETS } from "@/lib/miniapp-pages";
+
 export const AD_LAYOUT_LABELS: Record<AdCategoryRead["layout_type"], string> = {
   carousel: "轮播图",
   single: "单图通栏",
@@ -55,20 +57,6 @@ export const AD_DELIVERY_STATUS_OPTIONS: Array<{ value: AdRead["delivery_status"
   { value: "expired", label: "已过期" },
   { value: "disabled", label: "已停用" },
   { value: "target_invalid", label: "目标失效" },
-];
-
-export const MINIAPP_PAGE_PRESETS: Array<{ label: string; value: string }> = [
-  { label: "首页 (/pages/home/index)", value: "/pages/home/index" },
-  { label: "商品分类 (/pages/category/index)", value: "/pages/category/index" },
-  { label: "购物车 (/pages/cart/index)", value: "/pages/cart/index" },
-  { label: "我的 (/pages/account/index)", value: "/pages/account/index" },
-  { label: "合作商家列表 (/subpackages/local/merchants/index)", value: "/subpackages/local/merchants/index" },
-  { label: "积分中心 (/subpackages/finance/points/index)", value: "/subpackages/finance/points/index" },
-  { label: "会员中心 (/subpackages/finance/membership/index)", value: "/subpackages/finance/membership/index" },
-  { label: "推荐分享 (/subpackages/finance/referral/index)", value: "/subpackages/finance/referral/index" },
-  { label: "我的钱包 (/subpackages/finance/wallets/index)", value: "/subpackages/finance/wallets/index" },
-  { label: "我的订单 (/subpackages/trade/orders/index)", value: "/subpackages/trade/orders/index" },
-  { label: "帮助中心 (/subpackages/service/help/index)", value: "/subpackages/service/help/index" },
 ];
 
 export function formatLocalDateTime(iso?: string | null): string {

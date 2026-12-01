@@ -3,6 +3,7 @@ import colors from './styles/palette.json'
 
 export default defineAppConfig({
   lazyCodeLoading: 'requiredComponents',
+  usingComponents: { 'mp-html': '/components/mp-html/index' },
   pages: ['pages/home/index', 'pages/category/index', 'pages/cart/index', 'pages/account/index'],
   subPackages: [
     { root: 'subpackages/local', pages: ['merchant/index', 'merchants/index', 'property/index', 'redemption/index', 'finance/index', 'settlement-detail/index', 'store/index'] },

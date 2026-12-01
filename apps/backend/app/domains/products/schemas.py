@@ -192,6 +192,7 @@ class SkuStatusBatch(BaseModel):
 class ProductRead(ProductInput):
     description_format: Literal["legacy", "restricted_html_v1"] = Field(description="说明内容格式；legacy 须显式迁移")
     id: UUID = Field(description="商品 ID")
+    merchant_name: str | None = Field(default=None, description="绑定的到店消费商家名称")
     status: Literal["draft", "on_sale", "off_sale"] = Field(description="商品状态")
     revision: int = Field(description="商品版本")
     is_home_recommended: bool = Field(description="是否指定为首页推荐，与实际上架可见性独立")
@@ -215,6 +216,36 @@ class ProductDetailRead(ProductRead):
     image_assets: list[ProductImageRead] = Field(description="已绑定轮播图片元数据，不依赖资产列表分页")
     detail_image_asset_ids: list[UUID] = Field(description="有序详情图资产 ID")
     detail_images: list[ProductImageRead] = Field(description="已绑定详情图片元数据")
+
+
+class ProductDeleteBlockerRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(description="阻断原因编码")
+    message: str = Field(description="面向管理员的中文阻断说明")
+    count: int = Field(ge=0, description="命中该阻断项的关联记录条数")
+
+
+class ProductDeleteCleanupSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sku_count: int = Field(ge=0, description="将同步删除的 SKU 变体数量")
+    spec_attribute_count: int = Field(ge=0, description="将同步删除的商品规格属性数量")
+    spec_value_count: int = Field(ge=0, description="将同步删除的商品规格值数量")
+    image_binding_count: int = Field(ge=0, description="将同步解除的轮播与详情图绑定数量（保留素材库原图）")
+    inventory_account_count: int = Field(ge=0, description="将同步删除的 SKU 库存账户数量")
+    inventory_movement_count: int = Field(ge=0, description="宽松口径下将同步清理的未交易人工或归档库存记录数量")
+
+
+class ProductDeleteCheckRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: UUID = Field(description="待预检商品唯一标识")
+    product_name: str = Field(description="商品名称")
+    status: Literal["draft", "on_sale", "off_sale"] = Field(description="商品当前状态")
+    deletable: bool = Field(description="当前是否满足全部安全删除前置条件")
+    blockers: list[ProductDeleteBlockerRead] = Field(description="阻断删除的原因清单，可删除时为空列表")
+    cleanup_summary: ProductDeleteCleanupSummary = Field(description="确认删除时将同步清理的商品附属数据摘要")
 
 
 class PublicDetailImageRead(BaseModel):

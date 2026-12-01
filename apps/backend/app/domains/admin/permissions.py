@@ -61,6 +61,7 @@ class PermissionCode(StrEnum):
     PRODUCTS_READ = "products:read"
     PRODUCTS_CREATE = "products:create"
     PRODUCTS_UPDATE = "products:update"
+    PRODUCTS_DELETE = "products:delete"
     INVENTORY_READ = "inventory:read"
     INVENTORY_ADJUST = "inventory:adjust"
     SHIPPING_READ = "shipping:read"
@@ -117,6 +118,10 @@ class PermissionCode(StrEnum):
     ADS_CREATE = "ads:create"
     ADS_UPDATE = "ads:update"
     ADS_DELETE = "ads:delete"
+    BLOCKS_READ = "blocks:read"
+    BLOCKS_CREATE = "blocks:create"
+    BLOCKS_UPDATE = "blocks:update"
+    BLOCKS_DELETE = "blocks:delete"
 
 
 PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
@@ -173,6 +178,11 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("products:read", "查看商品", "查看商品资料和全部 SKU"),
     PermissionDefinition("products:create", "创建商品", "创建商品、稳定 SKU 与零库存账户"),
     PermissionDefinition("products:update", "修改商品", "修改商品资料、SKU 和上下架"),
+    PermissionDefinition(
+        "products:delete",
+        "删除商品",
+        "安全删除未上架、无交易且无外部引用的商品及其附属规格与初始库存数据",
+    ),
     PermissionDefinition("inventory:read", "查看库存", "查看 SKU 库存与调整流水"),
     PermissionDefinition("inventory:adjust", "调整库存", "按幂等请求调整库存并记录流水"),
     PermissionDefinition("shipping:read", "查看运费模板", "查看运费模板和试算运费"),
@@ -231,11 +241,15 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("ads:create", "创建广告", "新建广告分类与广告"),
     PermissionDefinition("ads:update", "编辑广告", "修改广告分类与广告资料、排期、排序及批量启停"),
     PermissionDefinition("ads:delete", "删除广告", "删除广告及无下属广告的空广告分类"),
+    PermissionDefinition("blocks:read", "查看内容碎片", "查看内容碎片列表、详情与调用编码"),
+    PermissionDefinition("blocks:create", "创建内容碎片", "新建内容碎片及关联图片资产"),
+    PermissionDefinition("blocks:update", "编辑内容碎片", "修改内容碎片正文、排期与批量启停"),
+    PermissionDefinition("blocks:delete", "删除内容碎片", "单条或批量删除内容碎片"),
 )
 
 PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG)
 ROLE_ASSIGNABLE_PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG if item.assignable_to_roles)
-CATALOG_VERSION = "2026-12-01.1"
+CATALOG_VERSION = "2026-12-01.3"
 
 __all__ = [
     "CATALOG_VERSION",

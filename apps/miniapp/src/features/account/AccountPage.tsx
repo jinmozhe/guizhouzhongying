@@ -11,6 +11,7 @@ import { privateRequest, useSession } from '@/lib/session'
 import { useSiteName } from '@/lib/site-brand'
 import { QueryState } from '@/components/QueryState'
 import { AdSlotBanner, adCategoryQueryKey } from '@/features/advertising'
+import { ContentBlock, contentBlockQueryKey } from '@/features/content-blocks'
 import { MerchantWorkbenchCard, PropertyWorkbenchCard } from '@/features/local-commerce'
 import { AccountSummary, SignedInSummary } from './AccountSummary'
 import { orderEntries, serviceEntries } from './entries'
@@ -31,6 +32,7 @@ export function AccountPage() {
   useDidHide(() => {
     setVisible(false)
     void queryClient.cancelQueries({ queryKey: adCategoryQueryKey('mine') })
+    void queryClient.cancelQueries({ queryKey: contentBlockQueryKey('mine_bottom') })
   })
 
   async function open(target: string, access: 'phone' | 'public' | 'identity' = 'phone') {
@@ -80,6 +82,7 @@ export function AccountPage() {
     </View>
     {loggedIn && roles.isPending && <View className='muted'>正在读取业务身份</View>}
     {roles.isError && <QueryState title='业务身份读取失败' error={roles.error} retry={() => { void roles.refetch() }} />}
+    <ContentBlock code='mine_bottom' visible={visible} variant='card' className='account-bottom-block' />
     <View className='account-brand'><View /><View>{siteName}</View><View /></View>
   </AccountFrame>
 }

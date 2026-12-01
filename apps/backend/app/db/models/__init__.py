@@ -28,6 +28,7 @@ from .commerce_lifecycle import (
     RefundRequest,
     WechatPayNotification,
 )
+from .content_block import ContentBlock, ContentBlockAsset
 from .distribution import (
     CommissionAmountRule,
     CommissionDistributionRule,
@@ -86,6 +87,8 @@ from .system_setting import SystemSetting
 __all__ = [
     "Ad",
     "AdCategory",
+    "ContentBlock",
+    "ContentBlockAsset",
     "MerchantPaymentEvent",
     "LocalBindingEvent",
     "Merchant",

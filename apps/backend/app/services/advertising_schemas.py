@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 from typing import Literal, Self
-from urllib.parse import urlsplit
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.miniapp_paths import ALLOWED_MINIAPP_PATHS, validate_miniapp_path
 
 AdLayoutType = Literal["carousel", "single", "grid"]
 AdLinkType = Literal["none", "product", "category", "miniapp_page"]
@@ -17,45 +18,6 @@ AdDeliveryStatus = Literal["live", "scheduled", "expired", "disabled", "target_i
 
 _CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
 _HEX_COLOR_PATTERN = re.compile(r"^#[0-9A-Fa-f]{6}$")
-
-# 允许配置跳转的小程序已注册页面白名单。
-ALLOWED_MINIAPP_PATHS: frozenset[str] = frozenset(
-    {
-        "/pages/home/index",
-        "/pages/category/index",
-        "/pages/cart/index",
-        "/pages/account/index",
-        "/subpackages/local/merchant/index",
-        "/subpackages/local/merchants/index",
-        "/subpackages/local/property/index",
-        "/subpackages/local/redemption/index",
-        "/subpackages/local/finance/index",
-        "/subpackages/local/settlement-detail/index",
-        "/subpackages/local/store/index",
-        "/subpackages/catalog/detail/index",
-        "/subpackages/account/auth/index",
-        "/subpackages/account/privacy/index",
-        "/subpackages/account/profile/index",
-        "/subpackages/account/settings/index",
-        "/subpackages/account/sessions/index",
-        "/subpackages/account/closure/index",
-        "/subpackages/finance/membership/index",
-        "/subpackages/finance/wallets/index",
-        "/subpackages/finance/ledgers/index",
-        "/subpackages/finance/commissions/index",
-        "/subpackages/finance/withdrawals/index",
-        "/subpackages/finance/referral/index",
-        "/subpackages/finance/points/index",
-        "/subpackages/trade/checkout/index",
-        "/subpackages/trade/orders/index",
-        "/subpackages/trade/order-detail/index",
-        "/subpackages/service/refund-apply/index",
-        "/subpackages/service/refunds/index",
-        "/subpackages/service/refund-detail/index",
-        "/subpackages/service/review/index",
-        "/subpackages/service/help/index",
-    }
-)
 
 
 def _normalize_utc(value: datetime | None) -> datetime | None:
@@ -66,22 +28,7 @@ def _normalize_utc(value: datetime | None) -> datetime | None:
     return value.astimezone(UTC)
 
 
-def _validate_miniapp_path(value: str) -> str:
-    cleaned = value.strip()
-    if not cleaned:
-        raise ValueError("小程序页面路径不能为空")
-    if len(cleaned) > 500:
-        raise ValueError("小程序页面路径长度不能超过 500 个字符")
-    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
-        raise ValueError("小程序页面路径不能包含空白或控制字符")
-    if ".." in cleaned or "\\" in cleaned:
-        raise ValueError("小程序页面路径包含非法字符")
-    parsed = urlsplit(cleaned)
-    if parsed.scheme or parsed.netloc or parsed.fragment:
-        raise ValueError("仅支持以 / 开头的小程序站内页面路径，不支持外部链接或锚点")
-    if parsed.path not in ALLOWED_MINIAPP_PATHS:
-        raise ValueError("小程序页面路径不在允许的已注册页面范围内")
-    return cleaned
+_validate_miniapp_path = validate_miniapp_path
 
 
 class AdCategoryBase(BaseModel):

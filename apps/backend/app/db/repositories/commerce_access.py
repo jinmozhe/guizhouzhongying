@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.advertising import Ad
 from app.db.models.asset import Asset
 from app.db.models.catalog import Brand
+from app.db.models.content_block import ContentBlockAsset
 from app.db.models.identity import Admin, AdminSession, User
 from app.db.models.local_commerce import Merchant, MerchantAlbumImage
 from app.db.models.product import Category, ProductDetailImage, ProductImage
@@ -86,3 +87,11 @@ class CommerceAccessRepository:
 
     async def asset_is_ad_image(self, asset_id: UUID) -> bool:
         return await self.session.scalar(select(Ad.id).where(Ad.image_asset_id == asset_id).limit(1)) is not None
+
+    async def asset_is_block_image(self, asset_id: UUID) -> bool:
+        return (
+            await self.session.scalar(
+                select(ContentBlockAsset.block_id).where(ContentBlockAsset.asset_id == asset_id).limit(1)
+            )
+            is not None
+        )
