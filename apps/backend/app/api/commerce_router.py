@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.commerce_dependencies import AdminCommerce, PublicCommerce, UserAddresses
 from app.api.dependencies import require_admin_csrf, require_permission
-from app.core.batch import ActiveStatusBatch, BatchCompleted
+from app.core.batch import ActiveStatusBatch, BatchCompleted, VersionedBatch
 from app.core.context import current_request_id
 from app.core.pagination import PageResult
 from app.core.response import ResponseModel, success_response
@@ -23,6 +23,7 @@ from app.domains.products import (
     SkuUpdate,
 )
 from app.domains.products.schemas import (
+    ProductDeleteCheckRead,
     ProductDetailRead,
     ProductRecommendationBatch,
     ProductRecommendationUpdate,
@@ -132,6 +133,37 @@ async def products_recommendations_batch(
     payload: ProductRecommendationBatch, service: AdminCommerce
 ) -> ResponseModel[BatchCompleted]:
     return success_response(data=await service.products_recommendations_batch(payload), request_id=current_request_id())
+
+
+@router.post(
+    "/admin/products/delete/batch",
+    response_model=ResponseModel[BatchCompleted],
+    summary="原子批量安全硬删除商品",
+    dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.PRODUCTS_DELETE))],
+)
+async def products_delete_batch(payload: VersionedBatch, service: AdminCommerce) -> ResponseModel[BatchCompleted]:
+    return success_response(data=await service.delete_products_batch(payload), request_id=current_request_id())
+
+
+@router.get(
+    "/admin/products/{product_id}/delete-check",
+    response_model=ResponseModel[ProductDeleteCheckRead],
+    summary="商品安全删除前只读预检",
+    dependencies=[Depends(require_permission(PermissionCode.PRODUCTS_DELETE))],
+)
+async def admin_product_delete_check(product_id: UUID, service: AdminCommerce) -> ResponseModel[ProductDeleteCheckRead]:
+    return success_response(data=await service.product_delete_check(product_id), request_id=current_request_id())
+
+
+@router.delete(
+    "/admin/products/{product_id}",
+    response_model=ResponseModel[None],
+    summary="安全硬删除单件商品及其附属规格与初始库存",
+    dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.PRODUCTS_DELETE))],
+)
+async def delete_product(product_id: UUID, service: AdminCommerce) -> ResponseModel[None]:
+    await service.delete_product(product_id)
+    return success_response(data=None, request_id=current_request_id())
 
 
 @router.put(

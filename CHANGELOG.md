@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+### 商品安全删除与删除前预检及列表优化
+
+- 后端新增独立权限 `products:delete`（权限目录升级至 `2026-12-01.3`）及跨领域仓储 `apps/backend/app/db/repositories/product_deletion.py`，在 `CommerceService` 与 `commerce_router.py` 交付商品删除前只读预检（`GET /api/v1/admin/products/{product_id}/delete-check`）、单条安全硬删除（`DELETE /api/v1/admin/products/{product_id}`）与原子批量安全硬删除（`POST /api/v1/admin/products/delete/batch`，支持 1 至 100 条并校验 `revision`）。服务端按严格锁序复核 10 项阻断条件（在售状态、订单明细、库存预占、非零占用库存、售后库存回补流水、限购记录、购物车、广告绑定、会员价格规则、分佣金额规则）；全部通过后按宽松库存口径在单事务内按外键顺序自动清理规格映射、规格值、规格属性、商品属性值、未交易人工/归档库存记录、库存账户、SKU、轮播与详情图绑定（保留 `assets` 素材原图）及商品主记录。
+- 后端同步在 `ProductRead` 向后兼容补充只读可选字段 `merchant_name` 并在商品列表按页批量回填绑定商家名称（零 N+1 查询）；重新导出根 `openapi.json` 并生成 `@pinjie/api-client`。
+- 管理端商品管理页（`/catalog/products`）将列表“类型”列更新为“商家”列展示绑定商家名称；扩展 `StandardConfirmModal` 支持 `confirmDisabled`；接入行内删除（在售中置灰提示先下架）、单条删除自动预检弹窗（展示阻断清单或即将清理的 SKU/规格/图片绑定/库存记录明细）及受控批量删除；同步将左侧菜单“运营中心”调整至“财务中心”下方、“系统管理”上方。本机开发库 `guizhouzhongying_dev` 已同步 `products:delete` 权限目录并复查无差异；全栈轻量与治理门禁通过，重型自动化测试与动态视觉验收未执行。
+
+### 内容碎片（block）全栈管理与小程序全局调用
+
+- 数据库与后端新增 `content_blocks`（全站唯一 `code` 内容碎片表）与 `content_block_assets`（碎片图片资产引用表）模型及 `20261201_02` Alembic 迁移（默认空表、不预置固定碎片）；抽离公共 `app/core/miniapp_paths.py` 供广告与碎片共享 32 个已注册小程序页面白名单；新增独立 `app/core/block_html.py`（`block_html_v1`）基于 `html5lib` 执行严格 HTML 白名单净化，强制所有图片均来自管理端已核验静图资产并按 `Asset.id` 升序加锁同步写入引用表；新增 `ImageProfile.CONTENT_BLOCK`（1440×2880、500 KiB WebP + 480px 缩略图）压缩档位并在 `AssetService` 资产删除环节拦截正在被内容碎片使用的图片（HTTP 409）；新增 `blocks:read`、`blocks:create`、`blocks:update`、`blocks:delete` 四项权限并将权限目录版本升级至 `2026-12-01.2`。
+- 后端交付公开单编码与多编码批量查询接口（`GET /api/v1/blocks/{code}` 与 `GET /api/v1/blocks?codes=...`，未命中、停用或排期外稳定返回 `exists=false` 与空内容，公开下发自动剥离内部 `data-asset-id`）及管理端分页、详情、新建、编辑、原子批量启停、单条与原子批量硬删除接口；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 管理端在“运营中心”（`/marketing`）一级菜单下新增二级菜单“内容碎片”（`/marketing/blocks`），基于已锁定的 Tiptap 3 套件零新增依赖封装增强编辑器 `BlockRichTextEditor`（不改变现有商品说明受限 `RichTextEditor` 边界）：支持纯文字排版、左/中/右对齐、工具栏直接上传本地图片、从素材库选择文章或商品素材图片、以及给选中文字或选中图片添加链接（快捷选择常用小程序页面、绑定商品、绑定商品分类或输入站内路径与外部 `https://` 链接）；列表提供编码一键复制、小程序 `<ContentBlock code="..." />` 调用代码一键复制、图片数与纯文本预览、派生运行态筛选、行内启停、原子批量启停/删除与 `StandardConfirmModal` 删除确认。
+- 小程序在 `app.config.ts` 全局注册 `mp-html` 原生组件，抽离共享 `src/lib/miniapp-navigation.ts` 供广告与碎片共用；新增独立公开模块 `apps/miniapp/src/features/content-blocks/`，导出 `<ContentBlock code="..." />` 组件（支持 `plain`/`card` 容器变体，无有效内容或异常时零高度静默隐藏）与 `useContentBlocks` 批量查询 Hook，并在“我的”页面“我的服务”下方接入编码 `mine_bottom`；通过预处理将站内 `href` 统一加上 `miniapp://` 前缀并关闭 `mp-html` 默认 `copy-link`，彻底规避组件内置默认跳转双跳或绕过登录校验，站内链接走统一路由分发、外部 `https://` 链接自动复制并提示在浏览器打开。本机开发库 `guizhouzhongying_dev` 已完成仓库外备份校验并升级至 `20261201_02`（`alembic check` 无漂移），权限目录已同步且复查无差异；全栈轻量与治理门禁通过，重型自动化测试与动态视觉验收未执行。
+
 ### 运营广告分类与广告管理
 
 - 数据库与后端新增 `ad_categories`（广告分类）与 `ads`（广告内容）模型及 `20261201_01` Alembic 迁移（默认空表、不预置固定分类）；扩展 `ImageProfile.AD_BANNER` 压缩档位（1440px、400 KiB WebP + 480px 缩略图）并在 `AssetService` 资产删除环节拦截正在被广告引用的图片；新增 `ads:read`、`ads:create`、`ads:update`、`ads:delete` 四项权限并升级目录版本至 `2026-12-01.1`。

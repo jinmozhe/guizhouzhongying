@@ -236,6 +236,14 @@ class ProductRepository(CatalogRepository):
             is not None
         )
 
+    async def merchant_names(self, merchant_ids: list[UUID]) -> dict[UUID, str]:
+        if not merchant_ids:
+            return {}
+        rows = (
+            await self.session.execute(select(Merchant.id, Merchant.name).where(Merchant.id.in_(merchant_ids)))
+        ).all()
+        return {row[0]: str(row[1]) for row in rows}
+
     def public_merchant_scope(self, category_id: UUID | None, search: str | None) -> Select[tuple[UUID]]:
         query = self._public_query(select(Product), category_id)
         if search:

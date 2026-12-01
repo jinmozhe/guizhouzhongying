@@ -5,13 +5,14 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.batch import ActiveStatusBatch, BatchCompleted
+from app.core.batch import ActiveStatusBatch, BatchCompleted, VersionedBatch
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.identifiers import new_uuid7
 from app.core.pagination import PageResult
 from app.db.models.asset import Asset
 from app.db.repositories.commerce_access import CommerceAccessRepository
+from app.db.repositories.product_deletion import ProductDeletionRepository
 from app.db.transaction import transaction_scope
 from app.domains.addresses import AddressInput, AddressRead, AddressService, AddressUpdate
 from app.domains.admin.permissions import PermissionCode
@@ -46,6 +47,9 @@ from app.domains.products.catalog_schemas import (
 )
 from app.domains.products.image_policy import validate_detail_images
 from app.domains.products.schemas import (
+    ProductDeleteBlockerRead,
+    ProductDeleteCheckRead,
+    ProductDeleteCleanupSummary,
     ProductDetailRead,
     ProductImageRead,
     ProductRecommendationBatch,
@@ -203,6 +207,128 @@ class CommerceService:
 
     async def product_read(self, product_id: UUID) -> ProductDetailRead:
         return await self.products.detail_read(product_id)
+
+    async def product_delete_check(self, product_id: UUID) -> ProductDeleteCheckRead:
+        repo = ProductDeletionRepository(self.access.session)
+        product = await repo.get_product(product_id)
+        if product is None:
+            raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
+        inspection = await repo.inspect_product(product, lock_children=False)
+        return ProductDeleteCheckRead(
+            product_id=product.id,
+            product_name=product.name,
+            status=product.status,  # type: ignore[arg-type]
+            deletable=inspection.deletable,
+            blockers=[
+                ProductDeleteBlockerRead(code=item.code, message=item.message, count=item.count)
+                for item in inspection.blockers
+            ],
+            cleanup_summary=ProductDeleteCleanupSummary(
+                sku_count=inspection.sku_count,
+                spec_attribute_count=inspection.spec_attribute_count,
+                spec_value_count=inspection.spec_value_count,
+                image_binding_count=inspection.image_binding_count,
+                inventory_account_count=inspection.inventory_account_count,
+                inventory_movement_count=inspection.inventory_movement_count,
+            ),
+        )
+
+    async def delete_product(self, product_id: UUID) -> None:
+        audit_summary: dict[str, object] = {"operation": "products:delete", "product_id": str(product_id)}
+
+        async def operation() -> None:
+            await self.products.lock_changes()
+            repo = ProductDeletionRepository(self.access.session)
+            product = await repo.get_product(product_id, for_update=True)
+            if product is None:
+                raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
+            inspection = await repo.inspect_product(product, lock_children=True)
+            if not inspection.deletable:
+                reasons = "；".join(item.message for item in inspection.blockers)
+                raise AppException(
+                    status_code=409,
+                    code=ErrorCode.STATE_CONFLICT,
+                    message=f"商品「{product.name}」暂不可删除：{reasons}",
+                )
+            audit_summary.update(
+                {
+                    "product_name": product.name,
+                    "sku_count": inspection.sku_count,
+                    "inventory_movement_count": inspection.inventory_movement_count,
+                    "deleted": True,
+                }
+            )
+            await repo.purge_product(product.id, inspection.sku_ids)
+
+        await self._write(
+            PermissionCode.PRODUCTS_DELETE,
+            product_id,
+            operation,
+            changed_fields=audit_summary,
+        )
+
+    async def delete_products_batch(self, data: VersionedBatch) -> BatchCompleted:
+        ordered_targets = sorted(data.targets, key=lambda item: item.id)
+        ordered_ids = [item.id for item in ordered_targets]
+        expected_revisions = {item.id: item.revision for item in ordered_targets}
+        audit_summary: dict[str, object] = {
+            "operation": "products:delete_batch",
+            "product_ids": [str(item) for item in ordered_ids],
+        }
+
+        async def operation() -> BatchCompleted:
+            await self.products.lock_changes()
+            repo = ProductDeletionRepository(self.access.session)
+            products = await repo.get_products_for_update(ordered_ids)
+            if len(products) != len(ordered_ids):
+                raise AppException(
+                    status_code=404,
+                    code=ErrorCode.PRODUCT_NOT_FOUND,
+                    message="部分商品不存在，批量删除已取消",
+                )
+            for product in products:
+                if product.revision != expected_revisions[product.id]:
+                    raise AppException(
+                        status_code=409,
+                        code=ErrorCode.PRODUCT_REVISION_CONFLICT,
+                        message=f"商品「{product.name}」已被他人修改，请刷新后重试",
+                    )
+
+            inspections = []
+            for product in products:
+                inspection = await repo.inspect_product(product, lock_children=True)
+                if not inspection.deletable:
+                    reasons = "；".join(item.message for item in inspection.blockers)
+                    raise AppException(
+                        status_code=409,
+                        code=ErrorCode.STATE_CONFLICT,
+                        message=f"商品「{product.name}」不可删除（{reasons}），本批删除已全部取消",
+                    )
+                inspections.append(inspection)
+
+            total_skus = 0
+            total_movements = 0
+            for inspection in inspections:
+                total_skus += inspection.sku_count
+                total_movements += inspection.inventory_movement_count
+                await repo.purge_product(inspection.product.id, inspection.sku_ids)
+
+            audit_summary.update(
+                {
+                    "deleted_count": len(inspections),
+                    "total_sku_count": total_skus,
+                    "total_inventory_movement_count": total_movements,
+                    "deleted": True,
+                }
+            )
+            return BatchCompleted(completed_count=len(inspections))
+
+        return await self._write(
+            PermissionCode.PRODUCTS_DELETE,
+            None,
+            operation,
+            changed_fields=audit_summary,
+        )
 
     async def public_product_page(
         self,

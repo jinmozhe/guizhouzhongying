@@ -5,6 +5,7 @@ import { errorMessage } from "@/lib/api/http";
 
 type Props = {
   children?: ReactNode;
+  confirmDisabled?: boolean;
   description: string;
   loading: boolean;
   open: boolean;
@@ -13,7 +14,16 @@ type Props = {
   onConfirm: () => Promise<void>;
 };
 
-export function StandardConfirmModal({ children, description, loading, open, title, onCancel, onConfirm }: Props) {
+export function StandardConfirmModal({
+  children,
+  confirmDisabled = false,
+  description,
+  loading,
+  open,
+  title,
+  onCancel,
+  onConfirm,
+}: Props) {
   const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
@@ -24,7 +34,7 @@ export function StandardConfirmModal({ children, description, loading, open, tit
   }, [open]);
 
   const confirm = async () => {
-    if (!open || loading || submittingRef.current) return;
+    if (!open || loading || confirmDisabled || submittingRef.current) return;
     // Lock before awaiting validation or the mutation, including clicks in the same render.
     submittingRef.current = true;
     setSubmitting(true);
@@ -48,7 +58,7 @@ export function StandardConfirmModal({ children, description, loading, open, tit
       destroyOnHidden
       keyboard={!busy}
       mask={{ closable: !busy }}
-      okButtonProps={{ danger: true, disabled: busy }}
+      okButtonProps={{ danger: true, disabled: busy || confirmDisabled }}
       okText="确定"
       open={open}
       title={title}

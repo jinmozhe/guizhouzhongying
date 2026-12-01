@@ -1,0 +1,18 @@
+@use '../../styles/tokens' as *;
+
+.content-block {
+  box-sizing: border-box;
+  width: 100%;
+  color: $text;
+}
+
+.content-block--plain {
+  padding: 0;
+  background: transparent;
+}
+
+.content-block--card {
+  padding: $space;
+  background: $surface;
+  border-radius: $radius;
+}

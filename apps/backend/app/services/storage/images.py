@@ -91,6 +91,14 @@ IMAGE_PROFILES: dict[str, ImageProfileSpec] = {
         thumb_max_width=480,
         thumb_max_bytes=80 * 1024,
     ),
+    "content_block": ImageProfileSpec(
+        name="content_block",
+        max_width=1440,
+        max_height=2880,
+        max_bytes=500 * 1024,
+        thumb_max_width=480,
+        thumb_max_bytes=80 * 1024,
+    ),
     "logo_icon": ImageProfileSpec(
         name="logo_icon",
         max_width=400,

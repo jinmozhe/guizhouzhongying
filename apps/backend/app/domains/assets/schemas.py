@@ -23,6 +23,7 @@ class ImageProfile(StrEnum):
     PRODUCT_DETAIL = "product_detail"
     MERCHANT_ALBUM = "merchant_album"
     AD_BANNER = "ad_banner"
+    CONTENT_BLOCK = "content_block"
     LOGO_ICON = "logo_icon"
     AVATAR = "avatar"
 

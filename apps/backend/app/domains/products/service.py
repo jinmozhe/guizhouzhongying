@@ -195,8 +195,14 @@ class ProductService(SpecificationService):
             raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
         return row
 
-    async def read(self, product_id: UUID) -> ProductRead:
+    async def read(self, product_id: UUID, *, merchant_names: dict[UUID, str] | None = None) -> ProductRead:
         row = await self._get(product_id)
+        resolved_merchant_name: str | None = None
+        if row.merchant_id is not None:
+            if merchant_names is not None:
+                resolved_merchant_name = merchant_names.get(row.merchant_id)
+            else:
+                resolved_merchant_name = (await self.repository.merchant_names([row.merchant_id])).get(row.merchant_id)
         return ProductRead(
             id=row.id,
             name=row.name,
@@ -206,6 +212,7 @@ class ProductService(SpecificationService):
             category_id=row.category_id,
             brand_id=row.brand_id,
             merchant_id=row.merchant_id,
+            merchant_name=resolved_merchant_name,
             fulfillment_mode=cast(Literal["legacy", "local"], row.fulfillment_mode),
             purchase_limit_quantity=row.purchase_limit_quantity,
             status=cast(Literal["draft", "on_sale", "off_sale"], row.status),
@@ -346,8 +353,10 @@ class ProductService(SpecificationService):
             product_type=product_type,
             is_home_recommended=is_home_recommended,
         )
+        merchant_ids = list({row.merchant_id for row in rows if row.merchant_id is not None})
+        merchant_names = await self.repository.merchant_names(merchant_ids)
         return PageResult[ProductRead].create(
-            items=[await self.read(row.id) for row in rows],
+            items=[await self.read(row.id, merchant_names=merchant_names) for row in rows],
             page=page,
             page_size=page_size,
             total=total,
