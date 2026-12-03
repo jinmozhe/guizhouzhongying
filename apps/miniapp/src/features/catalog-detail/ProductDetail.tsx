@@ -155,10 +155,11 @@ function DetailContent({ product, visible }: { product: PublicProductDetailRead;
           if (cartRefreshed && epoch === sessionScope()) setActionNotice(successNotice)
         }
       } else if (targetIntent === 'buy') {
+        const previewUrl = targetSku.image_url || product.images[0]
         await startCheckout(
           [{ sku_id: targetSku.id, quantity: Number(targetQuantityText) }],
           product.product_type,
-          product.images[0] ? { previews: { [targetSku.id]: product.images[0] } } : undefined,
+          previewUrl ? { previews: { [targetSku.id]: previewUrl } } : undefined,
         )
       }
     },
@@ -199,8 +200,21 @@ function DetailContent({ product, visible }: { product: PublicProductDetailRead;
     setQuantity('1')
   }
   const missingGroups = groups.filter((group) => !selection[group.name]).map((group) => group.name)
-  const sheetPrice = selectedSku ? `¥${selectedSku.price}` : priceLabel(matchingSkus(product.skus, selection).map((sku) => sku.price))
+  const matchedSheetSkus = matchingSkus(product.skus, selection)
+  const sheetPrice = selectedSku ? `¥${selectedSku.price}` : priceLabel(matchedSheetSkus.map((sku) => sku.price))
   const sheetPriceClassName = sheetPrice.startsWith('¥') ? 'sku-price' : 'sku-price price-unavailable'
+  const matchedUniqueImageSku = !selectedSku && Object.keys(selection).length > 0
+    ? (() => {
+        const withImages = matchedSheetSkus.filter((sku) => Boolean(sku.image_url))
+        const distinctUrls = new Set(withImages.map((sku) => sku.image_url))
+        return distinctUrls.size === 1 ? withImages[0] : undefined
+      })()
+    : undefined
+  const activeSheetImageSku = selectedSku ?? matchedUniqueImageSku
+  const fallbackThumbUrl = product.cover_thumb_url || product.images[0]
+  const fallbackFullUrl = product.images[0]
+  const sheetThumbUrl = activeSheetImageSku?.image_thumb_url || activeSheetImageSku?.image_url || fallbackThumbUrl
+  const sheetPreviewUrl = activeSheetImageSku?.image_url || fallbackFullUrl
   const sheetSummary = selectedSku
     ? `已选：${Object.values(selectedSku.specifications).join(' · ') || '默认规格'} · ${validQuantity ? quantity : 1} 件`
     : missingGroups.length
@@ -277,8 +291,8 @@ function DetailContent({ product, visible }: { product: PublicProductDetailRead;
     <Popup className='sku-popup' visible={open} position='bottom' round closeable onClose={() => setOpen(false)} style={{ maxHeight: '80vh' }}>
       <View className='sku-sheet'>
         <View className='sku-header'>
-          {product.images[0]
-            ? <View className='sku-thumb'><ProductImage url={product.images[0]} mode='aspectFill' style={{ width: '100%', height: '100%' }} /></View>
+          {sheetThumbUrl
+            ? <View className='sku-thumb' onClick={() => { if (sheetPreviewUrl) void previewImages([sheetPreviewUrl], sheetPreviewUrl) }}><ProductImage url={sheetThumbUrl} mode='aspectFill' style={{ width: '100%', height: '100%' }} /></View>
             : <View className='sku-thumb sku-thumb--fallback'><Text className='sku-thumb-text'>{product.name}</Text></View>}
           <View className='sku-header-info'>
             <View className={sheetPriceClassName}>{sheetPrice}</View>

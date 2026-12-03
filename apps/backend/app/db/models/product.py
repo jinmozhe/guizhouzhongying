@@ -131,6 +131,11 @@ class ProductSku(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("archived_at IS NULL"),
         ),
+        Index(
+            "ix_product_skus_image_asset",
+            "image_asset_id",
+            postgresql_where=text("image_asset_id IS NOT NULL"),
+        ),
         {"comment": "稳定商品变体，不删除重建"},
     )
     product_id: Mapped[uuid.UUID] = mapped_column(
@@ -142,6 +147,9 @@ class ProductSku(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(1000), nullable=False, comment="由采用关系生成的稳定规格组合键"
     )
     specifications: Mapped[dict[str, str]] = mapped_column(JSONB, nullable=False, comment="规格组合，无规格为空对象")
+    image_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("assets.id", ondelete="RESTRICT"), nullable=True, comment="可选 SKU 规格图片资产 ID"
+    )
     price: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, comment="基础售价人民币元")
     max_points_deduction: Mapped[int] = mapped_column(
         BigInteger, default=0, comment="每件最多抵扣的整数积分，1积分抵1元"

@@ -191,12 +191,27 @@ class CommerceService:
                         {
                             asset_id
                             for product in products
-                            for asset_id in [*product.image_asset_ids, *product.detail_image_asset_ids]
+                            for asset_id in [
+                                *product.image_asset_ids,
+                                *product.detail_image_asset_ids,
+                                *(
+                                    sku.image_asset_id
+                                    for sku in product.skus
+                                    if sku.archived_at is None and sku.image_asset_id is not None
+                                ),
+                            ]
                         }
                     )
                 )
                 for product in products:
-                    self._validate_product_dependencies(product.image_asset_ids, product.detail_image_asset_ids, assets)
+                    sku_image_ids = [
+                        sku.image_asset_id
+                        for sku in product.skus
+                        if sku.archived_at is None and sku.image_asset_id is not None
+                    ]
+                    self._validate_product_dependencies(
+                        [*product.image_asset_ids, *sku_image_ids], product.detail_image_asset_ids, assets
+                    )
             for target in sorted(data.targets, key=lambda item: item.id):
                 await self.products.set_status(
                     target.id, ProductStatusUpdate(revision=target.revision, status=data.status)
@@ -408,7 +423,8 @@ class CommerceService:
 
     async def create_product(self, data: ProductCreate) -> ProductRead:
         async def operation() -> ProductRead:
-            await self._product_dependencies(data.image_asset_ids, data.detail_image_asset_ids)
+            sku_image_ids = [sku.image_asset_id for sku in data.skus if sku.image_asset_id is not None]
+            await self._product_dependencies([*data.image_asset_ids, *sku_image_ids], data.detail_image_asset_ids)
             result = await self.products.create(data)
             quantities = {item.code: item.initial_quantity for item in data.skus}
             for sku in sorted(result.skus, key=lambda item: item.id):
@@ -438,6 +454,8 @@ class CommerceService:
     async def write_sku(self, product_id: UUID, data: SkuUpdate, sku_id: UUID | None = None) -> ProductRead:
         async def operation() -> ProductRead:
             await self.products.lock_changes()
+            if data.image_asset_id is not None:
+                await self._product_dependencies([data.image_asset_id])
             before = await self.products.read(product_id)
             result = await self.products.write_sku(product_id, data, sku_id)
             previous_ids = {sku.id for sku in before.skus}
@@ -453,7 +471,14 @@ class CommerceService:
             await self.products.lock_changes()
             if data.status == "on_sale":
                 product = await self.products.detail_read(product_id)
-                await self._product_dependencies(product.image_asset_ids, product.detail_image_asset_ids)
+                sku_image_ids = [
+                    sku.image_asset_id
+                    for sku in product.skus
+                    if sku.archived_at is None and sku.image_asset_id is not None
+                ]
+                await self._product_dependencies(
+                    [*product.image_asset_ids, *sku_image_ids], product.detail_image_asset_ids
+                )
             return await self.products.set_status(product_id, data)
 
         return await self._write(PermissionCode.PRODUCTS_UPDATE, product_id, operation)
@@ -609,7 +634,8 @@ class CommerceService:
         async def operation() -> ProductRead:
             await self.products.lock_changes()
             before = await self.products.read(product_id)
-            await self._product_dependencies(before.image_asset_ids)
+            sku_image_ids = [sku.image_asset_id for sku in data.skus if sku.image_asset_id is not None]
+            await self._product_dependencies([*before.image_asset_ids, *sku_image_ids])
             result, retired = await self.products.convert_specifications(product_id, data)
             for sku_id in retired:
                 await self.inventory.archive_available(sku_id, sku_id)

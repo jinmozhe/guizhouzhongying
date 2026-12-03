@@ -7913,6 +7913,12 @@ export type NewSkuInput = {
      */
     code: string;
     /**
+     * Image Asset Id
+     *
+     * 可选 SKU 规格图片资产 ID
+     */
+    image_asset_id?: string | null;
+    /**
      * Price
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
@@ -10911,6 +10917,18 @@ export type ProductDetailRead = {
      */
     merchant_name?: string | null;
     /**
+     * Cover Url
+     *
+     * 商品主图公开访问 URL
+     */
+    cover_url?: string | null;
+    /**
+     * Cover Thumb Url
+     *
+     * 商品主图 480px 缩略图访问 URL
+     */
+    cover_thumb_url?: string | null;
+    /**
      * Status
      *
      * 商品状态
@@ -11096,6 +11114,18 @@ export type ProductRead = {
      * 绑定的到店消费商家名称
      */
     merchant_name?: string | null;
+    /**
+     * Cover Url
+     *
+     * 商品主图公开访问 URL
+     */
+    cover_url?: string | null;
+    /**
+     * Cover Thumb Url
+     *
+     * 商品主图 480px 缩略图访问 URL
+     */
+    cover_thumb_url?: string | null;
     /**
      * Status
      *
@@ -12100,6 +12130,18 @@ export type PublicSkuRead = {
     specifications: {
         [key: string]: string;
     };
+    /**
+     * Image Url
+     *
+     * SKU 规格图片公开访问 URL，未设置时前端回退商品主图
+     */
+    image_url?: string | null;
+    /**
+     * Image Thumb Url
+     *
+     * SKU 规格图片 480px 缩略图访问 URL
+     */
+    image_thumb_url?: string | null;
     /**
      * Price
      *
@@ -18595,6 +18637,12 @@ export type SkuRead = {
      */
     code: string;
     /**
+     * Image Asset Id
+     *
+     * 可选 SKU 规格图片资产 ID
+     */
+    image_asset_id?: string | null;
+    /**
      * Price
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
@@ -18669,6 +18717,12 @@ export type SkuRead = {
      */
     specification_key: string;
     /**
+     * Image Url
+     *
+     * SKU 规格图片公开访问 URL
+     */
+    image_url?: string | null;
+    /**
      * Archived At
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
@@ -18710,6 +18764,12 @@ export type SkuUpdate = {
      * 稳定程序代码
      */
     code: string;
+    /**
+     * Image Asset Id
+     *
+     * 可选 SKU 规格图片资产 ID
+     */
+    image_asset_id?: string | null;
     /**
      * Price
      *

@@ -56,6 +56,7 @@ class SkuRead(SkuInput):
     sku_no: int
     specifications: dict[str, str]
     specification_key: str
+    image_url: str | None = Field(default=None, description="SKU 规格图片公开访问 URL")
     archived_at: datetime | None
 
 
@@ -65,6 +66,8 @@ class PublicSkuRead(BaseModel):
     code: str
     sku_no: int
     specifications: dict[str, str]
+    image_url: str | None = Field(default=None, description="SKU 规格图片公开访问 URL，未设置时前端回退商品主图")
+    image_thumb_url: str | None = Field(default=None, description="SKU 规格图片 480px 缩略图访问 URL")
     price: Decimal
     max_points_deduction: int
     market_price: Decimal | None
@@ -193,6 +196,8 @@ class ProductRead(ProductInput):
     description_format: Literal["legacy", "restricted_html_v1"] = Field(description="说明内容格式；legacy 须显式迁移")
     id: UUID = Field(description="商品 ID")
     merchant_name: str | None = Field(default=None, description="绑定的到店消费商家名称")
+    cover_url: str | None = Field(default=None, description="商品主图公开访问 URL")
+    cover_thumb_url: str | None = Field(default=None, description="商品主图 480px 缩略图访问 URL")
     status: Literal["draft", "on_sale", "off_sale"] = Field(description="商品状态")
     revision: int = Field(description="商品版本")
     is_home_recommended: bool = Field(description="是否指定为首页推荐，与实际上架可见性独立")

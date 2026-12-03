@@ -32332,6 +32332,19 @@
             "title": "Code",
             "description": "稳定程序代码"
           },
+          "image_asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Asset Id",
+            "description": "可选 SKU 规格图片资产 ID"
+          },
           "price": {
             "anyOf": [
               {
@@ -36292,6 +36305,30 @@
             "title": "Merchant Name",
             "description": "绑定的到店消费商家名称"
           },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url",
+            "description": "商品主图公开访问 URL"
+          },
+          "cover_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Thumb Url",
+            "description": "商品主图 480px 缩略图访问 URL"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -36582,6 +36619,30 @@
             ],
             "title": "Merchant Name",
             "description": "绑定的到店消费商家名称"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url",
+            "description": "商品主图公开访问 URL"
+          },
+          "cover_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Thumb Url",
+            "description": "商品主图 480px 缩略图访问 URL"
           },
           "status": {
             "type": "string",
@@ -38007,6 +38068,30 @@
             "type": "object",
             "title": "Specifications",
             "description": "商品规格名称与取值"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "SKU 规格图片公开访问 URL，未设置时前端回退商品主图"
+          },
+          "image_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Thumb Url",
+            "description": "SKU 规格图片 480px 缩略图访问 URL"
           },
           "price": {
             "type": "string",
@@ -46041,6 +46126,19 @@
             "title": "Code",
             "description": "稳定程序代码"
           },
+          "image_asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Asset Id",
+            "description": "可选 SKU 规格图片资产 ID"
+          },
           "price": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)",
@@ -46144,6 +46242,18 @@
             "title": "Specification Key",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url",
+            "description": "SKU 规格图片公开访问 URL"
+          },
           "archived_at": {
             "anyOf": [
               {
@@ -46214,6 +46324,19 @@
             "pattern": "^[A-Za-z0-9_-]+$",
             "title": "Code",
             "description": "稳定程序代码"
+          },
+          "image_asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Asset Id",
+            "description": "可选 SKU 规格图片资产 ID"
           },
           "price": {
             "anyOf": [

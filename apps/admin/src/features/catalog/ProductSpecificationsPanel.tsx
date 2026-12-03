@@ -31,6 +31,7 @@ import {
   Empty,
   Flex,
   Form,
+  Image,
   Input,
   InputNumber,
   Modal,
@@ -55,6 +56,7 @@ import {
   ProductSpecificationForm,
   type ProductSpecificationFormHandle,
 } from "./ProductSpecificationForm";
+import { SkuImagePicker } from "./SkuImagePicker";
 
 type ValueType = AttributeRead["value_type"];
 
@@ -84,6 +86,8 @@ type SkuFormValues = {
   max_points_deduction?: number;
   code?: string;
   cost_price?: number | string | null;
+  image_asset_id?: string | null;
+  image_url?: string | null;
   is_active?: boolean;
   market_price?: number | string | null;
   price?: number | string;
@@ -278,6 +282,8 @@ function SkuEditorModal({
 }) {
   const { message } = App.useApp();
   const [form] = Form.useForm<SkuFormValues>();
+  const watchedImageAssetId = Form.useWatch("image_asset_id", form) ?? null;
+  const watchedImageUrl = Form.useWatch("image_url", form) ?? null;
   const signature = dimensions.map((dimension) => `${dimension.adoption.id}:${dimension.candidates.map((candidate) => candidate.id).join(",")}`).join("|");
   const write = useLockedMutation({
     mutationFn: ({ input, skuId }: { input: SkuUpdate; skuId?: string }) => commerceApi.writeSku(product.id, input, skuId),
@@ -303,6 +309,8 @@ function SkuEditorModal({
     form.resetFields();
     form.setFieldsValue({
       code: sku?.code,
+      image_asset_id: sku?.image_asset_id ?? null,
+      image_url: sku?.image_url ?? null,
       price: sku?.price ?? "0",
       max_points_deduction: sku?.max_points_deduction ?? 0,
       cost_price: sku?.cost_price ?? null,
@@ -321,6 +329,7 @@ function SkuEditorModal({
     if (specValueIds.length !== dimensions.length) throw new Error("请为每个当前销售维度选择一个候选值");
     const input: SkuUpdate = {
       code,
+      image_asset_id: values.image_asset_id ?? null,
       price: textValue(values.price) ?? "0",
       max_points_deduction: values.max_points_deduction ?? 0,
       cost_price: textValue(values.cost_price),
@@ -373,6 +382,25 @@ function SkuEditorModal({
             <Switch checkedChildren="启用" unCheckedChildren="停用" />
           </Form.Item>
         </Flex>
+        <Form.Item name="image_asset_id" hidden>
+          <Input />
+        </Form.Item>
+        <Form.Item name="image_url" hidden>
+          <Input />
+        </Form.Item>
+        <Form.Item label="规格图片（选填）">
+          <SkuImagePicker
+            value={watchedImageAssetId}
+            url={watchedImageUrl}
+            disabled={write.isPending}
+            onChange={(nextAssetId, nextUrl) => {
+              form.setFieldsValue({
+                image_asset_id: nextAssetId,
+                image_url: nextUrl,
+              });
+            }}
+          />
+        </Form.Item>
         {dimensions.length > 0 && <Divider orientation="horizontal" titlePlacement="start" plain>规格组合</Divider>}
         <Flex vertical gap={12}>
           {dimensions.map((dimension) => (
@@ -705,7 +733,9 @@ export function ProductSpecificationsPanel({
     [templateRows],
   );
   const legacyVariants = useMemo(
-    () => currentAdoptions.filter((adoption) => adoption.is_variant && (!adoption.attribute_id || !templateVariantIds.has(adoption.attribute_id))),
+    () => currentAdoptions.filter(
+      (adoption) => adoption.is_variant && Boolean(adoption.attribute_id) && !templateVariantIds.has(adoption.attribute_id ?? ""),
+    ),
     [currentAdoptions, templateVariantIds],
   );
   const dependenciesLoading = templateQuery.isLoading || attributeQueries.some((query) => query.isLoading) || valueQueries.some((query) => query.isLoading);
@@ -1123,21 +1153,45 @@ export function ProductSpecificationsPanel({
               <Flex justify="space-between" align="center" wrap gap={8}>
                 <Typography.Title level={5} style={{ margin: 0 }}>实际 SKU 组合</Typography.Title>
                 <Space wrap>
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    disabled={busy || currentSkuRows.length >= 100 || (variants.length === 0 && currentSkuRows.length > 0)}
-                    onClick={() => setSkuEditor(null)}
+                  <Tooltip
+                    title={
+                      currentSkuRows.length >= 100
+                        ? "单商品最多保留 100 个未归档 SKU，已达上限。"
+                        : variants.length === 0 && currentSkuRows.length > 0
+                          ? "当前商品未配置销售规格维度，只能保留 1 条默认 SKU；如需新增多规格，请先点击右侧「规格转换」添加销售规格。"
+                          : undefined
+                    }
                   >
-                    新增 SKU
-                  </Button>
-                  <Button
-                    icon={<ApartmentOutlined />}
-                    disabled={busy || currentSkuRows.length >= 100 || variants.length === 0}
-                    onClick={() => setBatchDeriveOpen(true)}
+                    <span>
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        disabled={busy || currentSkuRows.length >= 100 || (variants.length === 0 && currentSkuRows.length > 0)}
+                        onClick={() => setSkuEditor(null)}
+                      >
+                        新增 SKU
+                      </Button>
+                    </span>
+                  </Tooltip>
+                  <Tooltip
+                    title={
+                      currentSkuRows.length >= 100
+                        ? "单商品最多保留 100 个未归档 SKU，已达上限。"
+                        : variants.length === 0
+                          ? "当前商品未配置销售规格维度，无法按规格组合批量派生；请先点击右侧「规格转换」添加销售规格。"
+                          : undefined
+                    }
                   >
-                    批量派生 SKU
-                  </Button>
+                    <span>
+                      <Button
+                        icon={<ApartmentOutlined />}
+                        disabled={busy || currentSkuRows.length >= 100 || variants.length === 0}
+                        onClick={() => setBatchDeriveOpen(true)}
+                      >
+                        批量派生 SKU
+                      </Button>
+                    </span>
+                  </Tooltip>
                   <Tooltip title={legacyVariants.length ? `当前存在分类模板外的销售规格：${legacyVariants.map((adoption) => adoption.name_snapshot).join("、")}` : "转换销售维度或货品身份"}>
                     <span>
                       <Button icon={<RetweetOutlined />} disabled={busy || dependenciesLoading || Boolean(dependenciesError) || legacyVariants.length > 0} onClick={() => setConversionEditorOpen(true)}>
@@ -1150,6 +1204,15 @@ export function ProductSpecificationsPanel({
               <Typography.Paragraph type="secondary" className="mt-8 mb-12">
                 新增 SKU 必须为每个当前销售维度选择一个候选值。已有 SKU 的规格组合属于货品身份，变更时使用规格转换。
               </Typography.Paragraph>
+              {variants.length === 0 && currentSkuRows.length > 0 && (
+                <Alert
+                  showIcon
+                  type="info"
+                  title="当前为无规格默认单 SKU 商品，无法直接新增第二个默认 SKU"
+                  description="如需扩展为多规格（例如添加自定义规格A、规格B），请点击上方「规格转换」，在转换表单中新增销售规格维度并生成多条 SKU。"
+                  className="mb-12"
+                />
+              )}
               {legacyVariants.length > 0 && <Alert showIcon type="warning" title="当前存在分类模板外的销售规格，不能用此转换表单静默保留或移除它们。请先按专门迁移流程处理后再转换。" className="mb-12" />}
               {currentSkuRows.length === 0 ? (
                 <Empty description="当前没有可用 SKU，请先新增实际组合或进行规格转换" />
@@ -1161,6 +1224,24 @@ export function ProductSpecificationsPanel({
                   scroll={{ x: "max-content" }}
                   dataSource={currentSkuRows}
                   columns={[
+                    {
+                      title: "规格图片",
+                      width: 96,
+                      align: "center",
+                      onHeaderCell: noWrapCell,
+                      onCell: noWrapCell,
+                      render: (_, row) => row.image_url ? (
+                        <Image
+                          src={row.image_url}
+                          alt={row.code}
+                          width={40}
+                          height={40}
+                          style={{ objectFit: "cover", borderRadius: 4, display: "block", margin: "0 auto" }}
+                        />
+                      ) : (
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>跟随主图</Typography.Text>
+                      ),
+                    },
                     { title: "SKU 编码", dataIndex: "code", onHeaderCell: noWrapCell, onCell: noWrapCell },
                     {
                       title: "规格组合",
