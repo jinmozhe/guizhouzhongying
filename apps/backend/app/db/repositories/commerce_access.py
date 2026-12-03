@@ -9,7 +9,7 @@ from app.db.models.catalog import Brand
 from app.db.models.content_block import ContentBlockAsset
 from app.db.models.identity import Admin, AdminSession, User
 from app.db.models.local_commerce import Merchant, MerchantAlbumImage
-from app.db.models.product import Category, ProductDetailImage, ProductImage
+from app.db.models.product import Category, ProductDetailImage, ProductImage, ProductSku
 from app.db.repositories.identity import AdminRepository
 
 
@@ -61,6 +61,8 @@ class CommerceAccessRepository:
             or await self.session.scalar(
                 select(ProductDetailImage.product_id).where(ProductDetailImage.asset_id == asset_id).limit(1)
             )
+            is not None
+            or await self.session.scalar(select(ProductSku.id).where(ProductSku.image_asset_id == asset_id).limit(1))
             is not None
         )
 

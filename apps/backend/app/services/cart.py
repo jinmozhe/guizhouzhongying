@@ -52,6 +52,9 @@ class CartService:
         product_images = await self.products.repository.image_urls_for_products(
             list({product.id for _, product in products.values()})
         )
+        sku_images = await self.products.repository.asset_image_urls(
+            [sku.image_asset_id for sku, _ in products.values() if sku.image_asset_id is not None]
+        )
         merchant_ids = list(
             {product.merchant_id for _, product in products.values() if product.merchant_id is not None}
         )
@@ -91,6 +94,11 @@ class CartService:
                 images = product_images.get(product.id, [])
             merchant_id = found[1].merchant_id if found else None
             merchant_info = merchants.get(merchant_id) if merchant_id is not None else None
+            sku_image_url = (
+                sku_images[found[0].image_asset_id][0]
+                if found is not None and found[0].image_asset_id is not None and found[0].image_asset_id in sku_images
+                else None
+            )
             result.append(
                 ConsumerCartItemRead(
                     **CartItemRead.model_validate(row).model_dump(),
@@ -100,7 +108,7 @@ class CartService:
                     product_id=found[1].id if found else None,
                     product_type=cast(Literal["physical", "virtual"], found[1].product_type) if found else None,
                     product_name=found[1].name if found else "已失效商品",
-                    image_url=images[0] if images else None,
+                    image_url=sku_image_url or (images[0] if images else None),
                     specifications=found[0].specifications if found else {},
                     unit_price=price,
                     max_points_deduction=max_points_deduction,

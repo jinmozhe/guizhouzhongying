@@ -285,6 +285,16 @@ class ProductDeletionRepository:
         detail_img_count = int(
             (await self.session.scalar(select(func.count()).where(ProductDetailImage.product_id == product.id))) or 0
         )
+        sku_img_count = int(
+            (
+                await self.session.scalar(
+                    select(func.count(ProductSku.id)).where(
+                        ProductSku.product_id == product.id, ProductSku.image_asset_id.is_not(None)
+                    )
+                )
+            )
+            or 0
+        )
         inv_account_count = (
             int(
                 (
@@ -317,7 +327,7 @@ class ProductDeletionRepository:
             sku_count=len(sku_ids),
             spec_attribute_count=spec_attr_count,
             spec_value_count=spec_val_count,
-            image_binding_count=gallery_count + detail_img_count,
+            image_binding_count=gallery_count + detail_img_count + sku_img_count,
             inventory_account_count=inv_account_count,
             inventory_movement_count=inv_movement_count,
         )

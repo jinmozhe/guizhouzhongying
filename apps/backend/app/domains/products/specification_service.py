@@ -278,6 +278,7 @@ class SpecificationService(CatalogService):
             data.cost_price,
             data.market_price,
         )
+        row.image_asset_id = data.image_asset_id
         row.wholesale_prices = [tier.model_dump(mode="json") for tier in data.wholesale_prices]
         row.max_points_deduction = data.max_points_deduction
         row.weight_grams, row.is_active = data.weight_grams, data.is_active

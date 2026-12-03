@@ -158,6 +158,7 @@ function BatchDeriveSkuForm({
 
   // 批量填充工具栏输入状态
   const [batchPrice, setBatchPrice] = useState<string | number | null>(null);
+  const [batchMaxPoints, setBatchMaxPoints] = useState<number | null>(null);
   const [batchMarketPrice, setBatchMarketPrice] = useState<string | number | null>(null);
   const [batchCostPrice, setBatchCostPrice] = useState<string | number | null>(null);
   const [batchQuantity, setBatchQuantity] = useState<number | null>(null);
@@ -200,6 +201,7 @@ function BatchDeriveSkuForm({
     setProgressText("");
     setProgressPercent(0);
     setBatchPrice(null);
+    setBatchMaxPoints(null);
     setBatchMarketPrice(null);
     setBatchCostPrice(null);
     setBatchQuantity(null);
@@ -347,6 +349,7 @@ function BatchDeriveSkuForm({
   const handleBatchApply = () => {
     if (job || submitting) return;
     const hasPrice = batchPrice !== null && batchPrice !== undefined && batchPrice !== "";
+    const hasMaxPoints = batchMaxPoints !== null && batchMaxPoints !== undefined;
     const hasMarketPrice = batchMarketPrice !== null && batchMarketPrice !== undefined && batchMarketPrice !== "";
     const hasCostPrice = batchCostPrice !== null && batchCostPrice !== undefined && batchCostPrice !== "";
     const hasQuantity = batchQuantity !== null && batchQuantity !== undefined;
@@ -355,8 +358,8 @@ function BatchDeriveSkuForm({
       return;
     }
 
-    if (!hasPrice && !hasMarketPrice && !hasCostPrice && !hasQuantity) {
-      message.warning("请至少输入一项要批量填充的数据（售价、划线价、成本价或初始库存）");
+    if (!hasPrice && !hasMaxPoints && !hasMarketPrice && !hasCostPrice && !hasQuantity) {
+      message.warning("请至少输入一项要批量填充的数据（售价、单件积分上限、划线价、成本价或初始库存）");
       return;
     }
 
@@ -370,6 +373,7 @@ function BatchDeriveSkuForm({
       if (!sku.selected) return sku;
       const next = { ...sku };
       if (hasPrice) next.price = String(batchPrice);
+      if (hasMaxPoints) next.max_points_deduction = Number(batchMaxPoints);
       if (hasMarketPrice) next.market_price = String(batchMarketPrice);
       if (hasCostPrice) next.cost_price = String(batchCostPrice);
       if (hasQuantity) next.initial_quantity = Number(batchQuantity);
@@ -378,6 +382,7 @@ function BatchDeriveSkuForm({
 
     const appliedFields: string[] = [];
     if (hasPrice) appliedFields.push("售价");
+    if (hasMaxPoints) appliedFields.push("单件积分上限");
     if (hasMarketPrice) appliedFields.push("划线价");
     if (hasCostPrice) appliedFields.push("成本价");
     if (hasQuantity) appliedFields.push("初始库存");
@@ -766,7 +771,7 @@ function BatchDeriveSkuForm({
         showIcon
         type="info"
         title="勾选本次需要组合的规格候选值，系统将自动进行笛卡尔积计算，并自动跳过已存在的 SKU 组合。"
-        description="支持统一预设单价、划线价、成本价及初始库存，也可在下方列表中针对特定规格微调。"
+        description="支持统一预设单价、单件积分上限、划线价、成本价及初始库存，也可在下方列表中针对特定规格微调。"
         style={{ marginBottom: 16 }}
       />
 
@@ -854,6 +859,18 @@ function BatchDeriveSkuForm({
           </Col>
           <Col flex="0 0 auto">
             <InputNumber
+              style={{ width: 135 }}
+              placeholder="单件积分上限"
+              min={0}
+              max={9999999999999}
+              precision={0}
+              disabled={submitting}
+              value={batchMaxPoints ?? undefined}
+              onChange={(val) => setBatchMaxPoints(val ?? null)}
+            />
+          </Col>
+          <Col flex="0 0 auto">
+            <InputNumber
               style={{ width: 130 }}
               placeholder="划线价 (元)"
               prefix="¥"
@@ -899,6 +916,7 @@ function BatchDeriveSkuForm({
                 disabled={submitting}
                 onClick={() => {
                   setBatchPrice(null);
+                  setBatchMaxPoints(null);
                   setBatchMarketPrice(null);
                   setBatchCostPrice(null);
                   setBatchQuantity(null);

@@ -153,6 +153,30 @@ class ProductRepository(CatalogRepository):
                 result[product_id] = thumb_url
         return result
 
+    async def cover_image_urls(self, product_ids: list[UUID]) -> dict[UUID, tuple[str, str | None]]:
+        """批量查询各商品首图的公开访问 URL 与 480px 缩略图 URL。"""
+        result: dict[UUID, tuple[str, str | None]] = {}
+        if not product_ids:
+            return result
+        rows = await self.session.execute(
+            select(ProductImage.product_id, Asset.url, Asset.thumb_url)
+            .join(Asset, Asset.id == ProductImage.asset_id)
+            .where(ProductImage.product_id.in_(product_ids))
+            .order_by(ProductImage.product_id, ProductImage.position)
+        )
+        for product_id, url, thumb_url in rows.tuples():
+            if product_id not in result:
+                result[product_id] = (url, thumb_url)
+        return result
+
+    async def asset_image_urls(self, asset_ids: list[UUID]) -> dict[UUID, tuple[str, str | None]]:
+        """批量查询图片资产的公开访问 URL 与 480px 缩略图 URL。"""
+        unique_ids = list(set(asset_ids))
+        if not unique_ids:
+            return {}
+        rows = await self.session.execute(select(Asset.id, Asset.url, Asset.thumb_url).where(Asset.id.in_(unique_ids)))
+        return {asset_id: (url, thumb_url) for asset_id, url, thumb_url in rows.tuples()}
+
     async def replace_images(self, product_id: UUID, asset_ids: list[UUID]) -> None:
         await self.session.execute(delete(ProductImage).where(ProductImage.product_id == product_id))
         for position, asset_id in enumerate(asset_ids):
@@ -189,7 +213,22 @@ class ProductRepository(CatalogRepository):
                     )
                 )
         if category_id is not None and not public:
-            query = query.where(Product.category_id == category_id)
+            parent = aliased(Category)
+            grandparent = aliased(Category)
+            query = query.where(
+                Product.category_id.in_(
+                    select(Category.id)
+                    .outerjoin(parent, parent.id == Category.parent_id)
+                    .outerjoin(grandparent, grandparent.id == parent.parent_id)
+                    .where(
+                        or_(
+                            Category.id == category_id,
+                            parent.id == category_id,
+                            grandparent.id == category_id,
+                        )
+                    )
+                )
+            )
         if status is not None:
             query = query.where(Product.status == status)
         if product_type is not None:

@@ -34,6 +34,7 @@ import {
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
 import { commerceApi } from "@/lib/api/commerce";
+import { SkuImagePicker } from "./SkuImagePicker";
 
 // 记录同一客户端会话内上次生成的时间戳前缀，用于秒级防重顺延
 let lastGeneratedTimestamp = "";
@@ -81,6 +82,8 @@ type DraftSku = {
   code?: string;
   cost_price?: string | number | null;
   enabled?: boolean;
+  image_asset_id?: string | null;
+  image_url?: string | null;
   initial_quantity?: number;
   is_active?: boolean;
   market_price?: string | number | null;
@@ -101,8 +104,15 @@ type CustomDescription = {
   value_type?: "number" | "text";
 };
 
+type CustomVariant = {
+  key?: string;
+  name?: string;
+  values?: string[];
+};
+
 type FormValues = {
   custom?: CustomDescription[];
+  customVariants?: CustomVariant[];
   descriptions?: Record<string, string | string[] | undefined>;
   selected?: Record<string, boolean | undefined>;
   skus?: DraftSku[];
@@ -143,6 +153,38 @@ function descriptionValue(value: unknown): string | string[] | null {
 
 function standardCandidateKey(valueId: string): string {
   return `std-${valueId}`;
+}
+
+function stableTextHash(text: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function customVariantCandidateInputs(values: string[]): CandidateInput[] {
+  const seenText = new Set<string>();
+  const seenKeys = new Set<string>();
+  const candidates: CandidateInput[] = [];
+  for (const raw of values) {
+    const value = raw.trim();
+    if (!value) continue;
+    const normalized = value.toLocaleLowerCase();
+    if (seenText.has(normalized)) continue;
+    seenText.add(normalized);
+    const baseKey = `cv-${stableTextHash(normalized)}`;
+    let key = baseKey;
+    let collisionIndex = 2;
+    while (seenKeys.has(key)) {
+      key = `${baseKey}-${collisionIndex}`;
+      collisionIndex += 1;
+    }
+    seenKeys.add(key);
+    candidates.push({ key, display_value: value });
+  }
+  return candidates;
 }
 
 function selectionKey(selections: Record<string, string>): string {
@@ -249,6 +291,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
   const defaultInitialQuantity = mode === "create" ? 10_000 : 0;
   const initialQuantityHint = `录入默认仓库的初始可用物理库存件数（整数），启用时必填，默认 ${defaultInitialQuantity}`;
   const initialized = useRef<string | undefined>(undefined);
+  const customVariantSeqRef = useRef(1);
   const templateQuery = useQuery({
     queryKey: ["commerce-category-template", categoryId],
     queryFn: () => commerceApi.categoryTemplate(categoryId!),
@@ -299,12 +342,19 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
     [attributesById, template?.attributes],
   );
   const templateIds = useMemo(() => new Set(templateRows.map(({ attribute }) => attribute.id)), [templateRows]);
+  const existingCustomVariants = useMemo(
+    () => currentAdoptions.filter((adoption) => !adoption.attribute_id && adoption.is_variant),
+    [currentAdoptions],
+  );
   const legacyRows = useMemo(
-    () => currentAdoptions.filter((adoption) => !adoption.attribute_id || !templateIds.has(adoption.attribute_id)),
+    () => currentAdoptions.filter((adoption) => (
+      adoption.attribute_id ? !templateIds.has(adoption.attribute_id) : !adoption.is_variant
+    )),
     [currentAdoptions, templateIds],
   );
   const selected = Form.useWatch("selected", form) ?? {};
   const variants = Form.useWatch("variants", form) ?? {};
+  const customVariants = Form.useWatch("customVariants", form) ?? [];
 
   const allAttributesLoaded = requestedAttributeIds.length === attributes.length;
   const allValuesLoaded = enumAttributeIds.length === valueQueries.length && valueQueries.every((query) => query.isSuccess);
@@ -327,15 +377,23 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
         descriptionsInitial[attribute.id] = existing.value;
       }
     }
+    const customVariantsInitial: CustomVariant[] = existingCustomVariants.map((adoption, idx) => ({
+      key: `cvar-${adoption.id.slice(0, 8)}-${idx + 1}`,
+      name: adoption.name_snapshot,
+      values: (adoption.candidates ?? [])
+        .filter((candidate) => candidate.is_current)
+        .map((candidate) => candidate.display_value),
+    }));
     form.setFieldsValue({
       selected: selectedInitial,
       descriptions: descriptionsInitial,
       variants: variantsInitial,
+      customVariants: customVariantsInitial,
       custom: [],
       skus: [],
     });
     initialized.current = initializationKey;
-  }, [allDefinitionsLoaded, currentAdoptions, form, initializationKey, template, templateRows]);
+  }, [allDefinitionsLoaded, currentAdoptions, existingCustomVariants, form, initializationKey, template, templateRows]);
 
   const legacyDimensions = useMemo<DraftDimension[]>(
     () => legacyRows.filter((adoption) => adoption.is_variant).map((adoption) => ({
@@ -354,7 +412,22 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
     }),
     [selected, templateRows, valuesByAttribute, variants],
   );
-  const dimensions = useMemo(() => [...templateDimensions, ...legacyDimensions], [legacyDimensions, templateDimensions]);
+  const customVariantDimensions = useMemo<DraftDimension[]>(
+    () => (customVariants ?? []).map((row, index) => {
+      const key = row?.key?.trim() || `cvar-row-${index + 1}`;
+      const label = row?.name?.trim() || `自定义规格 ${index + 1}`;
+      const candidates = customVariantCandidateInputs(asStringArray(row?.values)).map((candidate) => ({
+        key: candidate.key,
+        label: candidate.display_value ?? "",
+      }));
+      return { key, label, candidates };
+    }),
+    [customVariants],
+  );
+  const dimensions = useMemo(
+    () => [...templateDimensions, ...customVariantDimensions, ...legacyDimensions],
+    [customVariantDimensions, legacyDimensions, templateDimensions],
+  );
   const draftCombinations = useMemo(() => combinations(dimensions), [dimensions]);
   const existingSkuBySelection = useMemo(() => {
     const aliases = new Map<string, { dimension: string; value: string }>();
@@ -365,6 +438,16 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
           dimension: `template-${attribute.id}`,
           value: candidate.value_id ? standardCandidateKey(candidate.value_id) : `custom-${attribute.id.slice(0, 8)}-${(adoption?.candidates ?? []).indexOf(candidate) + 1}`,
         });
+      }
+    }
+    for (const [idx, adoption] of existingCustomVariants.entries()) {
+      const dimensionKey = `cvar-${adoption.id.slice(0, 8)}-${idx + 1}`;
+      const activeCandidates = (adoption.candidates ?? []).filter((candidate) => candidate.is_current);
+      const mapped = customVariantCandidateInputs(activeCandidates.map((candidate) => candidate.display_value));
+      const keyByText = new Map(mapped.map((candidate) => [(candidate.display_value ?? "").trim().toLocaleLowerCase(), candidate.key]));
+      for (const candidate of activeCandidates) {
+        const mappedKey = keyByText.get(candidate.display_value.trim().toLocaleLowerCase());
+        if (mappedKey) aliases.set(candidate.id, { dimension: dimensionKey, value: mappedKey });
       }
     }
     for (const adoption of legacyRows.filter((row) => row.is_variant)) {
@@ -380,7 +463,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
       if (Object.keys(selections).length === dimensions.length) result.set(selectionKey(selections), sku);
     }
     return result;
-  }, [currentAdoptions, dimensions.length, existingProduct?.skus, legacyRows, templateRows]);
+  }, [currentAdoptions, dimensions.length, existingCustomVariants, existingProduct?.skus, legacyRows, templateRows]);
   const combinationSignature = useMemo(() => JSON.stringify(draftCombinations), [draftCombinations]);
   useEffect(() => {
     if (!initialized.current || draftCombinations.length > 100) return;
@@ -395,6 +478,8 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
         selections,
         enabled: prior ? true : mode === "create",
         code: prior?.code || generateSkuCode(index, batchPrefix),
+        image_asset_id: prior?.image_asset_id ?? null,
+        image_url: prior?.image_url ?? null,
         price: prior?.price ?? "0",
         max_points_deduction: prior?.max_points_deduction ?? 0,
         cost_price: prior?.cost_price ?? null,
@@ -429,10 +514,12 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
       const values: FormValues = form.getFieldsValue(true);
       const attributesPayload: AdoptionInput[] = [];
       const activeDimensions: DraftDimension[] = [];
+      const seenNames = new Set<string>();
       for (const { item, attribute } of templateRows) {
         const adopted = Boolean(values.selected?.[attribute.id]);
         if (item.is_required && !adopted) throw new Error(`${attribute.name} 是分类模板必填属性`);
         if (!adopted) continue;
+        seenNames.add(attribute.name.trim());
         const key = `template-${attribute.id}`;
         if (item.is_variant) {
           const candidates = candidateInputs(attribute, asStringArray(values.variants?.[attribute.id]), Boolean(item.allow_custom_value));
@@ -457,12 +544,36 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
           value: descriptionValue(values.descriptions?.[attribute.id]),
         });
       }
+      for (const [index, row] of (values.customVariants ?? []).entries()) {
+        const name = row?.name?.trim();
+        if (!name) throw new Error(`第 ${index + 1} 个自定义销售规格缺少规格名称`);
+        if (seenNames.has(name)) throw new Error(`属性或规格名称重复：${name}`);
+        seenNames.add(name);
+        const key = row?.key?.trim() || `cvar-row-${index + 1}`;
+        const candidates = customVariantCandidateInputs(asStringArray(row?.values));
+        if (!candidates.length) throw new Error(`自定义销售规格「${name}」至少需要添加一个规格值`);
+        attributesPayload.push({
+          key,
+          name,
+          value_type: "select",
+          validation: { schema_version: 1 },
+          is_variant: true,
+          is_required: false,
+          candidates,
+        });
+        activeDimensions.push({
+          key,
+          label: name,
+          candidates: candidates.map((candidate) => ({ key: candidate.key, label: candidate.display_value ?? "" })),
+        });
+      }
       for (const [index, adoption] of legacyRows.entries()) {
         const definition = legacyAdoption(
           adoption,
           index,
           adoption.attribute_id ? attributesById.get(adoption.attribute_id) : undefined,
         );
+        seenNames.add((definition.name ?? adoption.name_snapshot).trim());
         attributesPayload.push(definition);
         if (definition.is_variant) activeDimensions.push({
           key: definition.key,
@@ -470,11 +581,10 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
           candidates: (definition.candidates ?? []).map((candidate) => ({ key: candidate.key, label: candidate.display_value ?? candidate.value_id ?? "" })),
         });
       }
-      const seenNames = new Set(attributesPayload.map((attribute) => attribute.name?.trim() || attribute.attribute_id || ""));
       for (const [index, row] of (values.custom ?? []).entries()) {
         const name = row.name?.trim();
         if (!name || !row.value_type) throw new Error(`第 ${index + 1} 个自定义描述属性不完整`);
-        if (seenNames.has(name)) throw new Error(`描述属性名称重复：${name}`);
+        if (seenNames.has(name)) throw new Error(`属性或规格名称重复：${name}`);
         seenNames.add(name);
         attributesPayload.push({
           key: `custom-description-${index + 1}`,
@@ -512,6 +622,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
         if (typeof row.initial_quantity !== "number") throw new Error(`请填写第 ${index + 1} 个 SKU 的初始库存`);
         return {
           code,
+          image_asset_id: row.image_asset_id ?? null,
           price: row.price ?? "0",
           max_points_deduction: row.max_points_deduction ?? 0,
           cost_price: row.cost_price ?? null,
@@ -535,7 +646,13 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
   return (
     <>
       <Divider>分类属性与销售规格</Divider>
-      {!templateRows.length && <Alert showIcon type="info" title="该分类尚未配置属性模板，将创建无销售规格的默认 SKU。" />}
+      {!templateRows.length && (
+        <Alert
+          showIcon
+          type="info"
+          title="该分类尚未配置属性模板；可直接下方新增自定义销售规格，或留空使用默认单规格。"
+        />
+      )}
       <Flex vertical gap={12}>
         {templateRows.map(({ item, attribute }) => {
           const adopted = Boolean(selected[attribute.id]);
@@ -588,6 +705,41 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
           );
         })}
       </Flex>
+
+      <Divider>商品自定义销售规格</Divider>
+      <Form.List name="customVariants">
+        {(fields, actions) => (
+          <Flex vertical gap={10}>
+            {fields.map((field) => (
+              <CustomVariantRow
+                key={field.key}
+                fieldName={field.name}
+                onRemove={() => actions.remove(field.name)}
+              />
+            ))}
+            <Button
+              icon={<PlusOutlined />}
+              disabled={dimensions.length >= 10}
+              onClick={() => {
+                const currentCustom: CustomVariant[] = form.getFieldValue("customVariants") ?? [];
+                const existingNames = new Set<string>([
+                  ...templateRows.filter(({ attribute }) => Boolean(selected[attribute.id])).map(({ attribute }) => attribute.name.trim()),
+                  ...currentCustom.map((item) => item?.name?.trim() ?? "").filter(Boolean),
+                ]);
+                const nextSeq = customVariantSeqRef.current;
+                customVariantSeqRef.current += 1;
+                actions.add({
+                  key: `cvar-${nextSeq}`,
+                  name: existingNames.has("规格") ? "" : "规格",
+                  values: [],
+                });
+              }}
+            >
+              新增自定义销售规格（免分类模板，直接录入规格A / 规格B）
+            </Button>
+          </Flex>
+        )}
+      </Form.List>
 
       <Divider>商品自定义描述属性</Divider>
       <Form.List name="custom">
@@ -652,6 +804,23 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
                     <Tag style={{ marginInlineEnd: 0 }}>默认规格</Tag>
                   );
                 },
+              },
+              {
+                title: (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                    规格图片
+                    <Tooltip title={skuFieldTooltips.image}>
+                      <QuestionCircleOutlined style={{ color: "#8c8c8c", cursor: "pointer" }} />
+                    </Tooltip>
+                  </span>
+                ),
+                dataIndex: "name",
+                key: "image",
+                width: 150,
+                align: "center",
+                onHeaderCell: tableHeaderCellStyle,
+                onCell: tableBodyCellStyle,
+                render: (fieldName: number) => <SkuImageCell fieldName={fieldName} />,
               },
               {
                 title: (
@@ -768,6 +937,7 @@ export const ProductSpecificationForm = forwardRef<ProductSpecificationFormHandl
 });
 
 const skuFieldTooltips = {
+  image: "选填；小程序切换该规格时显示此图，未上传则默认展示商品主图",
   code: "唯一商品规格编码/货号（如 SPU-RED-L），用于仓储物流发货识别，启用时必填",
   price: "商品该规格的实际销售单价（元），顾客下单时实付的基础价格，启用时必填",
   market_price: "市场划线参考原价（元），用于小程序前台展示划线优惠对比，选填",
@@ -801,6 +971,32 @@ function getCombinationSpecLabel(
     })
     .filter(Boolean);
   return parts.join(" / ");
+}
+
+function SkuImageCell({ fieldName }: { fieldName: number }) {
+  const form = Form.useFormInstance<FormValues>();
+  const assetId = Form.useWatch(["skus", fieldName, "image_asset_id"], form) ?? null;
+  const imageUrl = Form.useWatch(["skus", fieldName, "image_url"], form) ?? null;
+
+  return (
+    <>
+      <Form.Item name={[fieldName, "image_asset_id"]} hidden>
+        <Input />
+      </Form.Item>
+      <Form.Item name={[fieldName, "image_url"]} hidden>
+        <Input />
+      </Form.Item>
+      <SkuImagePicker
+        compact
+        value={assetId}
+        url={imageUrl}
+        onChange={(nextAssetId, nextUrl) => {
+          form.setFieldValue(["skus", fieldName, "image_asset_id"], nextAssetId);
+          form.setFieldValue(["skus", fieldName, "image_url"], nextUrl);
+        }}
+      />
+    </>
+  );
 }
 
 function SkuCodeCell({ fieldName, index }: { fieldName: number; index: number }) {
@@ -879,6 +1075,55 @@ function SkuInitialQuantityCell({ fieldName, index, hint }: { fieldName: number;
   );
 }
 
+function CustomVariantRow({ fieldName, onRemove }: { fieldName: number; onRemove: () => void }) {
+  return (
+    <div className="catalog-specification-row" style={{ padding: "4px 0" }}>
+      <Form.Item name={[fieldName, "key"]} hidden>
+        <Input />
+      </Form.Item>
+      <Row gutter={[16, 8]} align="middle">
+        <Col flex="0 0 240px">
+          <Flex align="center" gap={8}>
+            <Form.Item
+              name={[fieldName, "name"]}
+              rules={[{ required: true, whitespace: true, max: 100, message: "请填写规格名称" }]}
+              className="mb-0"
+              style={{ marginBottom: 0, flex: 1, minWidth: 0 }}
+            >
+              <Input maxLength={100} placeholder="规格名称，如：规格" />
+            </Form.Item>
+            <Tag color="blue" style={{ marginInlineEnd: 0 }}>自定义规格</Tag>
+          </Flex>
+        </Col>
+        <Col flex="auto" style={{ minWidth: 0 }}>
+          <Form.Item
+            name={[fieldName, "values"]}
+            rules={[{ required: true, type: "array", min: 1, message: "请至少添加一个规格值" }]}
+            className="mb-0"
+            style={{ marginBottom: 0 }}
+          >
+            <VariantCheckboxGroup
+              standardValues={[]}
+              allowCustomValue
+              customPlaceholder="输入规格值，回车添加（如：规格A）"
+              customInputWidth={240}
+            />
+          </Form.Item>
+        </Col>
+        <Col flex="0 0 auto">
+          <Button
+            type="text"
+            danger
+            icon={<MinusCircleOutlined />}
+            aria-label="移除自定义销售规格"
+            onClick={onRemove}
+          />
+        </Col>
+      </Row>
+    </div>
+  );
+}
+
 function CustomDescriptionRow({ fieldName, onRemove }: { fieldName: number; onRemove: () => void }) {
   const form = Form.useFormInstance<FormValues>();
   const type = Form.useWatch(["custom", fieldName, "value_type"], form) ?? "text";
@@ -942,6 +1187,8 @@ function DescriptionField({ attribute, item, values }: { attribute: AttributeRea
 
 type VariantCheckboxGroupProps = {
   allowCustomValue: boolean;
+  customInputWidth?: number;
+  customPlaceholder?: string;
   onChange?: (vals: string[]) => void;
   standardValues: Array<{ id: string; is_active?: boolean; name: string }>;
   value?: string[];
@@ -952,6 +1199,8 @@ function VariantCheckboxGroup({
   onChange,
   standardValues,
   allowCustomValue,
+  customPlaceholder = "+ 自定义值 (回车添加)",
+  customInputWidth = 160,
 }: VariantCheckboxGroupProps) {
   const { message } = App.useApp();
   const [customInputText, setCustomInputText] = useState("");
@@ -1101,12 +1350,15 @@ function VariantCheckboxGroup({
       {allowCustomValue && (
         <Input
           size="small"
-          placeholder="+ 自定义值 (回车添加)"
-          style={{ width: 160 }}
+          placeholder={customPlaceholder}
+          style={{ width: customInputWidth }}
           value={customInputText}
-          maxLength={50}
+          maxLength={100}
           onChange={(e) => setCustomInputText(e.target.value)}
-          onPressEnter={handleAddCustom}
+          onPressEnter={(e) => {
+            e.preventDefault();
+            handleAddCustom();
+          }}
           suffix={
             customInputText.trim() ? (
               <PlusOutlined
@@ -1130,16 +1382,18 @@ function SkuBatchToolbar({
 }) {
   const { message } = App.useApp();
   const [batchPrice, setBatchPrice] = useState<string | number | null>(null);
+  const [batchMaxPoints, setBatchMaxPoints] = useState<number | null>(null);
   const [batchMarketPrice, setBatchMarketPrice] = useState<string | number | null>(null);
   const [batchQuantity, setBatchQuantity] = useState<number | null>(null);
 
   const handleApply = () => {
     const hasPrice = batchPrice !== null && batchPrice !== undefined && batchPrice !== "";
+    const hasMaxPoints = batchMaxPoints !== null && batchMaxPoints !== undefined;
     const hasMarketPrice = batchMarketPrice !== null && batchMarketPrice !== undefined && batchMarketPrice !== "";
     const hasQuantity = batchQuantity !== null && batchQuantity !== undefined;
 
-    if (!hasPrice && !hasMarketPrice && !hasQuantity) {
-      message.warning("请至少输入一项要批量填充的数据（销售单价、划线原价或初始库存）");
+    if (!hasPrice && !hasMaxPoints && !hasMarketPrice && !hasQuantity) {
+      message.warning("请至少输入一项要批量填充的数据（销售单价、单件积分上限、划线原价或初始库存）");
       return;
     }
 
@@ -1154,6 +1408,9 @@ function SkuBatchToolbar({
       if (hasPrice) {
         nextSku.price = String(batchPrice);
       }
+      if (hasMaxPoints) {
+        nextSku.max_points_deduction = batchMaxPoints;
+      }
       if (hasMarketPrice) {
         nextSku.market_price = String(batchMarketPrice);
       }
@@ -1166,6 +1423,7 @@ function SkuBatchToolbar({
     form.setFieldValue("skus", updatedSkus);
     const appliedFields: string[] = [];
     if (hasPrice) appliedFields.push("销售单价");
+    if (hasMaxPoints) appliedFields.push("单件积分上限");
     if (hasMarketPrice) appliedFields.push("划线原价");
     if (hasQuantity) appliedFields.push("初始库存");
     message.success(`已成功批量应用 ${updatedSkus.length} 个 SKU 的【${appliedFields.join("、")}】`);
@@ -1173,6 +1431,7 @@ function SkuBatchToolbar({
 
   const handleReset = () => {
     setBatchPrice(null);
+    setBatchMaxPoints(null);
     setBatchMarketPrice(null);
     setBatchQuantity(null);
   };
@@ -1203,6 +1462,17 @@ function SkuBatchToolbar({
             stringMode
             value={batchPrice ?? undefined}
             onChange={(val) => setBatchPrice(val ?? null)}
+          />
+        </Col>
+        <Col flex="0 0 auto">
+          <InputNumber
+            style={{ width: 140 }}
+            placeholder="单件积分上限"
+            min={0}
+            max={9999999999999}
+            precision={0}
+            value={batchMaxPoints ?? undefined}
+            onChange={(val) => setBatchMaxPoints(val ?? null)}
           />
         </Col>
         <Col flex="0 0 auto">

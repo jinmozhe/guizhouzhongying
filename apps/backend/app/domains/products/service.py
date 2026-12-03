@@ -195,7 +195,13 @@ class ProductService(SpecificationService):
             raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
         return row
 
-    async def read(self, product_id: UUID, *, merchant_names: dict[UUID, str] | None = None) -> ProductRead:
+    async def read(
+        self,
+        product_id: UUID,
+        *,
+        merchant_names: dict[UUID, str] | None = None,
+        cover_images: dict[UUID, tuple[str, str | None]] | None = None,
+    ) -> ProductRead:
         row = await self._get(product_id)
         resolved_merchant_name: str | None = None
         if row.merchant_id is not None:
@@ -203,6 +209,10 @@ class ProductService(SpecificationService):
                 resolved_merchant_name = merchant_names.get(row.merchant_id)
             else:
                 resolved_merchant_name = (await self.repository.merchant_names([row.merchant_id])).get(row.merchant_id)
+        if cover_images is not None:
+            cover = cover_images.get(row.id)
+        else:
+            cover = (await self.repository.cover_image_urls([row.id])).get(row.id)
         return ProductRead(
             id=row.id,
             name=row.name,
@@ -213,6 +223,8 @@ class ProductService(SpecificationService):
             brand_id=row.brand_id,
             merchant_id=row.merchant_id,
             merchant_name=resolved_merchant_name,
+            cover_url=cover[0] if cover else None,
+            cover_thumb_url=cover[1] if cover else None,
             fulfillment_mode=cast(Literal["legacy", "local"], row.fulfillment_mode),
             purchase_limit_quantity=row.purchase_limit_quantity,
             status=cast(Literal["draft", "on_sale", "off_sale"], row.status),
@@ -274,6 +286,9 @@ class ProductService(SpecificationService):
         snapshot = await self.repository.catalog_snapshot([row.id])
         skus, _, images = await self.repository.details([row.id])
         cover_thumbs = await self.repository.cover_thumb_urls([row.id])
+        sku_images = await self.repository.asset_image_urls(
+            [sku.image_asset_id for sku in skus[row.id] if sku.image_asset_id is not None]
+        )
         return await self._public_read(
             row,
             visible_categories,
@@ -281,6 +296,7 @@ class ProductService(SpecificationService):
             skus[row.id],
             images[row.id],
             cover_thumb_url=cover_thumbs.get(row.id),
+            sku_images=sku_images,
         )
 
     async def _public_category_ids(self) -> set[UUID]:
@@ -305,6 +321,7 @@ class ProductService(SpecificationService):
         images: list[str],
         *,
         cover_thumb_url: str | None = None,
+        sku_images: dict[UUID, tuple[str, str | None]] | None = None,
     ) -> PublicProductRead:
         if row.status != "on_sale":
             raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
@@ -312,11 +329,15 @@ class ProductService(SpecificationService):
             raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
         adoptions = snapshot.adoptions.get(row.id, [])
         selections = snapshot.selections.get(row.id, [])
-        visible_skus = [
-            PublicSkuRead.model_validate(sku)
-            for sku in skus
-            if await self.sku_is_available(sku, adoptions, selections, snapshot=snapshot)
-        ]
+        image_lookup = sku_images or {}
+        visible_skus: list[PublicSkuRead] = []
+        for sku in skus:
+            if not await self.sku_is_available(sku, adoptions, selections, snapshot=snapshot):
+                continue
+            item = PublicSkuRead.model_validate(sku)
+            if sku.image_asset_id is not None and sku.image_asset_id in image_lookup:
+                item.image_url, item.image_thumb_url = image_lookup[sku.image_asset_id]
+            visible_skus.append(item)
         return PublicProductRead(
             id=row.id,
             name=row.name,
@@ -355,8 +376,9 @@ class ProductService(SpecificationService):
         )
         merchant_ids = list({row.merchant_id for row in rows if row.merchant_id is not None})
         merchant_names = await self.repository.merchant_names(merchant_ids)
+        cover_images = await self.repository.cover_image_urls([row.id for row in rows])
         return PageResult[ProductRead].create(
-            items=[await self.read(row.id, merchant_names=merchant_names) for row in rows],
+            items=[await self.read(row.id, merchant_names=merchant_names, cover_images=cover_images) for row in rows],
             page=page,
             page_size=page_size,
             total=total,
@@ -388,6 +410,14 @@ class ProductService(SpecificationService):
         snapshot = await self.repository.catalog_snapshot(product_ids)
         skus, _, images = await self.repository.details(product_ids)
         cover_thumbs = await self.repository.cover_thumb_urls(product_ids)
+        sku_images = await self.repository.asset_image_urls(
+            [
+                sku.image_asset_id
+                for variant_list in skus.values()
+                for sku in variant_list
+                if sku.image_asset_id is not None
+            ]
+        )
         return [
             await self._public_read(
                 row,
@@ -396,6 +426,7 @@ class ProductService(SpecificationService):
                 skus[row.id],
                 images[row.id],
                 cover_thumb_url=cover_thumbs.get(row.id),
+                sku_images=sku_images,
             )
             for row in rows
         ]
@@ -596,10 +627,16 @@ class ProductService(SpecificationService):
 
     async def _sku_reads(self, product_id: UUID) -> list[SkuRead]:
         selections = await self.repository.sku_selections(product_id)
+        skus = await self.repository.skus(product_id)
+        sku_images = await self.repository.asset_image_urls(
+            [sku.image_asset_id for sku in skus if sku.image_asset_id is not None]
+        )
         result: list[SkuRead] = []
-        for sku in await self.repository.skus(product_id):
+        for sku in skus:
             item = SkuRead.model_validate(sku)
             item.spec_value_ids = [row.spec_value_id for row in selections if row.sku_id == sku.id]
+            if sku.image_asset_id is not None and sku.image_asset_id in sku_images:
+                item.image_url = sku_images[sku.image_asset_id][0]
             result.append(item)
         return result
 

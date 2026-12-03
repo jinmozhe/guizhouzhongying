@@ -224,6 +224,7 @@ class WholesalePrice(CatalogInput):
 
 class SkuFields(CatalogInput):
     code: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
+    image_asset_id: UUID | None = Field(default=None, description="可选 SKU 规格图片资产 ID")
     price: Money
     max_points_deduction: int = Field(default=0, ge=0, le=9999999999999, description="单件积分上限，1积分抵1元")
     cost_price: Money | None = None

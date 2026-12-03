@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### 商品免模板自定义销售规格与 SKU 单张规格图片
+
+- 管理端商品规格表单（`ProductSpecificationForm.tsx`）新增「商品自定义销售规格」区域，允许在添加商品与规格转换时无需预先创建公共属性或绑定分类模板即可自由填写自定义规格名称（首项默认预填 `规格`，可随时修改）与多个规格值（回车连续添加），实时生成 SKU 组合并保留分类属性模板兼容性；同步解除 `ProductSpecificationsPanel.tsx` 将商品自建销售规格误判为分类外遗留项的限制，完整支持后续追加候选值、批量派生 SKU 与规格转换。
+- 数据库与后端在 `product_skus` 模型及 Alembic 迁移 `20261203_01_product_sku_image.py` 中新增可空列 `image_asset_id`（外键 `ON DELETE RESTRICT`）与部分索引 `ix_product_skus_image_asset`；扩展 `SkuFields.image_asset_id`、`SkuRead.image_url`、`PublicSkuRead.image_url` 与 `PublicSkuRead.image_thumb_url`，通过 `ProductRepository.asset_image_urls` 批量查询避免 N+1；在商品创建、新增/编辑 SKU、规格转换与上架校验环节核验 SKU 图片资产归属；在 `CartService.list` 中优先展示 SKU 规格图并自动回退商品主图；在 `CommerceAccessRepository.asset_is_product_image` 与 `ProductDeletionRepository.inspect_product` 补齐资产删除拦截与安全删除清理统计；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 管理端新增 `SkuImagePicker.tsx`（表格行内紧凑态与弹窗标准态），支持 `product_gallery` 档位直传、复用 `AssetSelectModal` 从素材库单选、查看大图及 `StandardConfirmModal` 移除确认，并接入商品创建/规格转换 SKU 组合表、编辑 SKU 弹窗与 SKU 列表（未上传显示“跟随主图”）；同步在新增/转换及批量派生 SKU 工具栏补齐「单件积分上限」批量填充，并在无规格默认单 SKU 的维护抽屉补充「新增 SKU / 批量派生 SKU」禁用原因与「规格转换」引导提示。
+- 后端 `ProductRead` 向后兼容新增只读主图字段 `cover_url` / `cover_thumb_url`（整页批量回填零 N+1），管理端按 `category_id` 筛选升级为包含所选分类及其最多三级后代分类；管理端商品管理页（`/catalog/products`）新增「主图」「价格」列（单价或区间展示）与一级分类紧凑左对齐下拉筛选，移除“全部类型”筛选并精简状态与推荐状态文案。
+- 小程序商品详情页（`ProductDetail.tsx`）规格选择弹窗在切换不同规格时实时联动显示对应 SKU 规格图片（支持点击放大预览）与价格，未上传规格图时自动回退商品主图；立即购买结算预览图与购物车接口图片同步优先采用选中 SKU 规格图。本机开发库 `guizhouzhongying_dev` 已完成仓库外备份校验并升级至 `20261203_01`（重复升级幂等、`alembic check` 无漂移，新列/外键/部分索引与存量记录核验通过）；全栈轻量与治理门禁通过，重型自动化测试与动态视觉验收按策略未执行。
+
 ### 商品安全删除与删除前预检及列表优化
 
 - 后端新增独立权限 `products:delete`（权限目录升级至 `2026-12-01.3`）及跨领域仓储 `apps/backend/app/db/repositories/product_deletion.py`，在 `CommerceService` 与 `commerce_router.py` 交付商品删除前只读预检（`GET /api/v1/admin/products/{product_id}/delete-check`）、单条安全硬删除（`DELETE /api/v1/admin/products/{product_id}`）与原子批量安全硬删除（`POST /api/v1/admin/products/delete/batch`，支持 1 至 100 条并校验 `revision`）。服务端按严格锁序复核 10 项阻断条件（在售状态、订单明细、库存预占、非零占用库存、售后库存回补流水、限购记录、购物车、广告绑定、会员价格规则、分佣金额规则）；全部通过后按宽松库存口径在单事务内按外键顺序自动清理规格映射、规格值、规格属性、商品属性值、未交易人工/归档库存记录、库存账户、SKU、轮播与详情图绑定（保留 `assets` 素材原图）及商品主记录。

@@ -18,6 +18,7 @@ import {
   Card,
   Drawer,
   Form,
+  Image,
   Input,
   Select,
   Space,
@@ -28,7 +29,7 @@ import {
   Typography,
   App,
 } from "antd";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { ColumnsType } from "antd/es/table";
 
 import { PageFrame } from "@/components/PageFrame";
@@ -43,14 +44,30 @@ import { InventoryPanel } from "./InventoryPanel";
 import { ProductSpecificationsPanel } from "./ProductSpecificationsPanel";
 import { ProductRecommendationCell } from "./ProductRecommendationCell";
 
+function formatProductPrice(skus: SkuRead[]): { text: string; muted: boolean } {
+  const currentSkus = skus.filter((sku) => sku.archived_at === null);
+  if (!currentSkus.length) return { text: "-", muted: true };
+  const activeSkus = currentSkus.filter((sku) => sku.is_active);
+  const targets = activeSkus.length ? activeSkus : currentSkus;
+  const values = targets
+    .map((sku) => Number(sku.price))
+    .filter((value) => Number.isFinite(value));
+  if (!values.length) return { text: "-", muted: true };
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const text = min === max ? `¥${min.toFixed(2)}` : `¥${min.toFixed(2)} ~ ¥${max.toFixed(2)}`;
+  return { text, muted: activeSkus.length === 0 };
+}
+
 export function ProductsPage() {
   const { message } = App.useApp();
   const admin = useCurrentAdmin();
   const client = useQueryClient();
+  const [filterForm] = Form.useForm();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>();
   const [statusFilter, setStatusFilter] = useState<ProductRead["status"]>();
-  const [typeFilter, setTypeFilter] = useState<ProductRead["product_type"]>();
   const [recommendedFilter, setRecommendedFilter] = useState<boolean>();
   const [recommendationLocks, setRecommendationLocks] = useState<Set<string>>(new Set());
   const recommendationLocksRef = useRef(new Set<string>());
@@ -67,18 +84,19 @@ export function ProductsPage() {
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
 
   const allowed = canAccess(admin, "products:read");
+  const canReadCategories = canAccess(admin, "product-categories:read");
   const canCreate = canAccess(admin, "products:create");
   const canUpdate = canAccess(admin, "products:update");
   const canDelete = canAccess(admin, "products:delete");
 
   const query = useQuery({
-    queryKey: ["commerce-products", page, search, statusFilter, typeFilter, recommendedFilter],
+    queryKey: ["commerce-products", page, search, categoryFilter, statusFilter, recommendedFilter],
     queryFn: () =>
       commerceApi.products({
         page,
         search: search || undefined,
+        category_id: categoryFilter,
         status: statusFilter,
-        product_type: typeFilter,
         is_home_recommended: recommendedFilter,
       }),
     enabled: allowed,
@@ -87,7 +105,7 @@ export function ProductsPage() {
   const categoriesQuery = useQuery({
     queryKey: ["commerce-categories-map"],
     queryFn: commerceApi.categories,
-    enabled: allowed && canAccess(admin, "product-categories:read"),
+    enabled: allowed && canReadCategories,
   });
 
   const deleteCheckQuery = useQuery({
@@ -98,7 +116,22 @@ export function ProductsPage() {
     staleTime: 0,
   });
 
-  const categoryMap = new Map((categoriesQuery.data ?? []).map((cat) => [cat.id, cat.name]));
+  const categoryMap = useMemo(
+    () => new Map((categoriesQuery.data ?? []).map((cat) => [cat.id, cat.name])),
+    [categoriesQuery.data],
+  );
+  const topCategoryOptions = useMemo(
+    () => [
+      { label: "全部分类", value: "" },
+      ...(categoriesQuery.data ?? [])
+        .filter((cat) => !cat.parent_id)
+        .map((cat) => ({
+          label: cat.is_active ? cat.name : `${cat.name}（已停用）`,
+          value: cat.id,
+        })),
+    ],
+    [categoriesQuery.data],
+  );
 
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: ["commerce-products"] });
@@ -186,17 +219,18 @@ export function ProductsPage() {
         <Space orientation="vertical" size="large" style={{ width: "100%" }}>
           <Card size="small">
             <Form
+              form={filterForm}
               layout="inline"
               disabled={selectionLocked}
               onFinish={(values: {
                 search?: string;
+                category_id?: string;
                 status?: ProductRead["status"];
-                product_type?: ProductRead["product_type"];
                 recommended?: "" | "yes" | "no";
               }) => {
                 setSearch(values.search?.trim() || "");
+                setCategoryFilter(values.category_id || undefined);
                 setStatusFilter(values.status || undefined);
-                setTypeFilter(values.product_type || undefined);
                 setRecommendedFilter(values.recommended === "yes" ? true : values.recommended === "no" ? false : undefined);
                 setPage(1);
                 setSelected([]);
@@ -206,46 +240,66 @@ export function ProductsPage() {
                 <Input
                   placeholder="搜索商品名称或 SKU 编码"
                   allowClear
-                  style={{ width: 240 }}
+                  style={{ width: 220 }}
                   prefix={<SearchOutlined />}
                 />
               </Form.Item>
+              {canReadCategories && (
+                <Form.Item name="category_id" initialValue="">
+                  <Select
+                    aria-label="商品分类筛选"
+                    showSearch
+                    optionFilterProp="label"
+                    popupMatchSelectWidth={false}
+                    loading={categoriesQuery.isLoading}
+                    options={topCategoryOptions}
+                    style={{ minWidth: 102 }}
+                  />
+                </Form.Item>
+              )}
               <Form.Item name="status" initialValue="">
                 <Select
-                  style={{ width: 140 }}
+                  popupMatchSelectWidth={false}
+                  style={{ minWidth: 102 }}
                   options={[
                     { label: "全部状态", value: "" },
-                    { label: "在售中 (on_sale)", value: "on_sale" },
-                    { label: "已下架 (off_sale)", value: "off_sale" },
-                    { label: "草稿中 (draft)", value: "draft" },
-                  ]}
-                />
-              </Form.Item>
-              <Form.Item name="product_type" initialValue="">
-                <Select
-                  style={{ width: 140 }}
-                  options={[
-                    { label: "全部类型", value: "" },
-                    { label: "实物商品 (physical)", value: "physical" },
-                    { label: "虚拟商品 (virtual)", value: "virtual" },
+                    { label: "在售中", value: "on_sale" },
+                    { label: "已下架", value: "off_sale" },
+                    { label: "草稿中", value: "draft" },
                   ]}
                 />
               </Form.Item>
               <Form.Item name="recommended" initialValue="">
                 <Select
                   aria-label="首页推荐筛选"
-                  style={{ width: 160 }}
+                  popupMatchSelectWidth={false}
+                  style={{ minWidth: 102 }}
                   options={[
-                    { label: "全部推荐状态", value: "" },
+                    { label: "推荐状态", value: "" },
                     { label: "已推荐", value: "yes" },
                     { label: "未推荐", value: "no" },
                   ]}
                 />
               </Form.Item>
               <Form.Item>
-                <Button type="primary" htmlType="submit">
-                  查询
-                </Button>
+                <Space size={8}>
+                  <Button type="primary" htmlType="submit">
+                    查询
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      filterForm.resetFields();
+                      setSearch("");
+                      setCategoryFilter(undefined);
+                      setStatusFilter(undefined);
+                      setRecommendedFilter(undefined);
+                      setPage(1);
+                      setSelected([]);
+                    }}
+                  >
+                    重置
+                  </Button>
+                </Space>
               </Form.Item>
             </Form>
           </Card>
@@ -324,9 +378,43 @@ export function ProductsPage() {
             ]}
             columns={[
               {
+                title: "主图",
+                key: "cover",
+                width: 72,
+                align: "center",
+                render: (_, row) => {
+                  const thumbSrc = row.cover_thumb_url || row.cover_url;
+                  if (!thumbSrc) {
+                    return <Typography.Text type="secondary" style={{ fontSize: 12 }}>无图</Typography.Text>;
+                  }
+                  return (
+                    <Image
+                      src={thumbSrc}
+                      alt={row.name}
+                      width={40}
+                      height={40}
+                      preview={row.cover_url ? { src: row.cover_url } : undefined}
+                      style={{ objectFit: "cover", borderRadius: 4, display: "block", margin: "0 auto" }}
+                    />
+                  );
+                },
+              },
+              {
                 title: "商品名称",
                 dataIndex: "name",
                 ellipsis: true,
+              },
+              {
+                title: "价格",
+                key: "price",
+                render: (_, row) => {
+                  const { text, muted } = formatProductPrice(row.skus ?? []);
+                  return (
+                    <Typography.Text type={muted ? "secondary" : undefined}>
+                      {text}
+                    </Typography.Text>
+                  );
+                },
               },
               {
                 title: "所属分类",
