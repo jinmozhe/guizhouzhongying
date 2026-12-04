@@ -11076,6 +11076,28 @@
               "title": "Merchant Id"
             },
             "description": "在当前分类和搜索条件下筛选商家"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "price_asc",
+                    "price_desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "可选商品排序：price_asc 按公开有效最低售价升序，price_desc 按降序；不传时筛选商家默认按后台排序权重升序与时间倒序，否则按时间倒序",
+              "title": "Sort"
+            },
+            "description": "可选商品排序：price_asc 按公开有效最低售价升序，price_desc 按降序；不传时筛选商家默认按后台排序权重升序与时间倒序，否则按时间倒序"
           }
         ],
         "responses": {

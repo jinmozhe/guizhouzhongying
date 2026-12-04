@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CategoryRead, PageResultPublicProductRead, PublicProductRead, PublicSkuRead } from '@pinjie/api-client'
-import { categoryPath, nextProductPage, productPrice, uniqueProducts } from './domain'
+import { categoryPath, nextPriceSort, nextProductPage, productPrice, uniqueProducts } from './domain'
 
 const sku = (price: string, market: string | null = null): PublicSkuRead => ({
   id: price, code: price, sku_no: 1, specifications: {}, price, market_price: market,
@@ -53,5 +53,11 @@ describe('分类范围与公开商品展示', () => {
     expect(productPrice(product('multiple', [capped, higher, inactive])).points).toBe(50)
     expect(productPrice(product('sub-yuan', [{ ...capped, price: '0.99' }])).points).toBe(0)
     expect(productPrice({ ...product('legacy', [higher]), fulfillment_mode: 'legacy' }).points).toBe(0)
+  })
+
+  it('价格排序从默认态进入升序，随后在升序与降序间两态循环', () => {
+    expect(nextPriceSort(undefined)).toBe('price_asc')
+    expect(nextPriceSort('price_asc')).toBe('price_desc')
+    expect(nextPriceSort('price_desc')).toBe('price_asc')
   })
 })

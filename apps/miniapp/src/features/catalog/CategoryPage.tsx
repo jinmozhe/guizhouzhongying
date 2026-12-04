@@ -3,13 +3,14 @@ import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
 import { Button, ScrollView, Text, View } from '@tarojs/components'
 import { useQuery } from '@tanstack/react-query'
 import type { ResponseModelListCategoryRead } from '@pinjie/api-client'
+import { Icon } from '@/components/Icon'
 import { QueryState } from '@/components/QueryState'
 import { CategoryMerchants, type MerchantSelection } from '@/features/local-commerce'
 import { getPublic } from '@/lib/api'
 import { queryClient } from '@/lib/query'
 import { CategoryProducts } from './CategoryProducts'
 import { CatalogSearch } from './CatalogSearch'
-import { categoryPath } from './domain'
+import { categoryPath, nextPriceSort, type ProductPriceSort } from './domain'
 import { takePendingCategorySelection } from './navigation'
 
 export function CategoryPage({ initialCategory }: { initialCategory?: string }) {
@@ -17,6 +18,7 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
   const [initialSelection] = useState(takePendingCategorySelection)
   const [selected, setSelected] = useState(initialSelection ? initialSelection.categoryId : initialCategory)
   const [merchant, setMerchant] = useState<MerchantSelection>()
+  const [priceSort, setPriceSort] = useState<ProductPriceSort>()
   const [merchantsExpanded, setMerchantsExpanded] = useState(false)
   const merchantScrollLeft = useRef(0)
   const [draft, setDraft] = useState(initialSelection?.keyword ?? '')
@@ -34,6 +36,7 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
     if (pending) {
       setSelected(pending.categoryId)
       setMerchant(undefined)
+      setPriceSort(undefined)
       setMerchantsExpanded(false)
       merchantScrollLeft.current = 0
       setDraft(pending.keyword ?? '')
@@ -56,11 +59,13 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
   const grandchildren = second ? rows.filter((category) => category.parent_id === second.id) : []
   const missing = Boolean(selected && !rows.some((category) => category.id === selected))
   const scope = path.map((category) => category.name).join(' / ') || (selected ? '所选分类' : '全部商品')
+  const activeSort = merchant ? priceSort : undefined
 
   function selectCategory(categoryId?: string) {
     if (categoryId === selected) return
     setSelected(categoryId)
     setMerchant(undefined)
+    setPriceSort(undefined)
     setMerchantsExpanded(false)
     merchantScrollLeft.current = 0
   }
@@ -69,6 +74,7 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
     const next = value.trim()
     if (next !== keyword) {
       setMerchant(undefined)
+      setPriceSort(undefined)
       setMerchantsExpanded(false)
       merchantScrollLeft.current = 0
     }
@@ -82,13 +88,45 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
     setDraft(keyword)
     setSelected(undefined)
     setMerchant(undefined)
+    setPriceSort(undefined)
     setMerchantsExpanded(false)
     merchantScrollLeft.current = 0
   }
 
   function toggleMerchant({ id, name }: MerchantSelection) {
     setMerchant((current) => current?.id === id ? undefined : { id, name })
+    setPriceSort(undefined)
   }
+
+  function clearMerchant() {
+    setMerchant(undefined)
+    setPriceSort(undefined)
+  }
+
+  function togglePriceSort() {
+    if (!merchant) return
+    setPriceSort((current) => nextPriceSort(current))
+  }
+
+  const priceSortAction = merchant ? <Button
+    className='category-price-sort'
+    ariaLabel={
+      activeSort === 'price_asc'
+        ? '当前按价格从低到高排序，点击切换为从高到低'
+        : activeSort === 'price_desc'
+          ? '当前按价格从高到低排序，点击切换为从低到高'
+          : '按价格从低到高排序'
+    }
+    onClick={togglePriceSort}
+  >
+    <View className={`category-price-sort-pill${activeSort ? ' is-active' : ''}`}>
+      <Text className='category-price-sort-label'>价格</Text>
+      <View className='category-price-sort-arrows' ariaHidden>
+        <Icon name='TriangleUp' size={16} className={`category-price-sort-arrow is-up${activeSort === 'price_asc' ? ' is-active' : ''}`} />
+        <Icon name='TriangleDown' size={16} className={`category-price-sort-arrow is-down${activeSort === 'price_desc' ? ' is-active' : ''}`} />
+      </View>
+    </View>
+  </Button> : undefined
 
   async function refresh() {
     if (refreshing) return
@@ -131,12 +169,12 @@ export function CategoryPage({ initialCategory }: { initialCategory?: string }) 
         </ScrollView>
         <View className='category-main'>
           {missing ? <QueryState title='该分类已不可用' detail='分类可能已停用，请选择其他分类。' retry={() => selectCategory()} /> : <CategoryProducts
-            key={JSON.stringify([selected, keyword, merchant?.id, revision])}
-            categoryId={selected} merchantId={merchant?.id} keyword={keyword} scope={scope} visible={visible} revision={revision}
+            key={JSON.stringify([selected, keyword, merchant?.id, activeSort, revision])}
+            categoryId={selected} merchantId={merchant?.id} sort={activeSort} keyword={keyword} scope={scope} visible={visible} revision={revision}
             merchantPreview={<CategoryMerchants categoryId={selected} keyword={keyword} visible={visible} revision={revision}
-              selectedMerchant={merchant} onSelectMerchant={toggleMerchant} onClearMerchant={() => setMerchant(undefined)}
+              selectedMerchant={merchant} onSelectMerchant={toggleMerchant} onClearMerchant={clearMerchant}
               expanded={merchantsExpanded} onToggleExpanded={() => setMerchantsExpanded((expanded) => !expanded)}
-              scrollPosition={merchantScrollLeft}
+              scrollPosition={merchantScrollLeft} activeAction={priceSortAction}
             />}
             filters={filters} refreshing={refreshing} onRefresh={() => { void refresh() }}
             clearSearch={() => submitSearch('')} searchAll={searchAll}

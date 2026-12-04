@@ -93,3 +93,64 @@
 .category-page .category-empty-primary { margin-top: 24px; padding: 20px 16px; min-height: 88px; border-radius: 12px; background: $primary; color: $surface; font-size: 26px; }
 .category-warning { flex: none; padding: 12px 24px; font-size: 24px; background: $warning-soft; color: $warning; overflow-wrap: anywhere; }
 .category-no-categories { padding: 12px 20px; color: $secondary; font-size: 24px; }
+
+// 商家筛选行右侧价格排序胶囊，外层保留最小点击热区，内层按选中态切换白底钴蓝描边。
+.category-page button.category-price-sort {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  width: auto;
+  min-height: 88px;
+  margin-left: auto;
+}
+
+.category-price-sort-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 20px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: $secondary;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.category-price-sort-pill.is-active {
+  border-color: $primary;
+  background: $surface;
+  color: $primary;
+  font-weight: 600;
+}
+
+.category-price-sort-label {
+  white-space: nowrap;
+}
+
+.category-price-sort-arrows {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.category-price-sort-arrow {
+  color: $sort-indicator-muted;
+}
+
+.category-price-sort-arrow.is-up {
+  margin-bottom: -2px;
+}
+
+.category-price-sort-arrow.is-down {
+  margin-top: -2px;
+}
+
+.category-price-sort-arrow.is-active {
+  color: $primary;
+}

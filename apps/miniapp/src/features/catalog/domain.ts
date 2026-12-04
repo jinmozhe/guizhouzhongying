@@ -1,8 +1,21 @@
-import type { CategoryRead, PageResultPublicProductRead, PublicProductRead, PublicSkuRead } from '@pinjie/api-client'
+import type {
+  CategoryRead,
+  PageResultPublicProductRead,
+  PublicProductRead,
+  PublicProductsApiV1ProductsGetData,
+  PublicSkuRead,
+} from '@pinjie/api-client'
 import { compareMoney } from '../../lib/money'
 
 export const CATEGORY_PAGE_SIZE = 20
 export const CATEGORY_MAX_PAGES = 5
+
+export type ProductPriceSort = NonNullable<NonNullable<PublicProductsApiV1ProductsGetData['query']>['sort']>
+
+/** 价格排序两态切换：默认进入升序，随后在升序与降序之间循环。 */
+export function nextPriceSort(current?: ProductPriceSort): ProductPriceSort {
+  return current === 'price_asc' ? 'price_desc' : 'price_asc'
+}
 
 export function categoryPath(categories: CategoryRead[], id?: string): CategoryRead[] {
   const byId = new Map(categories.map((category) => [category.id, category]))

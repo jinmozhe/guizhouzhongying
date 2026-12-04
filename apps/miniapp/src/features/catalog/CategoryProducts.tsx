@@ -8,7 +8,14 @@ import { Icon } from '@/components/Icon'
 import { ProductImage } from '@/components/ProductImage'
 import { QueryState } from '@/components/QueryState'
 import { getPublic } from '@/lib/api'
-import { CATEGORY_MAX_PAGES, CATEGORY_PAGE_SIZE, nextProductPage, productPrice, uniqueProducts } from './domain'
+import {
+  CATEGORY_MAX_PAGES,
+  CATEGORY_PAGE_SIZE,
+  nextProductPage,
+  productPrice,
+  uniqueProducts,
+  type ProductPriceSort,
+} from './domain'
 import { ProductPrices, ProductTags } from './ProductOffer'
 
 type Direction = 'next' | 'previous'
@@ -48,9 +55,9 @@ function layout(): Promise<{ viewport: Rect; content: Rect; rows: Rect[]; scroll
 const rendered = () => new Promise<void>((resolve) => Taro.nextTick(resolve))
 
 export function CategoryProducts({
-  categoryId, merchantId, keyword, scope, visible, revision, filters, refreshing, onRefresh, clearSearch, searchAll, merchantPreview,
+  categoryId, merchantId, sort, keyword, scope, visible, revision, filters, refreshing, onRefresh, clearSearch, searchAll, merchantPreview,
 }: {
-  categoryId?: string; merchantId?: string; keyword: string; scope: string; visible: boolean; revision: number; filters: ReactNode
+  categoryId?: string; merchantId?: string; sort?: ProductPriceSort; keyword: string; scope: string; visible: boolean; revision: number; filters: ReactNode
   refreshing: boolean; onRefresh: () => void; clearSearch: () => void; searchAll: () => void
   merchantPreview: ReactNode
 }) {
@@ -73,11 +80,11 @@ export function CategoryProducts({
     return () => { live.current = false; commitWaiter.current?.resolve(); commitWaiter.current = undefined }
   }, [])
   const query = useInfiniteQuery({
-    queryKey: ['catalog', 'category-products', categoryId ?? 'all', keyword, merchantId, revision],
+    queryKey: ['catalog', 'category-products', categoryId ?? 'all', keyword, merchantId, sort, revision],
     initialPageParam: 1,
     queryFn: async ({ pageParam, signal }) => {
       const page = await getPublic<ResponseModelPageResultPublicProductRead>(
-        `/products?page=${pageParam}&page_size=${CATEGORY_PAGE_SIZE}${categoryId ? `&category_id=${encodeURIComponent(categoryId)}` : ''}${keyword ? `&search=${encodeURIComponent(keyword)}` : ''}${merchantId ? `&merchant_id=${encodeURIComponent(merchantId)}` : ''}`, signal,
+        `/products?page=${pageParam}&page_size=${CATEGORY_PAGE_SIZE}${categoryId ? `&category_id=${encodeURIComponent(categoryId)}` : ''}${keyword ? `&search=${encodeURIComponent(keyword)}` : ''}${merchantId ? `&merchant_id=${encodeURIComponent(merchantId)}` : ''}${sort ? `&sort=${encodeURIComponent(sort)}` : ''}`, signal,
       )
       if (page.page !== pageParam || page.page_size !== CATEGORY_PAGE_SIZE) throw new Error('商品分页响应无效，请刷新后重试')
       if (pageParam > 1 && !page.items.length) throw new Error('商品列表已变化，请刷新商品')

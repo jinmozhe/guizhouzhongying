@@ -14,7 +14,7 @@ from app.db.models.product import Category, Product, ProductSku
 from .catalog_repository import CatalogSnapshot
 from .catalog_schemas import CandidateAppend, DescriptionSet, DescriptionUpdate, SpecificationConversion
 from .catalog_service import catalog_conflict
-from .repository import ProductRepository
+from .repository import ProductRepository, PublicProductSort
 from .schemas import (
     CategoryInput,
     CategoryRead,
@@ -392,10 +392,17 @@ class ProductService(SpecificationService):
         category_id: UUID | None = None,
         search: str | None = None,
         merchant_id: UUID | None = None,
+        sort: PublicProductSort | None = None,
     ) -> PageResult[PublicProductRead]:
         keyword = search.strip() if search is not None else None
         rows, total = await self.repository.page(
-            page, page_size, public=True, category_id=category_id, search=keyword, merchant_id=merchant_id
+            page,
+            page_size,
+            public=True,
+            category_id=category_id,
+            search=keyword,
+            merchant_id=merchant_id,
+            sort=sort,
         )
         return PageResult[PublicProductRead].create(
             items=await self._public_reads(rows), page=page, page_size=page_size, total=total
