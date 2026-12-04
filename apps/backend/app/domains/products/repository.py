@@ -1,14 +1,25 @@
+from decimal import Decimal
+from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Select, delete, func, or_, select, text
+from sqlalchemy import ScalarSelect, Select, UnaryExpression, and_, delete, exists, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.db.models.asset import Asset
+from app.db.models.catalog import (
+    ProductSkuSpecValue,
+    ProductSpecAttribute,
+    ProductSpecValue,
+    SpecAttribute,
+    SpecAttributeValue,
+)
 from app.db.models.local_commerce import Merchant
 from app.db.models.product import Category, Product, ProductDetailImage, ProductImage, ProductSku
 
 from .catalog_repository import CatalogRepository
+
+PublicProductSort = Literal["price_asc", "price_desc"]
 
 
 class ProductRepository(CatalogRepository):
@@ -195,6 +206,7 @@ class ProductRepository(CatalogRepository):
         product_type: str | None = None,
         is_home_recommended: bool | None = None,
         merchant_id: UUID | None = None,
+        sort: PublicProductSort | None = None,
     ) -> tuple[list[Product], int]:
         query = select(Product)
         if merchant_id is not None:
@@ -238,10 +250,79 @@ class ProductRepository(CatalogRepository):
         if public:
             query = self._public_query(query, category_id)
         total = int(await self.session.scalar(select(func.count()).select_from(query.subquery())) or 0)
+        order_clauses = self._page_order_by(public=public, merchant_id=merchant_id, sort=sort)
         rows = await self.session.scalars(
-            query.order_by(Product.id.desc()).offset((page - 1) * page_size).limit(page_size)
+            query.order_by(*order_clauses).offset((page - 1) * page_size).limit(page_size)
         )
         return list(rows), total
+
+    @classmethod
+    def _page_order_by(
+        cls,
+        *,
+        public: bool,
+        merchant_id: UUID | None,
+        sort: PublicProductSort | None,
+    ) -> tuple[UnaryExpression[Any], ...]:
+        """构建商品分页排序：筛选商家默认复用后台排序权重，支持按公开有效最低售价升降序。"""
+        if not public:
+            return (Product.id.desc(),)
+        tie_breakers: tuple[UnaryExpression[Any], ...] = (
+            (Product.home_recommend_sort.asc().nulls_last(), Product.id.desc())
+            if merchant_id is not None
+            else (Product.id.desc(),)
+        )
+        if sort == "price_asc":
+            lowest_price = cls._public_lowest_price_subquery()
+            return (lowest_price.asc().nulls_last(), *tie_breakers)
+        if sort == "price_desc":
+            lowest_price = cls._public_lowest_price_subquery()
+            return (lowest_price.desc().nulls_last(), *tie_breakers)
+        return tie_breakers
+
+    @staticmethod
+    def _public_lowest_price_subquery() -> ScalarSelect[Decimal]:
+        """按与 sku_is_available 一致的公开可售口径计算单个商品的最低有效售价。"""
+        inactive_adoption_exists = exists(
+            select(1)
+            .select_from(ProductSpecAttribute)
+            .outerjoin(SpecAttribute, SpecAttribute.id == ProductSpecAttribute.attribute_id)
+            .where(
+                ProductSpecAttribute.product_id == Product.id,
+                ProductSpecAttribute.is_current.is_(True),
+                ProductSpecAttribute.attribute_id.is_not(None),
+                or_(SpecAttribute.id.is_(None), SpecAttribute.is_active.is_(False)),
+            )
+        )
+        inactive_selection_exists = exists(
+            select(1)
+            .select_from(ProductSkuSpecValue)
+            .outerjoin(ProductSpecValue, ProductSpecValue.id == ProductSkuSpecValue.spec_value_id)
+            .outerjoin(SpecAttributeValue, SpecAttributeValue.id == ProductSpecValue.value_id)
+            .where(
+                ProductSkuSpecValue.sku_id == ProductSku.id,
+                or_(
+                    ProductSpecValue.id.is_(None),
+                    ProductSpecValue.is_current.is_(False),
+                    and_(
+                        ProductSpecValue.value_id.is_not(None),
+                        or_(SpecAttributeValue.id.is_(None), SpecAttributeValue.is_active.is_(False)),
+                    ),
+                ),
+            )
+        )
+        return (
+            select(func.min(ProductSku.price))
+            .where(
+                ProductSku.product_id == Product.id,
+                ProductSku.is_active.is_(True),
+                ProductSku.archived_at.is_(None),
+                ~inactive_adoption_exists,
+                ~inactive_selection_exists,
+            )
+            .correlate(Product)
+            .scalar_subquery()
+        )
 
     @staticmethod
     def _public_query(query: Select[tuple[Product]], category_id: UUID | None = None) -> Select[tuple[Product]]:

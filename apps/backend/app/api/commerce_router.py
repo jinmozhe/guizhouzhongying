@@ -378,10 +378,16 @@ async def public_products(
     category_id: Annotated[UUID | None, Query(description="公开分类 ID，包含启用的下级分类商品")] = None,
     search: Annotated[str | None, Query(max_length=200, description="商品名称关键词，忽略首尾空白")] = None,
     merchant_id: Annotated[UUID | None, Query(description="在当前分类和搜索条件下筛选商家")] = None,
+    sort: Annotated[
+        Literal["price_asc", "price_desc"] | None,
+        Query(
+            description="可选商品排序：price_asc 按公开有效最低售价升序，price_desc 按降序；不传时筛选商家默认按后台排序权重升序与时间倒序，否则按时间倒序"
+        ),
+    ] = None,
 ) -> ResponseModel[PageResult[PublicProductRead]]:
     return success_response(
         data=await service.public_product_page(
-            page, page_size, category_id=category_id, search=search, merchant_id=merchant_id
+            page, page_size, category_id=category_id, search=search, merchant_id=merchant_id, sort=sort
         ),
         request_id=current_request_id(),
     )

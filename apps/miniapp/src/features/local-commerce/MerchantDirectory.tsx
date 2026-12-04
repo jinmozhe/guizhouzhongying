@@ -158,13 +158,14 @@ function MerchantLogoRow({
 }
 
 export function CategoryMerchants({
-  categoryId, keyword, visible, revision, selectedMerchant, expanded, onSelectMerchant, onClearMerchant, onToggleExpanded, scrollPosition,
+  categoryId, keyword, visible, revision, selectedMerchant, expanded, onSelectMerchant, onClearMerchant, onToggleExpanded, scrollPosition, activeAction,
 }: MerchantScope & {
   visible: boolean; revision: number; selectedMerchant?: MerchantSelection; expanded: boolean
   onSelectMerchant: (merchant: MerchantSelection) => void
   onClearMerchant: () => void
   onToggleExpanded: () => void
   scrollPosition: MutableRefObject<number>
+  activeAction?: ReactNode
 }) {
   const scope = { categoryId, keyword }
   const query = useInfiniteQuery({
@@ -219,6 +220,7 @@ export function CategoryMerchants({
       >
         <Text className='merchant-preview-selection-name'>只看 {selectedMerchant.name}</Text><Icon name='Close' size={24} />
       </Button>
+      {activeAction}
     </View>}
   </>
 }

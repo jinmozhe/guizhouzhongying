@@ -15,5 +15,6 @@
   "border": "#DDE6EA",
   "rewardSoft": "#FDF1E1",
   "rewardInk": "#8A4B00",
-  "successSoft": "#E6F0ED"
+  "successSoft": "#E6F0ED",
+  "sortMuted": "#9AA5B8"
 }

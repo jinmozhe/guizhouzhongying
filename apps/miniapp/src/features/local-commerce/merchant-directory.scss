@@ -195,6 +195,10 @@
 }
 
 .merchant-preview-active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin: 0 20px;
   border-bottom: 1px solid $border;
   color: $text;
@@ -204,9 +208,11 @@
 
 .merchant-preview-active .merchant-preview-selection {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: 8px;
   width: fit-content;
+  min-width: 0;
   max-width: 100%;
   min-height: 88px;
   margin: 0;

@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import TypeVar
+from typing import Literal, TypeVar
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -353,9 +353,10 @@ class CommerceService:
         category_id: UUID | None = None,
         search: str | None = None,
         merchant_id: UUID | None = None,
+        sort: Literal["price_asc", "price_desc"] | None = None,
     ) -> PageResult[PublicProductRead]:
         return await self.products.public_page(
-            page, page_size, category_id=category_id, search=search, merchant_id=merchant_id
+            page, page_size, category_id=category_id, search=search, merchant_id=merchant_id, sort=sort
         )
 
     async def public_product_read(self, product_id: UUID) -> PublicProductDetailRead:

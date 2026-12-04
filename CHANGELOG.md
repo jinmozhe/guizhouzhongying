@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 小程序分类页商家商品默认排序与价格升降序切换
+
+- 后端公开商品列表接口 `GET /api/v1/products` 向后兼容新增可选白名单查询参数 `sort`（`price_asc` / `price_desc`），同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`：筛选 `merchant_id` 且未传 `sort` 时，复用平台后台 `products.home_recommend_sort` 按权重升序（空值排最后）与 UUID v7 `id DESC`（创建时间从后到前）排序；传入 `sort=price_asc` 或 `sort=price_desc` 时，按与 `sku_is_available` 口径一致的公开有效 SKU 最低售价升序或降序排列（同价时筛选商家按后台排序权重与时间倒序兜底，无有效售价排最后）。
+- 小程序通过同源色板 `palette.json` 生成器与 `tokens.scss` 新增未激活排序方向三角 token（`#9AA5B8`），在公共 `Icon` 按需引入 NutUI `TriangleUp` 与 `TriangleDown`；分类页（`pages/category/index`）仅在选中商家后，于“只看 商家名 ×”标签同一行靠右对齐展示「价格」排序胶囊（未选中次要文字 `#56627A` 配 `#9AA5B8` 双三角，选中为白底加深钴蓝 `#253E77` 描边胶囊与激活方向三角），点击按默认、价格升序、价格降序、价格升序两态循环，切换或取消商家及切换分类时自动重置回默认排序。全栈轻量与治理门禁通过；重型自动化测试与微信真机动态视觉验收按策略未执行。
+
 ### 商品免模板自定义销售规格与 SKU 单张规格图片
 
 - 管理端商品规格表单（`ProductSpecificationForm.tsx`）新增「商品自定义销售规格」区域，允许在添加商品与规格转换时无需预先创建公共属性或绑定分类模板即可自由填写自定义规格名称（首项默认预填 `规格`，可随时修改）与多个规格值（回车连续添加），实时生成 SKU 组合并保留分类属性模板兼容性；同步解除 `ProductSpecificationsPanel.tsx` 将商品自建销售规格误判为分类外遗留项的限制，完整支持后续追加候选值、批量派生 SKU 与规格转换。

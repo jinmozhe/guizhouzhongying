@@ -24946,6 +24946,12 @@ export type PublicProductsApiV1ProductsGetData = {
          * 在当前分类和搜索条件下筛选商家
          */
         merchant_id?: string | null;
+        /**
+         * Sort
+         *
+         * 可选商品排序：price_asc 按公开有效最低售价升序，price_desc 按降序；不传时筛选商家默认按后台排序权重升序与时间倒序，否则按时间倒序
+         */
+        sort?: 'price_asc' | 'price_desc' | null;
     };
     url: '/api/v1/products';
 };
