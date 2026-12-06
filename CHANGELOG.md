@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+### 管理端用户收货地址管理
+
+- 后端扩展 `addresses` 领域与 `CommerceService`，复用 `users:read`、`users:update` 权限与统一审计事务，交付管理端用户收货地址分页查询（支持 `user_id`、`search`、`is_default` 筛选）、新增、修改、单条硬删除与原子批量硬删除 5 个端点（`/api/v1/admin/user-addresses` 系列），保持单用户 20 条上限、乐观锁 `revision` 校验与删除默认地址后自动顺延剩余地址规则，并同步导出根 `openapi.json` 与重新生成 `@pinjie/api-client`。
+- 管理端在「会员中心」新增「收货地址」二级菜单（`/membership/addresses`、`UserAddressesPage.tsx`），采用公共 `ResourceTable` 实现关键词/默认状态/指定用户筛选、新增与编辑弹窗（含用户实时搜索选择、复用 `@vant/area-data@2.2.0` 配合 Ant Design 6 `Cascader` 实现省/市/区县三级联动与关键词搜索并自动填充 6 位行政编码）、受控多选原子批量硬删除与单条硬删除（接入 `StandardConfirmModal` 与同步防重锁），并在「用户管理」操作列「更多」菜单补充「收货地址」快捷下钻入口。全栈轻量与治理门禁通过；重型自动化测试与浏览器动态视觉验收按策略未执行。
+
+### 小程序结算送货上门、后台最低起送金额门槛与商家拍照自动核销
+
+- 数据库与后端在 `orders`、`redemption_vouchers` 模型及 Alembic 迁移 `20261206_01_home_delivery_orders_and_photo_redemption.py` 中扩展 `orders.fulfillment_mode` 支持 `home_delivery`（送货上门，必填有效收货地址快照且固定免运费）、在 `system_settings` 幂等初始化 `home_delivery` 设置分组（默认最低起送金额 `50.00` 元），并为 `redemption_vouchers` 新增 `redemption_method`（`code_scan` / `photo_delivery`，存量已核销回填 `code_scan`）与 `delivery_proof_asset_id`（外键 `ON DELETE RESTRICT`、部分索引与资产删除引用保护）；同步新增 `settings:home-delivery:read`、`settings:home-delivery:update` 权限（目录版本升级至 `2026-12-06.1`）与 `delivery_proof` 图片资产上传场景/压缩档位（仅启用商家可上传）。
+- 后端交付管理端起送金额设置读写接口（`GET/PATCH /api/v1/admin/settings/home-delivery`，带乐观锁与审计）、扩展 `CheckoutRequest.fulfillment_mode` 与 `CheckoutQuote` 门槛权威判定字段（按积分抵扣前商品总额 `items_amount` 判定 `home_delivery_min_amount`、`home_delivery_eligible`、`home_delivery_shortfall` 并纳入报价指纹与下单幂等摘要）、扩展 `GET /api/v1/admin/orders` 按 `fulfillment_mode` 筛选、在 `OrderRead` / `ConsumerTradeOrderRead` / `VoucherRead` 回填核销方式与送达凭证照片路径；统一将 `local` 与 `home_delivery` 归入极简核销与 7 天未核销自动退款闭环，新增 `POST /api/v1/merchant/redemptions/photo-confirm` 幂等拍照自动核销端点并扩展商家概览（`pending_home_delivery_count`）与待核销列表（送货上门单提供配送地址与收货联系电话，到店单继续严格脱敏）；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 管理端在「系统设置」新增「送货上门」标签页配置最低起送金额；在「订单履约」列表新增订单类型筛选与标签列，订单详情抽屉展示送货上门格式化收货快照、核销方式及送达凭证照片缩略图与大图预览，并在素材库场景标签补充「送达凭证」。
+- 小程序结算页（`subpackages/trade/checkout/index`）新增 `DeliveryAddressCard.tsx` 实现五态交互：未达后台起送门槛时「送货上门」置灰不可点并醒目提示后台金额与差额；达标切换后已有地址自动选中默认地址并提供「选择其他地址 / + 新增地址」及半屏选择抽屉，无地址时默认展开行内新建地址表单（保存成功后即时写回本地查询缓存避免闪回并提示成功）；同步恢复「我的 -> 收货地址」独立入口、`subpackages/account/addresses/index` 路由与回跳白名单；商家工作台卡片新增待送货上门新单醒目提醒条，「我的门店 -> 待核销」支持按订单类型筛选、查看配送地址、一键拨号、扫码核销与「不在家拍照核销」；消费者订单列表、详情、核销凭证与售后页面全面适配 `home_delivery` 类型展示、收货快照与送达照片大图查验。本机开发库 `guizhouzhongying_dev` 已于 2026-12-06 经仓库外备份校验升级至 `20261206_01`（重复升级幂等、`alembic check` 无漂移）并完成 `2026-12-06.1` 权限目录写库同步（复查 0 差异）；全栈轻量与治理门禁通过，重型自动化测试与动态视觉验收按策略未执行。
+
 ### 小程序分类页商家商品默认排序与价格升降序切换
 
 - 后端公开商品列表接口 `GET /api/v1/products` 向后兼容新增可选白名单查询参数 `sort`（`price_asc` / `price_desc`），同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`：筛选 `merchant_id` 且未传 `sort` 时，复用平台后台 `products.home_recommend_sort` 按权重升序（空值排最后）与 UUID v7 `id DESC`（创建时间从后到前）排序；传入 `sort=price_asc` 或 `sort=price_desc` 时，按与 `sku_is_available` 口径一致的公开有效 SKU 最低售价升序或降序排列（同价时筛选商家按后台排序权重与时间倒序兜底，无有效售价排最后）。

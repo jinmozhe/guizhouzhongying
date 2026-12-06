@@ -19,10 +19,10 @@ class LocalOrderLifecycle:
         self.repository = RedemptionRepository(session)
 
     async def confirm_in_open_transaction(self, order: Order) -> None:
-        if order.fulfillment_mode != "local":
+        if order.fulfillment_mode not in {"local", "home_delivery"}:
             return
         if order.merchant_id is None:
-            raise local_conflict("到店订单缺少商家")
+            raise local_conflict("核销订单缺少商家")
         existing = await self.repository.for_order(order.id, lock=True)
         if existing is not None:
             return

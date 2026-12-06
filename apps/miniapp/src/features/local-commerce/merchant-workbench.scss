@@ -594,6 +594,153 @@
   border: 0;
 }
 
+/* 送货上门新单提醒条、配送地址与拍照核销样式 */
+.merchant-wb-badge--primary {
+  background: t.$primary;
+  color: t.$surface;
+}
+
+.merchant-wb-delivery-alert {
+  margin-bottom: 20px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: t.$warning-soft;
+  color: t.$warning;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.merchant-wb-delivery-alert-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.merchant-wb-delivery-alert-text {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ms-order-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ms-delivery-box {
+  margin: 14px 0;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: t.$background;
+}
+
+.ms-delivery-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: t.$primary;
+}
+
+.ms-delivery-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ms-delivery-contact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ms-delivery-name {
+  font-size: 28px;
+  font-weight: 700;
+  color: t.$text;
+}
+
+.ms-delivery-mobile {
+  font-size: 26px;
+  color: t.$info;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-delivery-addr {
+  margin-top: 6px;
+  font-size: 24px;
+  line-height: 1.45;
+  color: t.$secondary;
+  overflow-wrap: anywhere;
+}
+
+.ms-delivery-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid t.$border;
+}
+
+.ms-delivery-btn {
+  flex: 1;
+  height: 72px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 16px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.ms-delivery-btn::after {
+  border: none;
+}
+
+.ms-delivery-btn--outline {
+  background: t.$surface;
+  border: 2px solid t.$info;
+  color: t.$info;
+}
+
+.ms-delivery-btn--primary {
+  background: t.$primary;
+  border: 2px solid t.$primary;
+  color: t.$surface;
+}
+
+.ms-delivery-actions .ms-delivery-btn[disabled] {
+  background: t.$background;
+  border-color: t.$border;
+  color: t.$disabled;
+}
+
+.ms-proof-box {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ms-proof-thumb {
+  width: 220px;
+  height: 160px;
+  border-radius: 14px;
+  background: t.$background;
+}
+
 .mw-load-more {
   text-align: center;
   padding: 20px 0;

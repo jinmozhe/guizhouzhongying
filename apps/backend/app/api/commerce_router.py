@@ -9,7 +9,7 @@ from app.core.batch import ActiveStatusBatch, BatchCompleted, VersionedBatch
 from app.core.context import current_request_id
 from app.core.pagination import PageResult
 from app.core.response import ResponseModel, success_response
-from app.domains.addresses import AddressInput, AddressRead, AddressUpdate
+from app.domains.addresses import AddressInput, AddressRead, AddressUpdate, AdminAddressCreate, AdminAddressRead
 from app.domains.admin.permissions import PermissionCode
 from app.domains.inventory import InventoryAdjustment, InventoryMovementRead, InventoryRead
 from app.domains.products import (
@@ -444,3 +444,91 @@ async def address_delete(
 ) -> ResponseModel[None]:
     await service.delete(address_id, revision)
     return success_response(data=None, request_id=current_request_id())
+
+
+@router.get(
+    "/admin/user-addresses",
+    response_model=ResponseModel[PageResult[AdminAddressRead]],
+    summary="分页查看用户收货地址",
+    dependencies=[Depends(require_permission(PermissionCode.USERS_READ))],
+)
+async def admin_user_addresses_page(
+    service: AdminCommerce,
+    page: Page = 1,
+    page_size: PageSize = 20,
+    user_id: Annotated[UUID | None, Query(description="按所属用户 ID 筛选")] = None,
+    search: Annotated[str | None, Query(max_length=200, description="收货人、电话、地址或用户关键词")] = None,
+    is_default: Annotated[bool | None, Query(description="是否仅筛选默认地址或非默认地址")] = None,
+) -> ResponseModel[PageResult[AdminAddressRead]]:
+    return success_response(
+        data=await service.admin_addresses_page(
+            page=page,
+            page_size=page_size,
+            user_id=user_id,
+            search=search,
+            is_default=is_default,
+        ),
+        request_id=current_request_id(),
+    )
+
+
+@router.post(
+    "/admin/user-addresses",
+    response_model=ResponseModel[AdminAddressRead],
+    status_code=201,
+    summary="为指定用户新增收货地址",
+    dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.USERS_UPDATE))],
+)
+async def admin_user_address_create(
+    payload: AdminAddressCreate,
+    service: AdminCommerce,
+) -> ResponseModel[AdminAddressRead]:
+    return success_response(data=await service.admin_create_address(payload), request_id=current_request_id())
+
+
+@router.put(
+    "/admin/user-addresses/{address_id}",
+    response_model=ResponseModel[AdminAddressRead],
+    summary="修改用户收货地址",
+    dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.USERS_UPDATE))],
+)
+async def admin_user_address_update(
+    address_id: UUID,
+    payload: AddressUpdate,
+    service: AdminCommerce,
+) -> ResponseModel[AdminAddressRead]:
+    return success_response(
+        data=await service.admin_update_address(address_id, payload),
+        request_id=current_request_id(),
+    )
+
+
+@router.delete(
+    "/admin/user-addresses/{address_id}",
+    response_model=ResponseModel[None],
+    summary="硬删除单条用户收货地址",
+    dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.USERS_UPDATE))],
+)
+async def admin_user_address_delete(
+    address_id: UUID,
+    revision: Annotated[int, Query(gt=0, description="当前地址乐观锁版本")],
+    service: AdminCommerce,
+) -> ResponseModel[None]:
+    await service.admin_delete_address(address_id, revision)
+    return success_response(data=None, request_id=current_request_id())
+
+
+@router.post(
+    "/admin/user-addresses/delete/batch",
+    response_model=ResponseModel[BatchCompleted],
+    summary="原子批量硬删除用户收货地址",
+    dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.USERS_UPDATE))],
+)
+async def admin_user_addresses_delete_batch(
+    payload: VersionedBatch,
+    service: AdminCommerce,
+) -> ResponseModel[BatchCompleted]:
+    return success_response(
+        data=await service.admin_delete_addresses_batch(payload),
+        request_id=current_request_id(),
+    )

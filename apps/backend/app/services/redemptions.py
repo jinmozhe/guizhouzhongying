@@ -1,7 +1,7 @@
 import asyncio
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,7 +10,8 @@ from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.pagination import PageResult
 from app.core.redemption_code import decrypt_code, digest, qr_data_url
-from app.db.models import FulfillmentEvent, Merchant, MerchantReceivable, OrderItem, RedemptionVoucher
+from app.db.models import FulfillmentEvent, Merchant, MerchantReceivable, Order, OrderItem, RedemptionVoucher
+from app.db.repositories.asset import AssetRepository
 from app.db.repositories.local_commerce import LocalActorsRepository
 from app.db.repositories.merchant_finance import MerchantFinanceRepository
 from app.db.repositories.redemptions import RedemptionRepository
@@ -22,10 +23,12 @@ from app.domains.lifecycle.schemas import RefundRequestCreate
 from app.domains.orders.repository import OrderRepository
 from app.services.local_actors import LocalActorsService, local_conflict
 from app.services.local_commerce_schemas import (
+    MerchantDeliveryAddressRead,
     MerchantOrderItemSummaryRead,
     MerchantOverviewRead,
     MerchantPendingOrderRead,
     RedemptionConfirmInput,
+    RedemptionPhotoConfirmInput,
     RedemptionPreviewRead,
     VoucherRead,
 )
@@ -63,6 +66,35 @@ def _mask_buyer_name(raw_name: str) -> str:
     return f"{cleaned[0]}**"
 
 
+def _delivery_address_from_order(order: Order) -> MerchantDeliveryAddressRead | None:
+    """仅对送货上门订单提取收货快照，到店核销单严禁返回地址与完整手机号。"""
+    if order.fulfillment_mode != "home_delivery" or not isinstance(order.address_snapshot, dict):
+        return None
+    snap = order.address_snapshot
+    receiver_name = str(snap.get("receiver_name") or "").strip()
+    mobile = str(snap.get("mobile") or "").strip()
+    province = str(snap.get("province") or "").strip()
+    city = str(snap.get("city") or "").strip()
+    district = str(snap.get("district") or "").strip()
+    street_address = str(snap.get("street_address") or "").strip()
+    full_address = f"{province}{city}{district} {street_address}".strip()
+    return MerchantDeliveryAddressRead(
+        receiver_name=receiver_name or "收货人",
+        mobile=mobile,
+        province=province,
+        city=city,
+        district=district,
+        street_address=street_address,
+        full_address=full_address,
+    )
+
+
+def _voucher_fulfillment_mode(order: Order | None) -> Literal["local", "home_delivery"]:
+    if order is not None and order.fulfillment_mode == "home_delivery":
+        return "home_delivery"
+    return "local"
+
+
 class RedemptionService:
     def __init__(self, session: AsyncSession, *, actors: LocalActorsService | None = None) -> None:
         self.session = session
@@ -72,12 +104,28 @@ class RedemptionService:
         self.actors = actors or LocalActorsService(session)
 
     @staticmethod
-    def read(voucher: RedemptionVoucher, *, buyer: bool = False) -> VoucherRead:
+    def read(
+        voucher: RedemptionVoucher,
+        *,
+        buyer: bool = False,
+        fulfillment_mode: Literal["local", "home_delivery"] = "local",
+        proof_url: str | None = None,
+        proof_thumb_url: str | None = None,
+    ) -> VoucherRead:
         available = voucher.status == "available" and voucher.expires_at > datetime.now(UTC)
+        method = (
+            cast(Literal["code_scan", "photo_delivery"], voucher.redemption_method)
+            if voucher.redemption_method in {"code_scan", "photo_delivery"}
+            else None
+        )
         return VoucherRead(
             order_id=voucher.order_id,
             merchant_id=voucher.merchant_id,
             status="expired" if voucher.status == "available" and not available else voucher.status,
+            fulfillment_mode=fulfillment_mode,
+            redemption_method=method,
+            delivery_proof_url=proof_url,
+            delivery_proof_thumb_url=proof_thumb_url,
             code=decrypt_code(voucher.code_ciphertext) if buyer and available else None,
             expires_at=voucher.expires_at,
             redeemed_at=voucher.redeemed_at,
@@ -88,7 +136,23 @@ class RedemptionService:
         voucher = await self.repository.for_order(order_id)
         if order is None or order.status != "paid" or voucher is None:
             raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="尚无可查看的本人核销凭证")
-        result = self.read(voucher, buyer=True)
+        proof_map = (
+            await self.repository.proof_assets_map([voucher.delivery_proof_asset_id])
+            if voucher.delivery_proof_asset_id is not None
+            else {}
+        )
+        proof_url, proof_thumb_url = (
+            proof_map.get(voucher.delivery_proof_asset_id, (None, None))
+            if voucher.delivery_proof_asset_id is not None
+            else (None, None)
+        )
+        result = self.read(
+            voucher,
+            buyer=True,
+            fulfillment_mode=_voucher_fulfillment_mode(order),
+            proof_url=proof_url,
+            proof_thumb_url=proof_thumb_url,
+        )
         if result.code:
             result.qr_data_url = await asyncio.to_thread(qr_data_url, result.code)
         return result
@@ -108,6 +172,8 @@ class RedemptionService:
             order_id=order.id,
             merchant_id=merchant.id,
             merchant_name=merchant.name,
+            fulfillment_mode=_voucher_fulfillment_mode(order),
+            delivery_address=_delivery_address_from_order(order),
             items=[_format_item_label(item) for item in order_items],
             order_gross_amount=order.order_gross_amount,
             expires_at=voucher.expires_at,
@@ -116,6 +182,84 @@ class RedemptionService:
             points_deduction=order.points_deduction,
             order_created_at=order.created_at,
             item_details=[_item_summary_read(item) for item in order_items],
+        )
+
+    async def _finalize_redemption_in_open_transaction(
+        self,
+        *,
+        merchant: Merchant,
+        order: Order,
+        voucher: RedemptionVoucher,
+        user_id: UUID,
+        request_id: UUID,
+        method: Literal["code_scan", "photo_delivery"],
+        proof_asset_id: UUID | None,
+    ) -> VoucherRead:
+        now = datetime.now(UTC)
+        if order.status != "paid" or voucher.status != "available" or voucher.expires_at <= now:
+            raise local_conflict("订单已核销、到期或退款，不能核销")
+        refunds = await self.lifecycle.refunds_for_order(order.id, lock=True)
+        if any(row.status != "rejected" for row in refunds):
+            raise local_conflict("订单正在退款")
+        fulfillment = await self.lifecycle.fulfillment(order.id, lock=True)
+        if fulfillment is None or fulfillment.status != "awaiting_delivery":
+            raise local_conflict("订单履约状态不支持核销")
+        voucher.status = "redeemed"
+        voucher.redeemed_at = now
+        voucher.redeemed_by_id = user_id
+        voucher.redemption_method = method
+        voucher.delivery_proof_asset_id = proof_asset_id
+        voucher.request_id = request_id
+        await self.repository.save(voucher)
+        fulfillment.status, fulfillment.delivered_at = "delivered", now
+        fulfillment.delivery_reference = (
+            f"photo_delivery:{voucher.id}" if method == "photo_delivery" else f"redemption:{voucher.id}"
+        )
+        fulfillment.revision += 1
+        await self.lifecycle.save(fulfillment)
+        await self.lifecycle.save(
+            FulfillmentEvent(
+                fulfillment_id=fulfillment.id,
+                revision=fulfillment.revision,
+                from_status="awaiting_delivery",
+                to_status="delivered",
+                actor_type="user",
+                actor_id=user_id,
+                reason="所属商家送货上门拍照自动核销" if method == "photo_delivery" else "所属商家完成整单核销",
+            )
+        )
+        await MerchantFinanceRepository(self.session).save(
+            MerchantReceivable(
+                merchant_id=merchant.id,
+                order_id=order.id,
+                voucher_id=voucher.id,
+                gross_amount=order.order_gross_amount,
+                cash_amount=order.total_amount,
+                points_amount=Decimal(order.points_deduction),
+            )
+        )
+        await DistributionService(self.session).schedule_settlement_for_delivery_in_open_transaction(order.id, now)
+        payment = (
+            await self.lifecycle.payment(order.accepted_payment_attempt_id)
+            if order.accepted_payment_attempt_id
+            else None
+        )
+        if payment is not None and payment.channel == "wechat":
+            await DurableTaskService(self.session).enqueue_in_open_transaction(
+                task_type="wechat_shipping",
+                business_key=f"wechat-shipping:{fulfillment.id}",
+                payload={"schema_version": 1, "fulfillment_id": str(fulfillment.id)},
+            )
+        proof_url: str | None = None
+        proof_thumb_url: str | None = None
+        if proof_asset_id is not None:
+            proof_map = await self.repository.proof_assets_map([proof_asset_id])
+            proof_url, proof_thumb_url = proof_map.get(proof_asset_id, (None, None))
+        return self.read(
+            voucher,
+            fulfillment_mode=_voucher_fulfillment_mode(order),
+            proof_url=proof_url,
+            proof_thumb_url=proof_thumb_url,
         )
 
     async def confirm(self, user_id: UUID, data: RedemptionConfirmInput) -> VoucherRead:
@@ -139,62 +283,78 @@ class RedemptionService:
                 voucher.status == "redeemed"
                 and voucher.request_id == data.request_id
                 and voucher.redeemed_by_id == user_id
+                and voucher.redemption_method == "code_scan"
             ):
-                return self.read(voucher)
-            now = datetime.now(UTC)
-            if order.status != "paid" or voucher.status != "available" or voucher.expires_at <= now:
-                raise local_conflict("订单已核销、到期或退款，不能核销")
-            refunds = await self.lifecycle.refunds_for_order(order.id, lock=True)
-            if any(row.status != "rejected" for row in refunds):
-                raise local_conflict("订单正在退款")
-            fulfillment = await self.lifecycle.fulfillment(order.id, lock=True)
-            if fulfillment is None or fulfillment.status != "awaiting_delivery":
-                raise local_conflict("订单履约状态不支持核销")
-            voucher.status, voucher.redeemed_at, voucher.redeemed_by_id, voucher.request_id = (
-                "redeemed",
-                now,
-                user_id,
-                data.request_id,
+                return self.read(voucher, fulfillment_mode=_voucher_fulfillment_mode(order))
+            return await self._finalize_redemption_in_open_transaction(
+                merchant=merchant,
+                order=order,
+                voucher=voucher,
+                user_id=user_id,
+                request_id=data.request_id,
+                method="code_scan",
+                proof_asset_id=None,
             )
-            await self.repository.save(voucher)
-            fulfillment.status, fulfillment.delivered_at = "delivered", now
-            fulfillment.delivery_reference = f"redemption:{voucher.id}"
-            fulfillment.revision += 1
-            await self.lifecycle.save(fulfillment)
-            await self.lifecycle.save(
-                FulfillmentEvent(
-                    fulfillment_id=fulfillment.id,
-                    revision=fulfillment.revision,
-                    from_status="awaiting_delivery",
-                    to_status="delivered",
-                    actor_type="user",
-                    actor_id=user_id,
-                    reason="所属商家完成整单核销",
+
+    async def photo_confirm(self, user_id: UUID, data: RedemptionPhotoConfirmInput) -> VoucherRead:
+        """送货上门订单在用户不在家无核销码时，商家上传送达照片后自动整单核销。"""
+        async with transaction_scope(self.session):
+            await LocalActorsRepository(self.session).lock_bindings()
+            merchant = await self.actors.require_role(Merchant, user_id, lock=True)
+            original = await self.repository.for_request(data.request_id)
+            if original is not None and original.order_id != data.order_id:
+                raise local_conflict("该请求号已用于其他核销订单")
+            order = await self.orders.order_by_id(data.order_id, lock=True)
+            voucher = await self.repository.for_order(data.order_id, lock=True)
+            if (
+                order is None
+                or voucher is None
+                or voucher.merchant_id != merchant.id
+                or order.merchant_id != merchant.id
+            ):
+                raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="未找到本商家的送货上门订单")
+            if order.fulfillment_mode != "home_delivery":
+                raise local_conflict("仅送货上门订单支持拍照自动核销，到店订单请使用扫码核销")
+            if (
+                voucher.status == "redeemed"
+                and voucher.request_id == data.request_id
+                and voucher.redeemed_by_id == user_id
+                and voucher.redemption_method == "photo_delivery"
+                and voucher.delivery_proof_asset_id == data.proof_asset_id
+            ):
+                proof_map = await self.repository.proof_assets_map([data.proof_asset_id])
+                proof_url, proof_thumb_url = proof_map.get(data.proof_asset_id, (None, None))
+                return self.read(
+                    voucher,
+                    fulfillment_mode="home_delivery",
+                    proof_url=proof_url,
+                    proof_thumb_url=proof_thumb_url,
                 )
-            )
-            await MerchantFinanceRepository(self.session).save(
-                MerchantReceivable(
-                    merchant_id=merchant.id,
-                    order_id=order.id,
-                    voucher_id=voucher.id,
-                    gross_amount=order.order_gross_amount,
-                    cash_amount=order.total_amount,
-                    points_amount=Decimal(order.points_deduction),
+            asset = await AssetRepository(self.session).get(data.proof_asset_id, for_update=True)
+            if (
+                asset is None
+                or asset.scene != "delivery_proof"
+                or asset.uploader_type != "user"
+                or asset.uploader_id != user_id
+                or asset.mime_type not in {"image/jpeg", "image/png", "image/webp"}
+                or asset.width is None
+                or asset.height is None
+                or asset.frame_count != 1
+            ):
+                raise AppException(
+                    status_code=422,
+                    code=ErrorCode.VALIDATION_ERROR,
+                    message="请先拍摄并上传本人有效的送达凭证照片后再核销",
                 )
+            return await self._finalize_redemption_in_open_transaction(
+                merchant=merchant,
+                order=order,
+                voucher=voucher,
+                user_id=user_id,
+                request_id=data.request_id,
+                method="photo_delivery",
+                proof_asset_id=asset.id,
             )
-            await DistributionService(self.session).schedule_settlement_for_delivery_in_open_transaction(order.id, now)
-            payment = (
-                await self.lifecycle.payment(order.accepted_payment_attempt_id)
-                if order.accepted_payment_attempt_id
-                else None
-            )
-            if payment is not None and payment.channel == "wechat":
-                await DurableTaskService(self.session).enqueue_in_open_transaction(
-                    task_type="wechat_shipping",
-                    business_key=f"wechat-shipping:{fulfillment.id}",
-                    payload={"schema_version": 1, "fulfillment_id": str(fulfillment.id)},
-                )
-            return self.read(voucher)
 
     @staticmethod
     def _date_bounds(date_range: Literal["all", "today", "7d", "month"]) -> tuple[datetime | None, datetime | None]:
@@ -232,15 +392,27 @@ class RedemptionService:
         order_ids = [row.order_id for row in rows]
         orders, order_items = await self.repository.order_snapshots(order_ids)
         settlement_map = await self.repository.receivable_settlement_map(order_ids)
+        proof_asset_ids = [row.delivery_proof_asset_id for row in rows if row.delivery_proof_asset_id is not None]
+        proof_map = await self.repository.proof_assets_map(proof_asset_ids)
         items = []
         for row in rows:
-            record = self.read(row)
-            detail_rows = order_items.get(row.order_id, [])
-            record.items = [_format_item_label(item) for item in detail_rows]
-            record.item_details = [_item_summary_read(item) for item in detail_rows]
             order = orders.get(row.order_id)
             if order is None:
                 raise local_conflict("核销记录的订单不存在")
+            proof_url, proof_thumb_url = (
+                proof_map.get(row.delivery_proof_asset_id, (None, None))
+                if row.delivery_proof_asset_id is not None
+                else (None, None)
+            )
+            record = self.read(
+                row,
+                fulfillment_mode=_voucher_fulfillment_mode(order),
+                proof_url=proof_url,
+                proof_thumb_url=proof_thumb_url,
+            )
+            detail_rows = order_items.get(row.order_id, [])
+            record.items = [_format_item_label(item) for item in detail_rows]
+            record.item_details = [_item_summary_read(item) for item in detail_rows]
             record.order_gross_amount = order.order_gross_amount
             record.cash_amount = order.total_amount
             record.points_deduction = order.points_deduction
@@ -257,11 +429,14 @@ class RedemptionService:
         page_size: int,
         *,
         sort: Literal["expiring", "newest"] = "expiring",
+        fulfillment_mode: Literal["local", "home_delivery"] | None = None,
     ) -> PageResult[MerchantPendingOrderRead]:
-        """只读返回本商家待到店核销订单摘要，严格不含核销码与买家敏感信息。"""
+        """只读返回本商家待核销订单摘要：到店单严格脱敏，送货上门单提供配送地址与收货联系电话。"""
         merchant = await self.actors.require_merchant_readonly(user_id)
         now = datetime.now(UTC)
-        rows, total = await self.repository.pending_page(merchant.id, page, page_size, now=now, sort=sort)
+        rows, total = await self.repository.pending_page(
+            merchant.id, page, page_size, now=now, sort=sort, fulfillment_mode=fulfillment_mode
+        )
         order_ids = [order.id for _, order in rows]
         _, order_items = await self.repository.order_snapshots(order_ids)
         buyer_names = await self.repository.buyer_display_names(list({order.user_id for _, order in rows}))
@@ -272,6 +447,8 @@ class RedemptionService:
                 MerchantPendingOrderRead(
                     order_id=order.id,
                     merchant_id=merchant.id,
+                    fulfillment_mode=_voucher_fulfillment_mode(order),
+                    delivery_address=_delivery_address_from_order(order),
                     order_gross_amount=order.order_gross_amount,
                     cash_amount=order.total_amount,
                     points_deduction=order.points_deduction,
@@ -285,7 +462,7 @@ class RedemptionService:
         return PageResult[MerchantPendingOrderRead].create(items=items, total=total, page=page, page_size=page_size)
 
     async def overview(self, user_id: UUID) -> MerchantOverviewRead:
-        """聚合返回商家经营统计与全额应收财务概览。"""
+        """聚合返回商家经营统计、待送货上门提醒数量与全额应收财务概览。"""
         merchant = await self.actors.require_merchant_readonly(user_id)
         now = datetime.now(UTC)
         now_bj = now.astimezone(_BEIJING_TZ)
@@ -299,6 +476,8 @@ class RedemptionService:
             total_count,
             total_amount,
             pending_count,
+            pending_home_delivery_count,
+            pending_local_count,
         ) = await self.repository.redemption_stats(
             merchant.id, today_start=today_start, month_start=month_start, now=now
         )
@@ -316,6 +495,8 @@ class RedemptionService:
             total_redeemed_count=total_count,
             total_redeemed_amount=total_amount,
             pending_voucher_count=pending_count,
+            pending_home_delivery_count=pending_home_delivery_count,
+            pending_local_count=pending_local_count,
             unsettled_amount=unsettled,
             pending_payout_amount=pending_payout,
             paid_amount=paid,

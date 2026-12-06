@@ -4,6 +4,7 @@ import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import BinaryIO, TypeVar
 
 from loguru import logger
@@ -18,9 +19,12 @@ from app.core.request_metadata import RequestMetadata
 from app.db.models import SystemSetting
 from app.db.repositories import SystemSettingRepository
 from app.domains.settings.schemas import (
+    AdminHomeDeliverySettingRead,
     AdminRegistrationSettingRead,
     AdminSiteSettingRead,
     AdminSummaryRead,
+    HomeDeliverySettingPatchIn,
+    HomeDeliverySettingValue,
     MiniappRegistrationPatch,
     MiniappRegistrationRead,
     MiniappRegistrationValue,
@@ -89,6 +93,29 @@ class SystemSettingsService:
             )
 
         return await self._audit("settings.miniapp_registration.update", "system_setting", changes, operation)
+
+    async def home_delivery_for_admin(self) -> AdminHomeDeliverySettingRead:
+        setting, value = await self._read("home_delivery", HomeDeliverySettingValue)
+        return await self._admin_home_delivery(setting, value)
+
+    async def update_home_delivery(self, payload: HomeDeliverySettingPatchIn) -> AdminHomeDeliverySettingRead:
+        actor_id = self._require_actor()
+        changed_fields: dict[str, object] = {}
+
+        async def operation() -> AdminHomeDeliverySettingRead:
+            setting, current = await self._read("home_delivery", HomeDeliverySettingValue, for_update=True)
+            self._check_revision(setting, payload.revision)
+            normalized_amount = payload.min_order_amount.quantize(Decimal("0.01"))
+            value = HomeDeliverySettingValue(min_order_amount=normalized_amount)
+            if current.min_order_amount != value.min_order_amount:
+                changed_fields["min_order_amount"] = {
+                    "old": str(current.min_order_amount),
+                    "new": str(value.min_order_amount),
+                }
+            self._apply(setting, value, actor_id)
+            return await self._admin_home_delivery(setting, value)
+
+        return await self._audit("settings.home_delivery.update", "system_setting", changed_fields, operation)
 
     async def site_profile(self) -> SiteProfileRead:
         setting, value = await self._read("site", SiteSettingValue)
@@ -227,7 +254,7 @@ class SystemSettingsService:
     def _apply(
         self,
         setting: SystemSetting,
-        value: SiteSettingValue | RegistrationSettingValue | MiniappRegistrationValue,
+        value: SiteSettingValue | RegistrationSettingValue | MiniappRegistrationValue | HomeDeliverySettingValue,
         actor_id: uuid.UUID,
     ) -> None:
         setting.setting_value = value.model_dump(mode="json")
@@ -273,6 +300,16 @@ class SystemSettingsService:
     ) -> AdminRegistrationSettingRead:
         return AdminRegistrationSettingRead(
             enabled=value.enabled,
+            revision=setting.revision,
+            updated_at=setting.updated_at,
+            updated_by=await self._admin_summary(setting.updated_by_id),
+        )
+
+    async def _admin_home_delivery(
+        self, setting: SystemSetting, value: HomeDeliverySettingValue
+    ) -> AdminHomeDeliverySettingRead:
+        return AdminHomeDeliverySettingRead(
+            min_order_amount=value.min_order_amount,
             revision=setting.revision,
             updated_at=setting.updated_at,
             updated_by=await self._admin_summary(setting.updated_by_id),

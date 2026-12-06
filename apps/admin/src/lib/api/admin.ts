@@ -1,5 +1,7 @@
 import type {
   AdminAuthSessionOut,
+  AdminHomeDeliverySettingRead,
+  HomeDeliverySettingPatchIn,
   MiniappRegistrationRead,
   MiniappRegistrationPatch,
   AdminRegistrationSettingRead,
@@ -269,6 +271,13 @@ export const adminApi = {
   updateMiniappRegistrationSetting: (input: MiniappRegistrationPatch) => apiRequest<MiniappRegistrationRead>("/api/v1/admin/settings/miniapp-registration", { method: "PATCH", body: jsonBody(input) }),
   updateRegistrationSetting: (input: RegistrationSettingPatchIn) =>
     apiRequest<AdminRegistrationSettingRead>("/api/v1/admin/settings/registration", {
+      method: "PATCH",
+      body: jsonBody(input),
+    }),
+  homeDeliverySetting: () =>
+    apiRequest<AdminHomeDeliverySettingRead>("/api/v1/admin/settings/home-delivery"),
+  updateHomeDeliverySetting: (input: HomeDeliverySettingPatchIn) =>
+    apiRequest<AdminHomeDeliverySettingRead>("/api/v1/admin/settings/home-delivery", {
       method: "PATCH",
       body: jsonBody(input),
     }),

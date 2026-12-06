@@ -2,7 +2,7 @@ import type { FulfillmentRead, OrderRead } from "@pinjie/api-client";
 import { EyeOutlined, SendOutlined } from "@ant-design/icons";
 import { history } from "@umijs/max";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Descriptions, Drawer, Form, Input, Tag, App } from "antd";
+import { Alert, Button, Descriptions, Drawer, Form, Image, Input, Space, Tag, App } from "antd";
 import { useMemo, useState } from "react";
 
 import { EditorModal } from "@/components/EditorModal";
@@ -12,6 +12,25 @@ import { ResourceTable } from "@/components/ResourceTable";
 import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { commerceApi } from "@/lib/api/commerce";
 import { errorMessage } from "@/lib/api/http";
+
+function formatOrderTypeLabel(fulfillmentMode: string, productType: string): { text: string; color?: string } {
+  if (fulfillmentMode === "home_delivery") return { text: "送货上门", color: "blue" };
+  if (fulfillmentMode === "local") return { text: "到店核销", color: "cyan" };
+  return { text: productType === "physical" ? "历史实物" : "历史虚拟" };
+}
+
+function formatAddressSnapshot(snapshot: Record<string, unknown> | null | undefined): string {
+  if (!snapshot) return "无收货地址";
+  const receiver = typeof snapshot.receiver_name === "string" ? snapshot.receiver_name.trim() : "";
+  const mobile = typeof snapshot.mobile === "string" ? snapshot.mobile.trim() : "";
+  const province = typeof snapshot.province === "string" ? snapshot.province.trim() : "";
+  const city = typeof snapshot.city === "string" ? snapshot.city.trim() : "";
+  const district = typeof snapshot.district === "string" ? snapshot.district.trim() : "";
+  const street = typeof snapshot.street_address === "string" ? snapshot.street_address.trim() : "";
+  const region = `${province}${city}${district}`.trim();
+  const parts = [receiver, mobile, `${region} ${street}`.trim()].filter(Boolean);
+  return parts.length ? parts.join(" · ") : JSON.stringify(snapshot);
+}
 
 function FulfillmentEditor({ order, current, close, done }: { order: OrderRead; current: FulfillmentRead; close: () => void; done: () => Promise<void> }) {
   const { message } = App.useApp();
@@ -50,7 +69,16 @@ function OrderDetail({ id, close }: { id: string; close: () => void }) {
       if (fulfillment.error) return errorMessage(fulfillment.error);
       return undefined;
     })()} onRetry={() => { void order.refetch(); void fulfillment.refetch(); }} />
-    {order.data && <>
+    {order.data && (() => {
+      const isMerchantOrder = order.data.fulfillment_mode === "local" || order.data.fulfillment_mode === "home_delivery";
+      const isHomeDelivery = order.data.fulfillment_mode === "home_delivery";
+      const orderTypeMeta = formatOrderTypeLabel(order.data.fulfillment_mode, order.data.product_type);
+      const redemptionLabel = order.data.redemption_method === "photo_delivery"
+        ? "拍照送达自动核销"
+        : order.data.redemption_method === "code_scan"
+          ? "当面扫码核销"
+          : null;
+      return <>
       <Descriptions
         column={{ xs: 1, sm: 2 }}
         items={[
@@ -58,28 +86,64 @@ function OrderDetail({ id, close }: { id: string; close: () => void }) {
           { key: "status", label: "状态", children: order.data.status },
           {
             key: "type",
-            label: "类型",
-            children: order.data.fulfillment_mode === "local" ? "到店核销" : order.data.product_type === "physical" ? "实物" : "虚拟",
+            label: "订单类型",
+            children: <Tag color={orderTypeMeta.color}>{orderTypeMeta.text}</Tag>,
           },
           {
             key: "amount",
-            label: order.data.fulfillment_mode === "local" ? "成交与应付" : "应付金额",
-            children: order.data.fulfillment_mode === "local"
+            label: isMerchantOrder ? "成交与应付" : "应付金额",
+            children: isMerchantOrder
               ? `成交 ¥${order.data.order_gross_amount} · 积分抵扣 ${order.data.points_deduction} · 现金应付 ¥${order.data.total_amount}`
               : `¥${order.data.total_amount}`,
           },
           { key: "created", label: "创建时间", children: formatTime(order.data.created_at) },
-          order.data.fulfillment_mode === "local"
-            ? { key: "fulfillment", label: "履约方式", children: "到店整单核销（无收货地址）" }
-            : {
-                key: "address",
-                label: "收货快照",
-                children: order.data.address_snapshot ? JSON.stringify(order.data.address_snapshot) : "无收货地址",
-              },
+          isHomeDelivery
+            ? { key: "address", label: "送货地址", children: formatAddressSnapshot(order.data.address_snapshot) }
+            : order.data.fulfillment_mode === "local"
+              ? { key: "fulfillment", label: "履约方式", children: "到店整单核销（无收货地址）" }
+              : {
+                  key: "address",
+                  label: "收货快照",
+                  children: formatAddressSnapshot(order.data.address_snapshot),
+                },
+          ...(redemptionLabel ? [{ key: "redemption_method", label: "核销方式", children: redemptionLabel }] : []),
         ]}
       />
-      {order.data.fulfillment_mode === "local" && <Alert type="info" title={`到店整单核销 · 成交总额 ¥${order.data.order_gross_amount} · 积分抵扣 ${order.data.points_deduction} · 微信应付 ¥${order.data.total_amount}`} description="由所属商家核销，未核销七天自动整单退款。" />}
-      {order.data && order.data.fulfillment_mode !== "local" && order.data.status === "paid" && order.data.acceptance_status === "pending" && canAccess(admin, "orders:accept") && (
+      {isMerchantOrder && (
+        <Alert
+          type="info"
+          title={
+            isHomeDelivery
+              ? `送货上门（免运费） · 成交总额 ¥${order.data.order_gross_amount} · 积分抵扣 ${order.data.points_deduction} · 微信应付 ¥${order.data.total_amount}`
+              : `到店整单核销 · 成交总额 ¥${order.data.order_gross_amount} · 积分抵扣 ${order.data.points_deduction} · 微信应付 ¥${order.data.total_amount}`
+          }
+          description={
+            isHomeDelivery
+              ? "由所属商家送货上门并扫码核销（用户不在家时支持商家实拍送达照片自动核销），未核销七天自动整单退款。"
+              : "由所属商家核销，未核销七天自动整单退款。"
+          }
+        />
+      )}
+      {order.data.delivery_proof_url && (
+        <Alert
+          type="success"
+          showIcon
+          title="送货上门拍照核销凭证"
+          description={
+            <Space direction="vertical" size={8} style={{ marginTop: 4 }}>
+              <span>商家于送达后上传的实拍留证照片（点击查看大图）：</span>
+              <Image
+                src={order.data.delivery_proof_thumb_url ?? order.data.delivery_proof_url}
+                preview={{ src: order.data.delivery_proof_url }}
+                width={160}
+                alt="送货上门送达凭证照片"
+                style={{ borderRadius: 8, objectFit: "cover" }}
+              />
+            </Space>
+          }
+        />
+      )}
+      {order.data && !isMerchantOrder && order.data.status === "paid" && order.data.acceptance_status === "pending" && canAccess(admin, "orders:accept") && (
         <Button
           loading={accepting}
           onClick={async () => {
@@ -98,9 +162,17 @@ function OrderDetail({ id, close }: { id: string; close: () => void }) {
           接单
         </Button>
       )}
-      {fulfillment.data && <Alert type="info" showIcon title={`履约状态：${order.data.fulfillment_mode === "local" && fulfillment.data.status === "awaiting_delivery" ? "待到店核销" : fulfillment.data.status}`} action={order.data.fulfillment_mode !== "local" && canAccess(admin, fulfillment.data.product_type === "physical" ? "fulfillments:ship" : "fulfillments:deliver-virtual") && ["awaiting_shipment", "awaiting_delivery"].includes(fulfillment.data.status) ? <Button icon={<SendOutlined />} onClick={() => { if (order.data && fulfillment.data) setEdit({ order: order.data, current: fulfillment.data }); }}>{fulfillment.data.product_type === "physical" ? "发货" : "完成交付"}</Button> : undefined} />}
+      {fulfillment.data && (
+        <Alert
+          type="info"
+          showIcon
+          title={`履约状态：${isMerchantOrder && fulfillment.data.status === "awaiting_delivery" ? (isHomeDelivery ? "待送货核销" : "待到店核销") : fulfillment.data.status}`}
+          action={!isMerchantOrder && canAccess(admin, fulfillment.data.product_type === "physical" ? "fulfillments:ship" : "fulfillments:deliver-virtual") && ["awaiting_shipment", "awaiting_delivery"].includes(fulfillment.data.status) ? <Button icon={<SendOutlined />} onClick={() => { if (order.data && fulfillment.data) setEdit({ order: order.data, current: fulfillment.data }); }}>{fulfillment.data.product_type === "physical" ? "发货" : "完成交付"}</Button> : undefined}
+        />
+      )}
       <ResourceTable title="订单明细" rows={order.data.items} loading={false} retry={order.refetch} columns={[{ title: "商品", dataIndex: "product_name" }, { title: "SKU", dataIndex: "sku_code" }, { title: "规格", render: (_, row) => Object.entries(row.specifications ?? {}).map(([k, v]) => `${k}：${v}`).join(" / ") || "默认" }, { title: "数量", dataIndex: "quantity" }, { title: "单价", render: (_, row) => `¥${row.unit_price}` }, { title: "小计", render: (_, row) => `¥${row.line_amount}` }]} />
-    </>}
+    </>;
+    })()}
     {edit && <FulfillmentEditor order={edit.order} current={edit.current} close={() => setEdit(undefined)} done={refresh} />}
   </Drawer>;
 }
@@ -118,12 +190,13 @@ export function OrdersPage() {
     const userId = readUserIdFromSearch(history.location.search);
     return userId ? { user_id: userId } : undefined;
   }, []);
-  return <PageFrame title="订单履约" description="查看订单快照、到店核销与履约状态，并按权限处理历史订单发货或虚拟交付。">
+  return <PageFrame title="订单履约" description="查看订单快照、到店核销与送货上门订单及拍照送达凭证，并按权限处理历史订单发货或虚拟交付。">
     <CommerceList resource="orders" title="订单" load={commerceApi.orders} initialFilters={initialFilters} fields={[
       { name: "record_id", label: "订单号" }, { name: "user_id", label: "用户" },
       { name: "status", label: "状态", options: [{ label: "待付款", value: "pending_payment" }, { label: "已付款", value: "paid" }, { label: "已取消", value: "cancelled" }] },
-      { name: "product_type", label: "类型", options: [{ label: "实物", value: "physical" }, { label: "虚拟", value: "virtual" }] },
-    ]} columns={[{ title: "订单号", dataIndex: "id", ellipsis: true }, { title: "状态", render: (_, row) => <Tag>{row.status}</Tag> }, { title: "类型", render: (_, row) => row.product_type === "physical" ? "实物" : "虚拟" }, { title: "商品金额", render: (_, row) => `¥${row.items_amount}` }, { title: "应付", render: (_, row) => `¥${row.total_amount}` }, { title: "创建时间", render: (_, row) => formatTime(row.created_at) }, { title: "操作", width: "1%", render: (_, row) => <Button icon={<EyeOutlined />} onClick={() => setDetail(row.id)}>查看详情</Button> }]} />
+      { name: "fulfillment_mode", label: "订单类型", options: [{ label: "到店核销", value: "local" }, { label: "送货上门", value: "home_delivery" }, { label: "历史订单", value: "legacy" }] },
+      { name: "product_type", label: "商品形态", options: [{ label: "实物", value: "physical" }, { label: "虚拟", value: "virtual" }] },
+    ]} columns={[{ title: "订单号", dataIndex: "id", ellipsis: true }, { title: "状态", render: (_, row) => <Tag>{row.status}</Tag> }, { title: "订单类型", render: (_, row) => { const meta = formatOrderTypeLabel(row.fulfillment_mode, row.product_type); return <Tag color={meta.color}>{meta.text}</Tag>; } }, { title: "商品金额", render: (_, row) => `¥${row.items_amount}` }, { title: "应付", render: (_, row) => `¥${row.total_amount}` }, { title: "创建时间", render: (_, row) => formatTime(row.created_at) }, { title: "操作", width: "1%", render: (_, row) => <Button icon={<EyeOutlined />} onClick={() => setDetail(row.id)}>查看详情</Button> }]} />
     {detail && <OrderDetail id={detail} close={() => setDetail(undefined)} />}
   </PageFrame>;
 }

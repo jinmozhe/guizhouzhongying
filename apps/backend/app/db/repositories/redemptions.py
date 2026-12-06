@@ -3,10 +3,10 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import String, cast, func, select
+from sqlalchemy import String, case, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import MerchantReceivable, MerchantSettlement, Order, OrderItem, RedemptionVoucher, User
+from app.db.models import Asset, MerchantReceivable, MerchantSettlement, Order, OrderItem, RedemptionVoucher, User
 
 
 class RedemptionRepository:
@@ -74,29 +74,24 @@ class RedemptionRepository:
         *,
         now: datetime,
         sort: Literal["expiring", "newest"] = "expiring",
+        fulfillment_mode: Literal["local", "home_delivery"] | None = None,
     ) -> tuple[list[tuple[RedemptionVoucher, Order]], int]:
-        """分页查询本商家待到店核销且未过期的已成交订单，供只读备货概览使用。"""
-        base = (
-            select(RedemptionVoucher, Order)
-            .join(Order, Order.id == RedemptionVoucher.order_id)
-            .where(
-                RedemptionVoucher.merchant_id == merchant_id,
-                RedemptionVoucher.status == "available",
-                RedemptionVoucher.expires_at > now,
-                Order.status == "paid",
-            )
-        )
+        """分页查询本商家待核销且未过期的已成交订单（含到店核销与送货上门）。"""
+        predicates = [
+            RedemptionVoucher.merchant_id == merchant_id,
+            RedemptionVoucher.status == "available",
+            RedemptionVoucher.expires_at > now,
+            Order.status == "paid",
+        ]
+        if fulfillment_mode is not None:
+            predicates.append(Order.fulfillment_mode == fulfillment_mode)
+        base = select(RedemptionVoucher, Order).join(Order, Order.id == RedemptionVoucher.order_id).where(*predicates)
         total = int(
             await self.session.scalar(
                 select(func.count())
                 .select_from(RedemptionVoucher)
                 .join(Order, Order.id == RedemptionVoucher.order_id)
-                .where(
-                    RedemptionVoucher.merchant_id == merchant_id,
-                    RedemptionVoucher.status == "available",
-                    RedemptionVoucher.expires_at > now,
-                    Order.status == "paid",
-                )
+                .where(*predicates)
             )
             or 0
         )
@@ -114,8 +109,8 @@ class RedemptionRepository:
 
     async def redemption_stats(
         self, merchant_id: UUID, *, today_start: datetime, month_start: datetime, now: datetime
-    ) -> tuple[int, Decimal, int, Decimal, int, Decimal, int]:
-        """聚合统计商家今日、本月、累计核销笔数与成交总额，以及当前待核销单数。"""
+    ) -> tuple[int, Decimal, int, Decimal, int, Decimal, int, int, int]:
+        """聚合统计商家今日、本月、累计核销笔数与成交总额，以及待核销总数、待送货上门与待到店数。"""
         total_row = (
             await self.session.execute(
                 select(
@@ -157,9 +152,13 @@ class RedemptionRepository:
                 )
             )
         ).one()
-        pending_count = int(
-            await self.session.scalar(
-                select(func.count(RedemptionVoucher.id))
+        pending_row = (
+            await self.session.execute(
+                select(
+                    func.count(RedemptionVoucher.id),
+                    func.coalesce(func.sum(case((Order.fulfillment_mode == "home_delivery", 1), else_=0)), 0),
+                    func.coalesce(func.sum(case((Order.fulfillment_mode == "local", 1), else_=0)), 0),
+                )
                 .select_from(RedemptionVoucher)
                 .join(Order, Order.id == RedemptionVoucher.order_id)
                 .where(
@@ -169,8 +168,7 @@ class RedemptionRepository:
                     Order.status == "paid",
                 )
             )
-            or 0
-        )
+        ).one()
         return (
             int(today_row[0] or 0),
             Decimal(today_row[1] or Decimal("0.00")),
@@ -178,8 +176,21 @@ class RedemptionRepository:
             Decimal(month_row[1] or Decimal("0.00")),
             int(total_row[0] or 0),
             Decimal(total_row[1] or Decimal("0.00")),
-            pending_count,
+            int(pending_row[0] or 0),
+            int(pending_row[1] or 0),
+            int(pending_row[2] or 0),
         )
+
+    async def proof_assets_map(self, asset_ids: list[UUID]) -> dict[UUID, tuple[str, str | None]]:
+        """批量读取送达凭证照片资产的公开原图与缩略图 URL。"""
+        if not asset_ids:
+            return {}
+        rows = (
+            (await self.session.execute(select(Asset.id, Asset.url, Asset.thumb_url).where(Asset.id.in_(asset_ids))))
+            .tuples()
+            .all()
+        )
+        return {asset_id: (url, thumb_url) for asset_id, url, thumb_url in rows}
 
     async def pending_count(self, merchant_id: UUID, *, now: datetime) -> int:
         """统计商家当前有效待到店核销订单数。"""

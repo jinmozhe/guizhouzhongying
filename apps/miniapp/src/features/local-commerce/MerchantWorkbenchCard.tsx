@@ -74,6 +74,21 @@ export function MerchantWorkbenchCard({ role, open }: Props) {
         </NativeButton>
       </View>
 
+      {(overview.data?.pending_home_delivery_count ?? 0) > 0 && (
+        <View
+          className='merchant-wb-delivery-alert'
+          onClick={() => open('/subpackages/local/store/index?tab=pending&mode=home_delivery')}
+        >
+          <View className='merchant-wb-delivery-alert-left'>
+            <Icon name='Transit' size={32} />
+            <Text className='merchant-wb-delivery-alert-text'>
+              您有 {overview.data?.pending_home_delivery_count} 笔待送货上门订单，点击查看地址并送货
+            </Text>
+          </View>
+          <Icon name='ArrowRight' size={24} />
+        </View>
+      )}
+
       <NativeButton
         className={`merchant-wb-scan-btn${isActive ? '' : ' merchant-wb-scan-btn--disabled'}`}
         disabled={!isActive || scanning}

@@ -14,7 +14,14 @@ from app.db.models.asset import Asset
 from app.db.repositories.commerce_access import CommerceAccessRepository
 from app.db.repositories.product_deletion import ProductDeletionRepository
 from app.db.transaction import transaction_scope
-from app.domains.addresses import AddressInput, AddressRead, AddressService, AddressUpdate
+from app.domains.addresses import (
+    AddressInput,
+    AddressRead,
+    AddressService,
+    AddressUpdate,
+    AdminAddressCreate,
+    AdminAddressRead,
+)
 from app.domains.admin.permissions import PermissionCode
 from app.domains.inventory import InventoryAdjustment, InventoryMovementRead, InventoryRead, InventoryService
 from app.domains.products import (
@@ -76,13 +83,20 @@ class CommerceService:
         inventory: InventoryService,
         shipping: ShippingService,
         access: CommerceAccessRepository,
+        addresses: AddressService | None = None,
         audit: AuditCoordinator | None = None,
         actor_id: UUID | None = None,
         actor_session_id: UUID | None = None,
     ) -> None:
         self.products, self.inventory, self.shipping = products, inventory, shipping
-        self.access, self.audit, self.actor_id = access, audit, actor_id
+        self.access, self.addresses = access, addresses
+        self.audit, self.actor_id = audit, actor_id
         self.actor_session_id = actor_session_id
+
+    def _addresses(self) -> AddressService:
+        if self.addresses is None:
+            raise AppException(status_code=500, code=ErrorCode.INTERNAL_ERROR, message="地址服务未初始化")
+        return self.addresses
 
     async def _write(
         self,
@@ -663,6 +677,97 @@ class CommerceService:
             PermissionCode.PRODUCTS_UPDATE,
             product_id,
             lambda: self.products.update_description(product_id, adoption_id, data),
+        )
+
+    async def admin_addresses_page(
+        self,
+        *,
+        page: int,
+        page_size: int,
+        user_id: UUID | None = None,
+        search: str | None = None,
+        is_default: bool | None = None,
+    ) -> PageResult[AdminAddressRead]:
+        return await self._addresses().admin_page(
+            page=page,
+            page_size=page_size,
+            user_id=user_id,
+            search=search,
+            is_default=is_default,
+        )
+
+    async def admin_create_address(self, data: AdminAddressCreate) -> AdminAddressRead:
+        addresses = self._addresses()
+
+        async def operation() -> AdminAddressRead:
+            user = await self.access.get_user_for_update(data.user_id)
+            if user is None or user.deleted_at is not None:
+                raise AppException(status_code=404, code=ErrorCode.USER_NOT_FOUND, message="目标用户不存在或已删除")
+            return await addresses.admin_create(data)
+
+        return await self._write(
+            PermissionCode.USERS_UPDATE,
+            data.user_id,
+            operation,
+            changed_fields={
+                "operation": "user_addresses:create",
+                "user_id": str(data.user_id),
+                "receiver_name": data.receiver_name,
+            },
+        )
+
+    async def admin_update_address(self, address_id: UUID, data: AddressUpdate) -> AdminAddressRead:
+        addresses = self._addresses()
+        return await self._write(
+            PermissionCode.USERS_UPDATE,
+            address_id,
+            lambda: addresses.admin_update(address_id, data),
+            changed_fields={
+                "operation": "user_addresses:update",
+                "address_id": str(address_id),
+                "receiver_name": data.receiver_name,
+                "is_default": data.is_default,
+            },
+        )
+
+    async def admin_delete_address(self, address_id: UUID, revision: int) -> None:
+        addresses = self._addresses()
+        audit_summary: dict[str, object] = {
+            "operation": "user_addresses:delete",
+            "address_id": str(address_id),
+            "revision": revision,
+        }
+
+        async def operation() -> None:
+            owner_id, receiver_name = await addresses.admin_delete(address_id, revision)
+            audit_summary["user_id"] = str(owner_id)
+            audit_summary["receiver_name"] = receiver_name
+
+        await self._write(
+            PermissionCode.USERS_UPDATE,
+            address_id,
+            operation,
+            changed_fields=audit_summary,
+        )
+
+    async def admin_delete_addresses_batch(self, data: VersionedBatch) -> BatchCompleted:
+        addresses = self._addresses()
+        ordered_targets = sorted(data.targets, key=lambda item: item.id)
+        audit_summary: dict[str, object] = {
+            "operation": "user_addresses:delete_batch",
+            "address_ids": [str(item.id) for item in ordered_targets],
+        }
+
+        async def operation() -> BatchCompleted:
+            deleted_count = await addresses.admin_delete_batch([(item.id, item.revision) for item in ordered_targets])
+            audit_summary["deleted_count"] = deleted_count
+            return BatchCompleted(completed_count=deleted_count)
+
+        return await self._write(
+            PermissionCode.USERS_UPDATE,
+            None,
+            operation,
+            changed_fields=audit_summary,
         )
 
 

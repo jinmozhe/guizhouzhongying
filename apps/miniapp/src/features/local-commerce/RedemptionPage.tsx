@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Taro, { useReachBottom } from '@tarojs/taro'
-import { Input, Text, View } from '@tarojs/components'
+import { Image, Input, Text, View } from '@tarojs/components'
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import type {
   RedemptionConfirmInput,
@@ -17,6 +17,7 @@ import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { QueryState } from '@/components/QueryState'
 import { privateRequest, sessionScope, useSession } from '@/lib/session'
+import { assetUrl } from '@/platform/media'
 import { dangerModalColors } from '@/styles/colors'
 import {
   consumePendingScanCode,
@@ -230,6 +231,18 @@ function Content() {
                 <Text className='mw-kv-label'>订单编号</Text>
                 <Text className='mw-kv-value'>{formatShortOrderNo(preview.order_id)}</Text>
               </View>
+              <View className='mw-kv-row'>
+                <Text className='mw-kv-label'>订单类型</Text>
+                <Text className='mw-kv-value'>{preview.fulfillment_mode === 'home_delivery' ? '送货上门' : '到店核销'}</Text>
+              </View>
+              {preview.delivery_address && (
+                <View className='mw-kv-row'>
+                  <Text className='mw-kv-label'>送货地址</Text>
+                  <Text className='mw-kv-value'>
+                    {preview.delivery_address.receiver_name} · {preview.delivery_address.full_address}
+                  </Text>
+                </View>
+              )}
               {preview.order_created_at && (
                 <View className='mw-kv-row'>
                   <Text className='mw-kv-label'>下单时间</Text>
@@ -384,7 +397,12 @@ function Content() {
                 onClick={() => setExpandedOrderId(isExpanded ? null : row.order_id)}
               >
                 <View className='mw-card-head'>
-                  <Text className='muted'>订单 {formatShortOrderNo(row.order_id)}</Text>
+                  <View className='ms-order-head-left'>
+                    <View className={`merchant-wb-badge ${row.fulfillment_mode === 'home_delivery' ? 'merchant-wb-badge--primary' : 'merchant-wb-badge--info'}`}>
+                      {row.fulfillment_mode === 'home_delivery' ? '送货上门' : '到店核销'}
+                    </View>
+                    <Text className='muted'>订单 {formatShortOrderNo(row.order_id)}</Text>
+                  </View>
                   <View className={`merchant-wb-badge merchant-wb-badge--${badge.tone}`}>
                     {badge.text}
                   </View>
@@ -410,7 +428,10 @@ function Content() {
 
                 <View className='mw-amount-line'>
                   <View>
-                    <View className='muted'>核销：{formatMerchantDateTime(row.redeemed_at)}</View>
+                    <View className='muted'>
+                      核销：{formatMerchantDateTime(row.redeemed_at)}
+                      {row.redemption_method === 'photo_delivery' ? ' · 拍照自动核销' : row.redemption_method === 'code_scan' ? ' · 扫码核销' : ''}
+                    </View>
                     <View className='muted' style={{ marginTop: '4rpx' }}>
                       现金 ¥{row.cash_amount ?? '0.00'} · 积分 {row.points_deduction ?? 0} 分
                     </View>
@@ -421,6 +442,25 @@ function Content() {
                 {isExpanded && (
                   <View style={{ marginTop: '12rpx' }}>
                     <View className='muted wrap'>完整订单 ID：{row.order_id}</View>
+                    {row.delivery_proof_url && (() => {
+                      let fullUrl = ''
+                      let thumbUrl = ''
+                      try { fullUrl = assetUrl(row.delivery_proof_url) } catch { fullUrl = '' }
+                      try { thumbUrl = assetUrl(row.delivery_proof_thumb_url ?? row.delivery_proof_url) } catch { thumbUrl = fullUrl }
+                      if (!fullUrl) return null
+                      return (
+                        <View
+                          className='ms-proof-box'
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            void Taro.previewImage({ current: fullUrl, urls: [fullUrl] })
+                          }}
+                        >
+                          <Text className='muted'>送达拍照凭证（点击查看大图）：</Text>
+                          <Image className='ms-proof-thumb' src={thumbUrl} mode='aspectFill' webp />
+                        </View>
+                      )
+                    })()}
                     {row.settlement_id && (
                       <View
                         className='mw-link-row'

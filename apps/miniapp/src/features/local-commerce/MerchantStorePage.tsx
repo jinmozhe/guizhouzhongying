@@ -1,30 +1,37 @@
-import { useEffect, useState } from 'react'
-import Taro, { useReachBottom, useShareAppMessage } from '@tarojs/taro'
+import { useEffect, useRef, useState } from 'react'
+import Taro, { useReachBottom, useRouter, useShareAppMessage } from '@tarojs/taro'
 import { Button as NativeButton, Text, View } from '@tarojs/components'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import type {
   MerchantPendingOrderRead,
   MerchantStoreProductRead,
   ResponseModelMerchantStoreRead,
+  ResponseModelOperationIntentRead,
   ResponseModelPageResultMerchantPendingOrderRead,
   ResponseModelPageResultMerchantStoreProductRead,
+  ResponseModelVoucherRead,
 } from '@pinjie/api-client'
 import { AuthGate } from '@/components/AuthGate'
 import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { ProductImage } from '@/components/ProductImage'
 import { QueryState } from '@/components/QueryState'
-import { privateRequest, useSession } from '@/lib/session'
+import { queryClient } from '@/lib/query'
+import { privateDeliveryProofUpload, privateRequest, sessionScope, useSession } from '@/lib/session'
+import { dangerModalColors } from '@/styles/colors'
 import {
   describeItemFallback,
   formatMerchantDateTime,
   formatRemainDuration,
   formatShortOrderNo,
+  isScanCancelledError,
+  stashPendingScanCode,
 } from './merchant-scan-handoff'
 import './merchant-workbench.scss'
 
 type StoreTab = 'pending' | 'products'
 type PendingSort = 'expiring' | 'newest'
+type PendingModeFilter = 'all' | 'home_delivery' | 'local'
 
 /** 提取简洁规格标题（如“2-3 人餐”或“大份 / 微辣”），无规格时兜底“默认规格”。 */
 function formatSkuLabel(specifications: Record<string, string> | undefined): string {
@@ -49,8 +56,16 @@ function productStatusBadge(status: MerchantStoreProductRead['status']): { text:
 
 function Content() {
   const session = useSession()
-  const [activeTab, setActiveTab] = useState<StoreTab>('pending')
+  const router = useRouter()
+  const initialTab: StoreTab = router.params.tab === 'products' ? 'products' : 'pending'
+  const initialMode: PendingModeFilter =
+    router.params.mode === 'home_delivery' || router.params.mode === 'local' ? router.params.mode : 'all'
+  const [activeTab, setActiveTab] = useState<StoreTab>(initialTab)
   const [pendingSort, setPendingSort] = useState<PendingSort>('expiring')
+  const [modeFilter, setModeFilter] = useState<PendingModeFilter>(initialMode)
+  const [photoBusyOrderId, setPhotoBusyOrderId] = useState<string | null>(null)
+  const [actionNotice, setActionNotice] = useState('')
+  const pendingPhotoRequests = useRef<Record<string, { requestId: string; proofAssetId: string }>>({})
   const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
@@ -65,17 +80,94 @@ function Content() {
   })
 
   const pendingOrders = useInfiniteQuery({
-    queryKey: ['private', 'merchant-pending-orders', session.epoch, pendingSort],
+    queryKey: ['private', 'merchant-pending-orders', session.epoch, pendingSort, modeFilter],
     enabled: activeTab === 'pending',
     gcTime: 0,
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) =>
-      privateRequest<ResponseModelPageResultMerchantPendingOrderRead>(
-        `/merchant/pending-orders?page=${pageParam}&page_size=10&sort=${pendingSort}`,
+    queryFn: ({ pageParam, signal }) => {
+      const modeQuery = modeFilter !== 'all' ? `&fulfillment_mode=${encodeURIComponent(modeFilter)}` : ''
+      return privateRequest<ResponseModelPageResultMerchantPendingOrderRead>(
+        `/merchant/pending-orders?page=${pageParam}&page_size=10&sort=${pendingSort}${modeQuery}`,
         { signal },
-      ),
+      )
+    },
     getNextPageParam: (lastPage) => (lastPage.page < lastPage.total_pages ? lastPage.page + 1 : undefined),
   })
+
+  const photoConfirm = useMutation({
+    mutationFn: async (order: MerchantPendingOrderRead) => {
+      if (!store.data?.is_active || photoBusyOrderId) return
+      setActionNotice('')
+      setPhotoBusyOrderId(order.order_id)
+      try {
+        let cached = pendingPhotoRequests.current[order.order_id]
+        if (!cached) {
+          const media = await Taro.chooseMedia({
+            count: 1,
+            mediaType: ['image'],
+            sourceType: ['camera', 'album'],
+            sizeType: ['compressed'],
+          })
+          const filePath = media.tempFiles?.[0]?.tempFilePath
+          if (!filePath || session.epoch !== sessionScope()) return
+          const answer = await Taro.showModal({
+            ...dangerModalColors,
+            title: '确认拍照送达并自动核销',
+            content: `订单 ${formatShortOrderNo(order.order_id)}（成交总额 ¥${order.order_gross_amount}）确认已送达指定地址？提交照片后将自动完成整单核销并计入商家应收，不可撤销。`,
+          })
+          if (!answer.confirm || session.epoch !== sessionScope()) return
+          const uploaded = await privateDeliveryProofUpload(filePath)
+          if (session.epoch !== sessionScope()) return
+          const intent = await privateRequest<ResponseModelOperationIntentRead>('/checkout/intent')
+          if (session.epoch !== sessionScope()) return
+          cached = { requestId: intent.request_id, proofAssetId: uploaded.id }
+          pendingPhotoRequests.current[order.order_id] = cached
+        }
+        await privateRequest<ResponseModelVoucherRead>('/merchant/redemptions/photo-confirm', {
+          method: 'POST',
+          data: {
+            request_id: cached.requestId,
+            order_id: order.order_id,
+            proof_asset_id: cached.proofAssetId,
+          },
+        })
+        if (session.epoch !== sessionScope()) return
+        delete pendingPhotoRequests.current[order.order_id]
+        await Promise.all([
+          store.refetch(),
+          pendingOrders.refetch(),
+          queryClient.invalidateQueries({ queryKey: ['private', 'merchant-overview'] }),
+          queryClient.invalidateQueries({ queryKey: ['private', 'redemptions'] }),
+        ])
+        await Taro.showToast({ title: '拍照送达核销成功', icon: 'success' })
+      } catch (error) {
+        if (!isScanCancelledError(error)) {
+          setActionNotice(error instanceof Error ? error.message : '拍照核销未完成，请核对订单状态后重试')
+        }
+      } finally {
+        setPhotoBusyOrderId(null)
+      }
+    },
+  })
+
+  async function handleQuickScan() {
+    if (!store.data?.is_active) return
+    setActionNotice('')
+    try {
+      const result = await Taro.scanCode({ onlyFromCamera: true, scanType: ['qrCode'] })
+      const scanned = (result.result || '').trim()
+      if (!scanned) {
+        setActionNotice('未识别到有效核销码，请重新扫码。')
+        return
+      }
+      stashPendingScanCode(scanned, session.epoch)
+      await Taro.navigateTo({ url: '/subpackages/local/redemption/index' })
+    } catch (error) {
+      if (!isScanCancelledError(error)) {
+        setActionNotice('扫码未完成或相机权限未授权，请检查相机权限后重试。')
+      }
+    }
+  }
 
   const storeProducts = useInfiniteQuery({
     queryKey: ['private', 'merchant-store-products', session.epoch],
@@ -242,12 +334,39 @@ function Content() {
 
       {activeTab === 'pending' && (
         <>
+          <View className='ms-sort-row'>
+            <View
+              className={`ms-sort-chip${modeFilter === 'all' ? ' ms-sort-chip--active' : ''}`}
+              onClick={() => setModeFilter('all')}
+            >
+              全部待核销
+            </View>
+            <View
+              className={`ms-sort-chip${modeFilter === 'home_delivery' ? ' ms-sort-chip--active' : ''}`}
+              onClick={() => setModeFilter('home_delivery')}
+            >
+              送货上门
+            </View>
+            <View
+              className={`ms-sort-chip${modeFilter === 'local' ? ' ms-sort-chip--active' : ''}`}
+              onClick={() => setModeFilter('local')}
+            >
+              到店核销
+            </View>
+          </View>
+
+          {actionNotice && (
+            <View className='merchant-wb-alert' style={{ marginTop: 0, marginBottom: '20rpx' }} role='alert'>
+              {actionNotice}
+            </View>
+          )}
+
           {hasPendingOrders && (
             <>
               <View className='ms-safety-banner'>
                 <Icon className='ms-safety-icon' name='ShieldCheck' size={32} />
                 <Text className='ms-safety-text'>
-                  以下为已付款、待顾客到店消费的订单摘要，供提前备货。为保障交易安全，不展示核销码及买家手机号，需顾客到店出示二维码完成核销。
+                  送货上门订单展示收货地址与联系电话，送达后可当面扫码核销；若顾客不在家，支持实拍送达照片自动核销。到店核销单继续隐藏手机号，需顾客到店出示二维码核销。
                 </Text>
               </View>
 
@@ -268,10 +387,10 @@ function Content() {
             </>
           )}
 
-          {pendingOrders.isPending && <QueryState title='正在读取待核销备货单' />}
+          {pendingOrders.isPending && <QueryState title='正在读取待核销订单' />}
           {pendingOrders.isError && (
             <QueryState
-              title='待核销备货单读取失败'
+              title='待核销订单读取失败'
               error={pendingOrders.error}
               retry={() => { void pendingOrders.refetch() }}
             />
@@ -283,22 +402,51 @@ function Content() {
                   <View className='ms-empty-circle'>
                     <Icon name='Order' size={52} />
                   </View>
-                  <View className='ms-empty-title'>当前暂无待到店核销订单</View>
-                  <View className='ms-empty-sub'>顾客付款后，备货摘要会显示在这里</View>
+                  <View className='ms-empty-title'>
+                    {modeFilter === 'home_delivery'
+                      ? '当前暂无待送货上门订单'
+                      : modeFilter === 'local'
+                        ? '当前暂无待到店核销订单'
+                        : '当前暂无待核销订单'}
+                  </View>
+                  <View className='ms-empty-sub'>顾客付款后，新订单将第一时间显示在这里</View>
                 </View>
               )}
               {pendingItems.map((order) => {
                 const remain = formatRemainDuration(order.expires_at, nowMs)
+                const isHomeDelivery = order.fulfillment_mode === 'home_delivery'
+                const addr = order.delivery_address
+                const photoSubmitting = photoBusyOrderId === order.order_id
                 return (
                   <View className='mw-card' key={order.order_id}>
                     <View className='mw-card-head'>
-                      <Text className='muted'>
-                        {order.buyer_display_name || '微信顾客'} · {formatShortOrderNo(order.order_id)}
-                      </Text>
+                      <View className='ms-order-head-left'>
+                        <View className={`merchant-wb-badge ${isHomeDelivery ? 'merchant-wb-badge--primary' : 'merchant-wb-badge--info'}`}>
+                          {isHomeDelivery ? '送货上门' : '到店核销'}
+                        </View>
+                        <Text className='muted'>
+                          {order.buyer_display_name || '微信顾客'} · {formatShortOrderNo(order.order_id)}
+                        </Text>
+                      </View>
                       <View className={`merchant-wb-badge ${remain.urgent ? 'merchant-wb-badge--warning' : 'merchant-wb-badge--info'}`}>
                         {remain.text}
                       </View>
                     </View>
+
+                    {isHomeDelivery && addr && (
+                      <View className='ms-delivery-box'>
+                        <View className='ms-delivery-row'>
+                          <Icon name='Location' size={28} />
+                          <View className='ms-delivery-content'>
+                            <View className='ms-delivery-contact'>
+                              <Text className='ms-delivery-name'>{addr.receiver_name}</Text>
+                              <Text className='ms-delivery-mobile'>{addr.mobile}</Text>
+                            </View>
+                            <View className='ms-delivery-addr'>{addr.full_address}</View>
+                          </View>
+                        </View>
+                      </View>
+                    )}
 
                     {order.item_details && order.item_details.length > 0
                       ? order.item_details.map((detail, idx) => (
@@ -325,6 +473,40 @@ function Content() {
                       </View>
                       <Text className='mw-amount-main'>¥{order.order_gross_amount}</Text>
                     </View>
+
+                    {isHomeDelivery && (
+                      <View className='ms-delivery-actions'>
+                        {addr?.mobile && (
+                          <NativeButton
+                            className='ms-delivery-btn ms-delivery-btn--outline'
+                            onClick={() => {
+                              void Taro.makePhoneCall({ phoneNumber: addr.mobile })
+                                .catch(() => Taro.showToast({ title: '拨号未完成，可重新点击', icon: 'none' }))
+                            }}
+                          >
+                            <Icon name='Phone' size={26} />
+                            <Text>拨号</Text>
+                          </NativeButton>
+                        )}
+                        <NativeButton
+                          className='ms-delivery-btn ms-delivery-btn--outline'
+                          disabled={!store.data?.is_active || !!photoBusyOrderId}
+                          onClick={() => { void handleQuickScan() }}
+                        >
+                          <Icon name='Scan' size={26} />
+                          <Text>扫码核销</Text>
+                        </NativeButton>
+                        <NativeButton
+                          className='ms-delivery-btn ms-delivery-btn--primary'
+                          disabled={!store.data?.is_active || !!photoBusyOrderId}
+                          loading={photoSubmitting}
+                          onClick={() => photoConfirm.mutate(order)}
+                        >
+                          <Icon name='Photograph' size={26} />
+                          <Text>{photoSubmitting ? '核销中…' : '拍照核销'}</Text>
+                        </NativeButton>
+                      </View>
+                    )}
                   </View>
                 )
               })}

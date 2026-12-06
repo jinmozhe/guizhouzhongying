@@ -1,4 +1,5 @@
 import type {
+  AddressUpdate, AdminAddressCreate, AdminAddressRead, PageResultAdminAddressRead,
   OrdersPageApiV1AdminOrdersGetData, CommerceExportRead, SelectedCommerceIds,
   PageResultPaymentAttemptRead, PageResultReconciliationRecordRead, PageResultAdminMemberProfileRead,
   PageResultCommissionRead, PageResultAdminWalletRead, PageResultWalletLedgerRead, AdminUserWalletLedgersRead,
@@ -183,4 +184,19 @@ export const commerceApi = {
   deleteDistributionRule: (policyId: string, ruleId: string, policyRevision: number) => apiRequest<void>(`/api/v1/admin/commission-policies/${policyId}/distribution-rules/${ruleId}?policy_revision=${policyRevision}`, { method: "DELETE" }),
   durableTasks: (filters: CommerceFilters) =>
     apiRequest<PageResultDurableTaskRead>(`/api/v1/admin/durable-tasks?${queryString(filters)}`),
+  userAddresses: (filters: {
+    page?: number;
+    page_size?: number;
+    user_id?: string;
+    search?: string;
+    is_default?: boolean;
+  }) => apiRequest<PageResultAdminAddressRead>(`/api/v1/admin/user-addresses?${queryString(filters)}`),
+  createUserAddress: (input: AdminAddressCreate) =>
+    apiRequest<AdminAddressRead>("/api/v1/admin/user-addresses", { method: "POST", body: jsonBody(input) }),
+  updateUserAddress: (id: string, input: AddressUpdate) =>
+    apiRequest<AdminAddressRead>(`/api/v1/admin/user-addresses/${id}`, { method: "PUT", body: jsonBody(input) }),
+  deleteUserAddress: (id: string, revision: number) =>
+    apiRequest<null>(`/api/v1/admin/user-addresses/${id}?revision=${revision}`, { method: "DELETE" }),
+  deleteUserAddressesBatch: (input: VersionedBatch) =>
+    apiRequest<BatchCompleted>("/api/v1/admin/user-addresses/delete/batch", { method: "POST", body: jsonBody(input) }),
 };

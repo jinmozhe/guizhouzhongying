@@ -4,6 +4,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   EllipsisOutlined,
+  EnvironmentOutlined,
   HomeOutlined,
   LaptopOutlined,
   PoweroffOutlined,
@@ -12,6 +13,7 @@ import {
   UndoOutlined,
 } from "@ant-design/icons";
 import { ProTable } from "@ant-design/pro-components";
+import { history } from "@umijs/max";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -824,6 +826,14 @@ export function UsersPage() {
             ) : (
               (() => {
                 const moreItems: MenuProps["items"] = [
+                  {
+                    key: "addresses",
+                    label: "收货地址",
+                    icon: <EnvironmentOutlined />,
+                    onClick: () => {
+                      history.push(`/membership/addresses?user_id=${encodeURIComponent(row.id)}`);
+                    },
+                  },
                   ...(canReadSessions
                     ? [
                         {

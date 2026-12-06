@@ -213,10 +213,65 @@ function PendingMerchantCard({ order }: { order: ConsumerTradeOrderRead }) {
   </View>
 }
 
+function isMerchantVoucherOrder(order: Pick<ConsumerTradeOrderRead, 'fulfillment_mode'>): boolean {
+  return order.fulfillment_mode === 'local' || order.fulfillment_mode === 'home_delivery'
+}
+
+function OrderDeliveryAddressCard({ order }: { order: ConsumerTradeOrderRead }) {
+  if (order.fulfillment_mode !== 'home_delivery' || !order.address_snapshot) return null
+  const snap = order.address_snapshot
+  const receiver = readStringField(snap, 'receiver_name')
+  const mobile = readStringField(snap, 'mobile')
+  const region = `${readStringField(snap, 'province')}${readStringField(snap, 'city')}${readStringField(snap, 'district')}`
+  const street = readStringField(snap, 'street_address')
+  return <View className='order-pending-card'>
+    <View className='order-merchant-title-row' style={{ marginBottom: '12rpx' }}>
+      <Text className='order-merchant-name'>送货上门地址</Text>
+      <Text className='order-merchant-badge order-merchant-badge--open'>免运费</Text>
+    </View>
+    <View className='order-merchant-meta'>
+      <Icon name='Location' className='order-merchant-meta-icon' size={26} />
+      <Text className='order-merchant-meta-text'>
+        {[receiver, mobile].filter(Boolean).join(' · ')}
+      </Text>
+    </View>
+    <View className='order-merchant-meta' style={{ marginTop: '8rpx' }}>
+      <Text className='order-merchant-meta-text'>{`${region} ${street}`.trim()}</Text>
+    </View>
+  </View>
+}
+
+function DeliveryProofCard({ order }: { order: ConsumerTradeOrderRead }) {
+  if (!order.delivery_proof_url) return null
+  let fullUrl = ''
+  let thumbUrl = ''
+  try { fullUrl = assetUrl(order.delivery_proof_url) } catch { fullUrl = '' }
+  try { thumbUrl = assetUrl(order.delivery_proof_thumb_url ?? order.delivery_proof_url) } catch { thumbUrl = fullUrl }
+  if (!fullUrl) return null
+  return <View className='order-pending-card'>
+    <View className='order-merchant-title-row' style={{ marginBottom: '12rpx' }}>
+      <Text className='order-merchant-name'>送货上门拍照凭证</Text>
+      <Text className='order-merchant-badge order-merchant-badge--open'>拍照自动核销</Text>
+    </View>
+    <View className='order-merchant-meta' style={{ marginBottom: '14rpx' }}>
+      <Text className='order-merchant-meta-text'>商家送达后拍摄的留证照片，点击可查看大图</Text>
+    </View>
+    <Image
+      src={thumbUrl}
+      mode='aspectFill'
+      webp
+      style={{ width: '240rpx', height: '180rpx', borderRadius: '14rpx' }}
+      onClick={() => {
+        void Taro.previewImage({ current: fullUrl, urls: [fullUrl] })
+      }}
+    />
+  </View>
+}
+
 function PendingOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderRead; refreshOrder: () => Promise<unknown> }) {
   const { pay, attempt, blocked, notice, statusText, buttonText } = useOrderPayment(order.id, refreshOrder)
   const deadlineTime = formatHourMinute(order.expires_at)
-  const showFreight = order.fulfillment_mode !== 'local' || Number(order.freight_amount) > 0
+  const showFreight = !isMerchantVoucherOrder(order) || Number(order.freight_amount) > 0
   const descModifier = attempt?.status === 'succeeded'
     ? ' order-pay-method-desc--success'
     : attempt?.status === 'created' || attempt?.status === 'unknown'
@@ -234,7 +289,8 @@ function PendingOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrder
       </View>
     </View>
 
-    {order.fulfillment_mode === 'local' && <PendingMerchantCard order={order} />}
+    <OrderDeliveryAddressCard order={order} />
+    {isMerchantVoucherOrder(order) && <PendingMerchantCard order={order} />}
 
     <View className='order-pending-card'>
       {order.items.map((item) => {
@@ -518,8 +574,13 @@ function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderR
               </View>
             )}
             <View className='order-voucher-hint'>
-              <View>到店出示二维码，商家扫码即可核销</View>
-              <View>请勿提前泄露给他人</View>
+              {order.fulfillment_mode === 'home_delivery' ? <>
+                <View>商家送货上门后出示二维码扫码核销</View>
+                <View>若您不在家，商家送达后将拍照自动核销</View>
+              </> : <>
+                <View>到店出示二维码，商家扫码即可核销</View>
+                <View>请勿提前泄露给他人</View>
+              </>}
             </View>
           </View>
         </View>
@@ -530,12 +591,18 @@ function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderR
 
         <View className='order-voucher-meta'>
           <View className='order-voucher-row'>
+            <Text className='order-voucher-label'>订单类型</Text>
+            <Text className='order-voucher-value'>{order.fulfillment_mode === 'home_delivery' ? '送货上门（免运费）' : '到店核销'}</Text>
+          </View>
+          <View className='order-voucher-row'>
             <Text className='order-voucher-label'>有效期至</Text>
             <Text className='order-voucher-value'>{voucher ? formatDateTimeMinute(voucher.expires_at) : '加载中…'}</Text>
           </View>
           <View className='order-voucher-row'>
             <Text className='order-voucher-label'>核销方式</Text>
-            <Text className='order-voucher-value'>商家扫码 · 整单一次核销</Text>
+            <Text className='order-voucher-value'>
+              {order.fulfillment_mode === 'home_delivery' ? '上门扫码或不在家拍照核销' : '商家扫码 · 整单一次核销'}
+            </Text>
           </View>
           <View className='order-voucher-row'>
             <Text className='order-voucher-label'>核销状态</Text>
@@ -570,6 +637,7 @@ function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderR
     </View>
 
     <View className='order-verify-body'>
+      <OrderDeliveryAddressCard order={order} />
       <VerifyMerchantCard order={order} />
 
       <View className='order-pending-card'>
@@ -703,8 +771,12 @@ function CompletedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
                 <Icon name='Check' size={60} />
               </View>
             </View>
-            <View className='order-completed-title'>订单已核销</View>
-            <View className='order-completed-sub'>感谢光临，期待您再次到店</View>
+            <View className='order-completed-title'>
+              {order.fulfillment_mode === 'home_delivery' ? '已送达并核销' : '订单已核销'}
+            </View>
+            <View className='order-completed-sub'>
+              {order.fulfillment_mode === 'home_delivery' ? '商品已送达，感谢您的惠顾' : '感谢光临，期待您再次到店'}
+            </View>
           </View>
         </View>
 
@@ -714,12 +786,18 @@ function CompletedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
 
         <View className='order-voucher-meta'>
           <View className='order-voucher-row'>
+            <Text className='order-voucher-label'>订单类型</Text>
+            <Text className='order-voucher-value'>{order.fulfillment_mode === 'home_delivery' ? '送货上门（免运费）' : '到店核销'}</Text>
+          </View>
+          <View className='order-voucher-row'>
             <Text className='order-voucher-label'>核销时间</Text>
             <Text className='order-voucher-value'>{formatDateTimeMinute(redeemedTime)}</Text>
           </View>
           <View className='order-voucher-row'>
             <Text className='order-voucher-label'>核销方式</Text>
-            <Text className='order-voucher-value'>商家扫码 · 整单一次核销</Text>
+            <Text className='order-voucher-value'>
+              {order.redemption_method === 'photo_delivery' ? '拍照送达 · 自动核销' : '商家扫码 · 整单一次核销'}
+            </Text>
           </View>
           <View className='order-voucher-row'>
             <Text className='order-voucher-label'>核销状态</Text>
@@ -747,6 +825,8 @@ function CompletedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
     </View>
 
     <View className='order-verify-body'>
+      <DeliveryProofCard order={order} />
+      <OrderDeliveryAddressCard order={order} />
       <VerifyMerchantCard order={order} />
 
       <View className='order-pending-card'>
@@ -846,7 +926,7 @@ function CancelledOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
   })
 
   const cancelledTime = order.cancelled_at ?? order.expires_at ?? order.created_at
-  const showFreight = order.fulfillment_mode !== 'local' || Number(order.freight_amount) > 0
+  const showFreight = !isMerchantVoucherOrder(order) || Number(order.freight_amount) > 0
 
   return <View className='order-verify-page'>
     <View className='order-cancelled-hero'>
@@ -906,7 +986,8 @@ function CancelledOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
     </View>
 
     <View className='order-verify-body'>
-      {order.fulfillment_mode === 'local' && <VerifyMerchantCard order={order} />}
+      <OrderDeliveryAddressCard order={order} />
+      {isMerchantVoucherOrder(order) && <VerifyMerchantCard order={order} />}
 
       <View className='order-pending-card'>
         {order.items.map((item) => {
@@ -1111,7 +1192,8 @@ function RefundedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
         </View>
       </View>
 
-      {order.fulfillment_mode === 'local' && <VerifyMerchantCard order={order} />}
+      <OrderDeliveryAddressCard order={order} />
+      {isMerchantVoucherOrder(order) && <VerifyMerchantCard order={order} />}
 
       <View className='order-pending-card'>
         {order.items.map((item) => {
@@ -1226,7 +1308,7 @@ function showOrderErrorModal(title: string, error: unknown, fallback: string) {
 
 function Summary({ order }: { order: ConsumerTradeOrderRead }) {
   const tone = order.display_status === 'delivered' || order.display_status === 'refund_completed' ? 'success' : order.display_status === 'awaiting_fulfillment' ? 'warning' : order.display_status === 'cancelled' ? '' : 'info'
-  return <><View className='trade-row spread'><Text className={`label label-${tone}`}>{order.fulfillment_mode === 'local' && order.display_status === 'awaiting_delivery' ? '待到店核销' : statusLabel[order.display_status]}</Text><Text className='muted'>{order.created_at.slice(0, 10)}</Text></View>{order.items.map((item) => <View className='order-line' key={item.id}><View>{item.product_name}</View><View className='muted'>{Object.values(item.specifications).join(' / ') || '默认规格'} · {item.quantity} 件</View><View>¥{item.unit_price} / 件</View></View>)}<View className='trade-row spread'><Text>订单金额</Text><Text className='price-small'>¥{order.order_gross_amount}</Text></View></>
+  return <><View className='trade-row spread'><Text className={`label label-${tone}`}>{order.fulfillment_mode === 'home_delivery' && order.display_status === 'awaiting_delivery' ? '待送货核销' : order.fulfillment_mode === 'local' && order.display_status === 'awaiting_delivery' ? '待到店核销' : statusLabel[order.display_status]}</Text><Text className='muted'>{order.created_at.slice(0, 10)}</Text></View>{order.items.map((item) => <View className='order-line' key={item.id}><View>{item.product_name}</View><View className='muted'>{Object.values(item.specifications).join(' / ') || '默认规格'} · {item.quantity} 件</View><View>¥{item.unit_price} / 件</View></View>)}<View className='trade-row spread'><Text>订单金额</Text><Text className='price-small'>¥{order.order_gross_amount}</Text></View></>
 }
 
 function OrderListMerchantLogo({ logoUrl, name }: { logoUrl: string | null; name: string }) {
@@ -1259,14 +1341,18 @@ function OrderListCard({
   onReorder: (order: ConsumerTradeOrderRead) => void
 }) {
   const merchant = extractMerchantSnapshot(order)
-  const merchantName = merchant?.name || '到店消费'
+  const merchantName = merchant?.name || (order.fulfillment_mode === 'home_delivery' ? '送货上门' : '到店消费')
   const isPending = order.status === 'pending_payment'
-  const isVerify = order.fulfillment_mode === 'local' && order.display_status === 'awaiting_delivery'
+  const isVerify = isMerchantVoucherOrder(order) && order.display_status === 'awaiting_delivery'
   const isDone = order.display_status === 'delivered'
   const isRefunded = order.display_status === 'refund_completed'
   const isCancelled = order.display_status === 'cancelled'
   const isMutedAmount = isCancelled || isRefunded
-  const statusText = isVerify ? '待核销' : statusLabel[order.display_status]
+  const statusText = isVerify
+    ? (order.fulfillment_mode === 'home_delivery' ? '送货上门 · 待核销' : '待核销')
+    : order.fulfillment_mode === 'home_delivery'
+      ? `送货上门 · ${statusLabel[order.display_status]}`
+      : statusLabel[order.display_status]
   const statusModifier = isPending
     ? 'order-card-status--pending'
     : isVerify || isRefunded
@@ -1567,10 +1653,10 @@ function Detail() {
   if (order.status === 'pending_payment') {
     return <PendingOrderDetail order={order} refreshOrder={refreshOrder} />
   }
-  if (order.fulfillment_mode === 'local' && order.status === 'paid' && order.display_status === 'awaiting_delivery') {
+  if (isMerchantVoucherOrder(order) && order.status === 'paid' && order.display_status === 'awaiting_delivery') {
     return <VerifyOrderDetail order={order} refreshOrder={refreshOrder} />
   }
-  if (order.fulfillment_mode === 'local' && order.status === 'paid' && order.display_status === 'delivered') {
+  if (isMerchantVoucherOrder(order) && order.status === 'paid' && order.display_status === 'delivered') {
     return <CompletedOrderDetail order={order} />
   }
   if (order.status === 'cancelled') {
@@ -1584,12 +1670,12 @@ function Detail() {
   const fulfillment = order.fulfillment
   return <View className='page'><View className='title'>订单详情</View>{receipt.error && <QueryState title='收货结果未确认，请刷新履约事实' error={receipt.error} />}
     <View className='surface'><Summary order={order} /></View>
-    {order.fulfillment_mode === 'local' && order.status === 'paid' && <Voucher orderId={order.id} />}
-    {order.fulfillment_mode === 'local' && <View className='surface'><View>成交总额 ¥{order.order_gross_amount}</View><View>积分抵扣 {order.points_deduction} 积分</View><View>微信应付 ¥{order.total_amount}</View><View className='note'>未核销可随时申请整单自动退款，成交确认七天未使用自动退款。</View></View>}
+    {isMerchantVoucherOrder(order) && order.status === 'paid' && <Voucher orderId={order.id} />}
+    {isMerchantVoucherOrder(order) && <View className='surface'><View>成交总额 ¥{order.order_gross_amount}</View><View>积分抵扣 {order.points_deduction} 积分</View><View>微信应付 ¥{order.total_amount}</View><View className='note'>未核销可随时申请整单自动退款，成交确认七天未使用自动退款。</View></View>}
     {address && <View className='surface'><View className='section-title'>收货信息</View><View>{addressText('receiver_name')} · {addressText('mobile')}</View><View className='muted'>{addressText('province')}{addressText('city')}{addressText('district')}{addressText('street_address')}</View></View>}
-    {fulfillment && <View className='surface'><View className='section-title'>{order.fulfillment_mode === 'local' ? '到店消费' : order.product_type === 'physical' ? '配送与履约' : '虚拟交付'}</View><View>{order.fulfillment_mode === 'local' && order.display_status === 'awaiting_delivery' ? '待到店核销' : statusLabel[order.display_status]}</View>{fulfillment.carrier && <View className='muted'>承运人：{fulfillment.carrier}</View>}{fulfillment.tracking_number && <><View className='muted wrap'>运单号：{fulfillment.tracking_number}</View><Button fill='outline' onClick={() => { void Taro.setClipboardData({ data: fulfillment.tracking_number ?? '' }) }}>复制运单号</Button><View className='muted'>暂不提供实时物流轨迹</View></>}{fulfillment.shipped_at && <View className='muted'>发货时间：{new Date(fulfillment.shipped_at).toLocaleString()}</View>}{fulfillment.delivered_at && <View className='muted'>完成时间：{new Date(fulfillment.delivered_at).toLocaleString()}</View>}{order.fulfillment_mode !== 'local' && order.product_type === 'virtual' && fulfillment.status === 'delivered' && fulfillment.delivery_reference && <View className='wrap'>交付信息：{fulfillment.delivery_reference}</View>}{fulfillment.auto_confirm_at && fulfillment.status === 'shipped' && <View className='note'>预计自动确认：{new Date(fulfillment.auto_confirm_at).toLocaleString()}，实际结果以服务端为准</View>}</View>}
+    {fulfillment && <View className='surface'><View className='section-title'>{order.fulfillment_mode === 'home_delivery' ? '送货上门' : order.fulfillment_mode === 'local' ? '到店消费' : order.product_type === 'physical' ? '配送与履约' : '虚拟交付'}</View><View>{isMerchantVoucherOrder(order) && order.display_status === 'awaiting_delivery' ? (order.fulfillment_mode === 'home_delivery' ? '待送货核销' : '待到店核销') : statusLabel[order.display_status]}</View>{fulfillment.carrier && <View className='muted'>承运人：{fulfillment.carrier}</View>}{fulfillment.tracking_number && <><View className='muted wrap'>运单号：{fulfillment.tracking_number}</View><Button fill='outline' onClick={() => { void Taro.setClipboardData({ data: fulfillment.tracking_number ?? '' }) }}>复制运单号</Button><View className='muted'>暂不提供实时物流轨迹</View></>}{fulfillment.shipped_at && <View className='muted'>发货时间：{new Date(fulfillment.shipped_at).toLocaleString()}</View>}{fulfillment.delivered_at && <View className='muted'>完成时间：{new Date(fulfillment.delivered_at).toLocaleString()}</View>}{!isMerchantVoucherOrder(order) && order.product_type === 'virtual' && fulfillment.status === 'delivered' && fulfillment.delivery_reference && <View className='wrap'>交付信息：{fulfillment.delivery_reference}</View>}{fulfillment.auto_confirm_at && fulfillment.status === 'shipped' && <View className='note'>预计自动确认：{new Date(fulfillment.auto_confirm_at).toLocaleString()}，实际结果以服务端为准</View>}</View>}
     {order.paid_at && <View className='surface'><View className='section-title'>成交事实</View><View className='muted'>{order.settlement_kind === 'zero_amount' ? '服务端零金额成交，无渠道付款' : '服务端已确认成交'} · {new Date(order.paid_at).toLocaleString()}</View></View>}
-    <View className='surface'><View className='trade-row spread'><Text>商品金额</Text><Text>¥{order.items_amount}</Text></View>{(order.fulfillment_mode !== 'local' || Number(order.freight_amount) > 0) && <View className='trade-row spread'><Text>运费</Text><Text>¥{order.freight_amount}</Text></View>}<View className='field-label'>订单号</View><View className='muted wrap'>{order.id}</View><View className='muted'>创建时间 {new Date(order.created_at).toLocaleString()}</View>{order.settlement_kind === 'zero_amount' && <View className='note'>零金额订单由服务端确认成交</View>}</View>
+    <View className='surface'><View className='trade-row spread'><Text>商品金额</Text><Text>¥{order.items_amount}</Text></View>{(!isMerchantVoucherOrder(order) || Number(order.freight_amount) > 0) && <View className='trade-row spread'><Text>运费</Text><Text>¥{order.freight_amount}</Text></View>}<View className='field-label'>订单号</View><View className='muted wrap'>{order.id}</View><View className='muted'>创建时间 {new Date(order.created_at).toLocaleString()}</View>{order.settlement_kind === 'zero_amount' && <View className='note'>零金额订单由服务端确认成交</View>}</View>
     {order.can_confirm_receipt && <Button block disabled={receipt.isPending} loading={receipt.isPending} onClick={() => receipt.mutate()}>确认收货</Button>}
     {order.status === 'paid' && order.settlement_kind === 'channel' && fulfillment && ['shipped', 'delivered'].includes(fulfillment.status) && <WechatReceipt orderId={order.id} />}
     {order.can_refund && <Button block fill='outline' onClick={() => { void Taro.navigateTo({ url: `/subpackages/service/refund-apply/index?orderId=${order.id}` }) }}>申请整单退款</Button>}

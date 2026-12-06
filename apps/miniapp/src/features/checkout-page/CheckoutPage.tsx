@@ -2,8 +2,15 @@ import { modalColors } from '@/styles/colors'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { Button as NativeButton, Image, Input, Text, View } from '@tarojs/components'
-import { useMutation } from '@tanstack/react-query'
-import type { CheckoutQuote, ResponseModelCheckoutQuote, ResponseModelNoneType, ResponseModelOrderRead } from '@pinjie/api-client'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import type {
+  AddressRead,
+  CheckoutQuote,
+  ResponseModelCheckoutQuote,
+  ResponseModelListAddressRead,
+  ResponseModelNoneType,
+  ResponseModelOrderRead,
+} from '@pinjie/api-client'
 import { AuthGate } from '@/components/AuthGate'
 import { Icon } from '@/components/Icon'
 import { QueryState } from '@/components/QueryState'
@@ -19,6 +26,7 @@ import {
   saveCheckoutSession,
 } from '@/features/checkout'
 import type { CheckoutSession } from '@/features/checkout'
+import { DeliveryAddressCard } from './DeliveryAddressCard'
 import './checkout.scss'
 
 function formatInteger(value: string | number): string {
@@ -100,7 +108,13 @@ function Content() {
 
   const preview = useMutation({ mutationFn: async ({ targetSession, autoMax }: { targetSession: CheckoutSession; autoMax: boolean }) => {
     const seq = ++quoteSeq.current
-    const initialRequest = { ...targetSession.request, address_id: null, points_to_use: targetSession.request.points_to_use ?? 0 }
+    const targetMode = targetSession.request.fulfillment_mode === 'home_delivery' ? 'home_delivery' : 'local'
+    const initialRequest = {
+      ...targetSession.request,
+      fulfillment_mode: targetMode as 'local' | 'home_delivery',
+      address_id: targetMode === 'home_delivery' ? (targetSession.request.address_id ?? null) : null,
+      points_to_use: targetSession.request.points_to_use ?? 0,
+    }
     let result = await privateRequest<ResponseModelCheckoutQuote>('/checkout/preview', { method: 'POST', data: initialRequest })
     if (session.epoch !== sessionScope() || seq !== quoteSeq.current) return
     let didAutoMax = false
@@ -123,6 +137,16 @@ function Content() {
   } })
   const previewMutate = preview.mutate
 
+  const fulfillmentMode: 'local' | 'home_delivery' =
+    checkoutSession?.request.fulfillment_mode === 'home_delivery' ? 'home_delivery' : 'local'
+
+  const addressesQuery = useQuery({
+    queryKey: ['private', 'addresses', session.epoch],
+    enabled: !!checkoutSession && fulfillmentMode === 'home_delivery',
+    gcTime: 0,
+    queryFn: ({ signal }) => privateRequest<ResponseModelListAddressRead>('/addresses', { signal }),
+  })
+
   const scheduleQuote = useCallback((nextSession: CheckoutSession, immediate: boolean) => {
     clearDebounce()
     if (immediate) {
@@ -138,9 +162,18 @@ function Content() {
   const restoreSession = useCallback(() => {
     if (userId) clearLegacyDraft(userId)
     const stored = loadCheckoutSession(userId)
-    const restored = stored && stored.request.address_id
-      ? { ...stored, request: { ...stored.request, address_id: null, quote_fingerprint: null } }
-      : stored
+    const normalizedMode: 'local' | 'home_delivery' =
+      stored?.request.fulfillment_mode === 'home_delivery' ? 'home_delivery' : 'local'
+    const restored = stored
+      ? {
+        ...stored,
+        request: {
+          ...stored.request,
+          fulfillment_mode: normalizedMode,
+          address_id: normalizedMode === 'home_delivery' ? (stored.request.address_id ?? null) : null,
+        },
+      }
+      : null
     if (restored && restored !== stored) saveCheckoutSession(restored)
     setCheckoutSession(restored)
     setPointsText(String(restored?.request.points_to_use ?? 0))
@@ -208,6 +241,9 @@ function Content() {
       if (!checkoutSession || !quote || !checkoutSession.request.quote_fingerprint) {
         throw new Error('正在核算应付金额，请稍候再提交')
       }
+      if (checkoutSession.request.fulfillment_mode === 'home_delivery' && !checkoutSession.request.address_id) {
+        throw new Error('请先保存或选择收货地址后再提交订单')
+      }
       let activeSession = checkoutSession
       // 仅当之前已用原请求号发过下单请求，且用户随后改过积分或发生冲突时，才申请新的幂等号
       if (needFreshIntent.current) {
@@ -272,10 +308,59 @@ function Content() {
     showErrorModal('订单提交未完成', error)
   } })
 
-  function markPointsChanged() {
+  function markRequestChanged() {
     if (attemptedRequestId.current) needFreshIntent.current = true
     if (submit.isError) submit.reset()
   }
+
+  function handleChangeFulfillmentMode(nextMode: 'local' | 'home_delivery') {
+    if (!checkoutSession || preview.isPending || submit.isPending || finished) return
+    if (nextMode === 'home_delivery' && (!quote || !quote.home_delivery_eligible)) return
+    clearDebounce()
+    quoteSeq.current += 1
+    markRequestChanged()
+    const cachedAddresses = addressesQuery.data ?? []
+    const defaultAddr = cachedAddresses.find((item) => item.is_default) ?? cachedAddresses[0] ?? null
+    const nextAddressId = nextMode === 'home_delivery'
+      ? (checkoutSession.request.address_id ?? defaultAddr?.id ?? null)
+      : null
+    const next: CheckoutSession = {
+      ...checkoutSession,
+      request: {
+        ...checkoutSession.request,
+        fulfillment_mode: nextMode,
+        address_id: nextAddressId,
+        quote_fingerprint: null,
+      },
+    }
+    saveCheckoutSession(next)
+    setCheckoutSession(next)
+    setQuote(null)
+    previewMutate({ targetSession: next, autoMax: false })
+  }
+
+  const handleSelectAddress = useCallback((address: AddressRead) => {
+    if (!checkoutSession || submit.isPending || finished) return
+    if (checkoutSession.request.fulfillment_mode === 'home_delivery' && checkoutSession.request.address_id === address.id && quote?.address_id === address.id) {
+      return
+    }
+    clearDebounce()
+    quoteSeq.current += 1
+    if (attemptedRequestId.current) needFreshIntent.current = true
+    const next: CheckoutSession = {
+      ...checkoutSession,
+      request: {
+        ...checkoutSession.request,
+        fulfillment_mode: 'home_delivery',
+        address_id: address.id,
+        quote_fingerprint: null,
+      },
+    }
+    saveCheckoutSession(next)
+    setCheckoutSession(next)
+    setQuote(null)
+    previewMutate({ targetSession: next, autoMax: false })
+  }, [checkoutSession, clearDebounce, finished, previewMutate, quote?.address_id, submit.isPending])
 
   function changePoints(value: string) {
     clearDebounce()
@@ -283,7 +368,7 @@ function Content() {
     setAutoFilledMax(false)
     setPointsHint('')
     if (!checkoutSession || submit.isPending || finished) return
-    markPointsChanged()
+    markRequestChanged()
     setQuote(null)
     if (value === '') {
       setPointsText('')
@@ -304,7 +389,7 @@ function Content() {
     setPointsText(normalized)
     const next: CheckoutSession = {
       ...checkoutSession,
-      request: { ...checkoutSession.request, points_to_use: parsed, address_id: null, quote_fingerprint: null },
+      request: { ...checkoutSession.request, points_to_use: parsed, quote_fingerprint: null },
     }
     saveCheckoutSession(next)
     setCheckoutSession(next)
@@ -314,12 +399,12 @@ function Content() {
   function commitPointsOnBlur() {
     if (!checkoutSession || submit.isPending || finished) return
     if (pointsText.trim() === '') {
-      markPointsChanged()
+      markRequestChanged()
       setPointsText('0')
       setPointsHint('')
       const next: CheckoutSession = {
         ...checkoutSession,
-        request: { ...checkoutSession.request, points_to_use: 0, address_id: null, quote_fingerprint: null },
+        request: { ...checkoutSession.request, points_to_use: 0, quote_fingerprint: null },
       }
       saveCheckoutSession(next)
       setCheckoutSession(next)
@@ -336,13 +421,13 @@ function Content() {
     if (!checkoutSession || preview.isPending || submit.isPending || finished) return
     clearDebounce()
     quoteSeq.current += 1
-    markPointsChanged()
+    markRequestChanged()
     setAutoFilledMax(false)
     setPointsHint('')
     setPointsText(String(points))
     const next: CheckoutSession = {
       ...checkoutSession,
-      request: { ...checkoutSession.request, points_to_use: points, address_id: null, quote_fingerprint: null },
+      request: { ...checkoutSession.request, points_to_use: points, quote_fingerprint: null },
     }
     saveCheckoutSession(next)
     setCheckoutSession(next)
@@ -360,7 +445,8 @@ function Content() {
     ? quote.items.reduce((sum, line) => sum + line.quantity, 0)
     : checkoutSession.request.items.reduce((sum, line) => sum + line.quantity, 0)
   const payableParts = quote ? splitMoney(quote.total_amount) : null
-  const submitDisabled = busy || !quote
+  const missingDeliveryAddress = fulfillmentMode === 'home_delivery' && !checkoutSession.request.address_id
+  const submitDisabled = busy || !quote || missingDeliveryAddress
 
   const pointsStatusText = preview.isPending
     ? '核算中…'
@@ -384,11 +470,27 @@ function Content() {
         preview.mutate({ targetSession: refreshed, autoMax: true })
       }}
     />}
+    <DeliveryAddressCard
+      mode={fulfillmentMode}
+      quote={quote}
+      quotePending={preview.isPending}
+      busy={busy}
+      addresses={addressesQuery.data ?? []}
+      addressesPending={addressesQuery.isPending}
+      addressesError={addressesQuery.error}
+      retryAddresses={() => { void addressesQuery.refetch() }}
+      selectedAddressId={checkoutSession.request.address_id ?? null}
+      onChangeMode={handleChangeFulfillmentMode}
+      onSelectAddress={handleSelectAddress}
+    />
+
     <View className='checkout-card'>
       <View className='checkout-card-head'>
         <View className='checkout-card-title-group'>
           <Text className='checkout-card-title'>结算商品</Text>
-          <Text className='checkout-badge checkout-badge--info'>到店消费</Text>
+          <Text className='checkout-badge checkout-badge--info'>
+            {fulfillmentMode === 'home_delivery' ? '送货上门' : '到店核销'}
+          </Text>
         </View>
         <Text className='checkout-card-count'>共 {totalKinds} 种 {totalPieces} 件</Text>
       </View>
@@ -467,6 +569,10 @@ function Content() {
         <Text className='checkout-summary-label'>商品总额</Text>
         <Text className='checkout-summary-value'>¥{quote.order_gross_amount}</Text>
       </View>
+      {fulfillmentMode === 'home_delivery' && <View className='checkout-summary-row'>
+        <Text className='checkout-summary-label'>配送费</Text>
+        <Text className='checkout-summary-free'>免运费 ¥0.00</Text>
+      </View>}
       <View className='checkout-summary-row'>
         <Text className='checkout-summary-label'>积分抵扣（{formatInteger(quote.points_deduction)} 积分）</Text>
         <Text className={quote.points_deduction > 0 ? 'checkout-summary-deduct' : 'checkout-summary-value'}>
@@ -486,16 +592,28 @@ function Content() {
 
     <View className='checkout-tips'>
       <View className='checkout-tip-item'>
-        <Icon name='Coupon' className='checkout-tip-icon' size={32} />
-        <Text className='checkout-tip-text'>一单一码，到店整单核销；仅同商家商品可一起结算</Text>
+        <Icon name={fulfillmentMode === 'home_delivery' ? 'Transit' : 'Coupon'} className='checkout-tip-icon' size={32} />
+        <Text className='checkout-tip-text'>
+          {fulfillmentMode === 'home_delivery'
+            ? '附近网点免费送货上门，商家上门扫码或不在家拍照核销完成'
+            : '一单一码，到店整单核销；仅同商家商品可一起结算'}
+        </Text>
       </View>
       <View className='checkout-tip-item'>
         <Icon name='Tips' className='checkout-tip-icon' size={32} />
-        <Text className='checkout-tip-text'>金额、积分与库存以提交时实时确认为准</Text>
+        <Text className='checkout-tip-text'>
+          {fulfillmentMode === 'home_delivery'
+            ? '金额、积分与库存以提交时实时确认为准；仅同商家商品可一起结算'
+            : '金额、积分与库存以提交时实时确认为准'}
+        </Text>
       </View>
       <View className='checkout-tip-item'>
         <Icon name='Refund' className='checkout-tip-icon' size={32} />
-        <Text className='checkout-tip-text'>购买成功后，7天无消费自动退款。</Text>
+        <Text className='checkout-tip-text'>
+          {fulfillmentMode === 'home_delivery'
+            ? '购买成功后，7天未核销自动退款；未核销前随时支持整单退款'
+            : '购买成功后，7天无消费自动退款。'}
+        </Text>
       </View>
     </View>
 
@@ -513,7 +631,13 @@ function Content() {
         loading={submit.isPending || preview.isPending}
         onClick={() => submit.mutate()}
       >
-        {submit.isPending ? '正在提交订单…' : preview.isPending ? '正在核算…' : '确认提交订单'}
+        {submit.isPending
+          ? '正在提交订单…'
+          : preview.isPending
+            ? '正在核算…'
+            : missingDeliveryAddress
+              ? '请先保存收货地址'
+              : '确认提交订单'}
       </NativeButton>
     </View>
   </View>

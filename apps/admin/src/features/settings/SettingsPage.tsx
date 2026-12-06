@@ -1,4 +1,5 @@
 import type {
+  AdminHomeDeliverySettingRead,
   AdminRegistrationSettingRead,
   AdminSiteSettingRead,
   SiteSettingPatchIn,
@@ -17,6 +18,7 @@ import {
   Form,
   Image,
   Input,
+  InputNumber,
   Result,
   Select,
   Space,
@@ -37,9 +39,11 @@ import { syncSiteProfileCache } from "@/lib/site-brand";
 
 type SiteFormValues = Pick<SiteSettingPatchIn, "name" | "title" | "keywords" | "description">;
 type RegistrationFormValues = { enabled: boolean };
+type HomeDeliveryFormValues = { min_order_amount: string | number };
 
 const SITE_QUERY_KEY = ["settings", "site"] as const;
 const REGISTRATION_QUERY_KEY = ["settings", "registration"] as const;
+const HOME_DELIVERY_QUERY_KEY = ["settings", "home-delivery"] as const;
 const LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 function isRevisionConflict(error: unknown): boolean {
@@ -51,7 +55,8 @@ function SettingMeta({
 }: {
   data:
     | Pick<AdminSiteSettingRead, "updated_at" | "updated_by">
-    | Pick<AdminRegistrationSettingRead, "updated_at" | "updated_by">;
+    | Pick<AdminRegistrationSettingRead, "updated_at" | "updated_by">
+    | Pick<AdminHomeDeliverySettingRead, "updated_at" | "updated_by">;
 }) {
   return (
     <Typography.Text type="secondary" className="settings-meta">
@@ -396,11 +401,140 @@ function RegistrationSettingsTab({ canUpdate, miniapp = false }: { canUpdate: bo
   );
 }
 
+function HomeDeliverySettingsTab({ canUpdate }: { canUpdate: boolean }) {
+  const { message } = App.useApp();
+  const [form] = Form.useForm<HomeDeliveryFormValues>();
+  const queryClient = useQueryClient();
+  const [dirty, setDirty] = useState(false);
+  const [hydratedRevision, setHydratedRevision] = useState<number>();
+  const [conflict, setConflict] = useState(false);
+  const query = useQuery({ queryKey: HOME_DELIVERY_QUERY_KEY, queryFn: adminApi.homeDeliverySetting });
+
+  useEffect(() => {
+    if (query.data && hydratedRevision === undefined) {
+      form.setFieldsValue({ min_order_amount: query.data.min_order_amount });
+      setHydratedRevision(query.data.revision);
+    }
+  }, [query.data, hydratedRevision, form]);
+
+  const save = useMutation({
+    mutationFn: async (values: HomeDeliveryFormValues) => {
+      if (hydratedRevision === undefined) throw new Error("送货上门设置尚未加载");
+      const raw = String(values.min_order_amount ?? "").trim();
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 999999999.99) {
+        throw new Error("请输入 0.00 至 999999999.99 之间的合法金额");
+      }
+      return adminApi.updateHomeDeliverySetting({
+        revision: hydratedRevision,
+        min_order_amount: parsed.toFixed(2),
+      });
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(HOME_DELIVERY_QUERY_KEY, data);
+      form.setFieldsValue({ min_order_amount: data.min_order_amount });
+      setHydratedRevision(data.revision);
+      setDirty(false);
+      setConflict(false);
+      message.success("送货上门设置已保存");
+    },
+    onError: (error) => {
+      if (isRevisionConflict(error)) setConflict(true);
+      else message.error(errorMessage(error));
+    },
+  });
+
+  const loadLatest = async () => {
+    const result = await query.refetch();
+    if (result.isSuccess) {
+      form.setFieldsValue({ min_order_amount: result.data.min_order_amount });
+      setHydratedRevision(result.data.revision);
+      setDirty(false);
+      setConflict(false);
+    }
+  };
+
+  return (
+    <>
+      <QueryState
+        loading={query.isLoading}
+        error={query.error ? errorMessage(query.error) : undefined}
+        onRetry={() => void query.refetch()}
+      />
+      {!query.isLoading && !query.error && query.data ? (
+        <div className="settings-form-shell">
+          {!canUpdate && <Alert showIcon type="info" title="当前账号只有查看权限，送货上门起送金额不可修改。" />}
+          {conflict && <RevisionConflict onReload={() => void loadLatest()} />}
+          <Form
+            form={form}
+            layout="vertical"
+            className="settings-form"
+            disabled={!canUpdate || save.isPending}
+            onFieldsChange={() => setDirty(true)}
+            onFinish={(values) => save.mutate(values)}
+          >
+            <Form.Item
+              label="送货上门最低起送金额（元）"
+              name="min_order_amount"
+              extra="按订单积分抵扣前的商品总额判断是否达到门槛；设为 0.00 表示不限制最低金额。附近网点送货上门统一免运费。"
+              rules={[
+                { required: true, message: "请输入送货上门最低起送金额" },
+                {
+                  validator: (_, value: string | number | undefined) => {
+                    const num = Number(value);
+                    if (value === undefined || value === "" || !Number.isFinite(num) || num < 0) {
+                      return Promise.reject(new Error("最低起送金额不能小于 0"));
+                    }
+                    if (num > 999999999.99) {
+                      return Promise.reject(new Error("最低起送金额不能超过 999999999.99"));
+                    }
+                    return Promise.resolve();
+                  },
+                },
+              ]}
+            >
+              <InputNumber<string>
+                stringMode
+                min="0.00"
+                max="999999999.99"
+                step="1"
+                precision={2}
+                prefix="¥"
+                style={{ width: 260 }}
+                placeholder="例如：50.00"
+              />
+            </Form.Item>
+            <Alert
+              showIcon
+              type="info"
+              title="规则说明"
+              description="小程序结算页会实时读取此金额：订单商品总额未达门槛时，「送货上门」选项置灰不可选并提示本门槛金额与差额；达标后用户可切换送货上门并填写或选择收货地址。支付成功后商家上门扫码核销，用户不在家时支持商家实拍送达照片自动核销。"
+            />
+            <Flex align="center" justify="space-between" gap={16} wrap="wrap">
+              <SettingMeta data={query.data} />
+              <Button
+                type="primary"
+                htmlType="submit"
+                icon={<SaveOutlined />}
+                loading={save.isPending}
+                disabled={!canUpdate || !dirty || conflict}
+              >
+                保存设置
+              </Button>
+            </Flex>
+          </Form>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export function SettingsPage() {
   const admin = useCurrentAdmin();
   const canReadSite = canAccess(admin, "settings:site:read");
   const canReadRegistration = canAccess(admin, "settings:registration:read");
   const canReadMiniapp = canAccess(admin, "settings:miniapp-registration:read");
+  const canReadHomeDelivery = canAccess(admin, "settings:home-delivery:read");
   const items = useMemo(
     () => [
       ...(canReadSite
@@ -410,8 +544,11 @@ export function SettingsPage() {
         ? [{ key: "registration", label: "注册设置", children: <RegistrationSettingsTab canUpdate={canAccess(admin, "settings:registration:update")} /> }]
         : []),
       ...(canReadMiniapp ? [{ key: "miniapp-registration", label: "小程序建号", children: <RegistrationSettingsTab miniapp canUpdate={canAccess(admin, "settings:miniapp-registration:update")} /> }] : []),
+      ...(canReadHomeDelivery
+        ? [{ key: "home-delivery", label: "送货上门", children: <HomeDeliverySettingsTab canUpdate={canAccess(admin, "settings:home-delivery:update")} /> }]
+        : []),
     ],
-    [admin, canReadRegistration, canReadSite, canReadMiniapp],
+    [admin, canReadRegistration, canReadSite, canReadMiniapp, canReadHomeDelivery],
   );
 
   if (items.length === 0) {
@@ -419,7 +556,7 @@ export function SettingsPage() {
   }
 
   return (
-    <PageFrame title="系统设置" description="管理站点资料、既有注册策略与微信小程序首次建号策略。">
+    <PageFrame title="系统设置" description="管理站点资料、既有注册策略、微信小程序首次建号策略与送货上门门槛。">
       <Tabs items={items} destroyOnHidden={false} />
     </PageFrame>
   );

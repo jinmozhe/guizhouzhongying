@@ -43,6 +43,7 @@ from app.services.local_commerce_schemas import (
     PublicMerchantRead,
     ReceivableRead,
     RedemptionConfirmInput,
+    RedemptionPhotoConfirmInput,
     RedemptionPreviewInput,
     RedemptionPreviewRead,
     SettlementCreate,
@@ -312,6 +313,21 @@ async def redemption_confirm(
     return success_response(data=await service.confirm(current.user.id, payload), request_id=current_request_id())
 
 
+@router.post(
+    "/merchant/redemptions/photo-confirm",
+    response_model=ResponseModel[VoucherRead],
+    summary="送货上门订单商家拍照自动核销",
+)
+async def redemption_photo_confirm(
+    payload: RedemptionPhotoConfirmInput, service: Redemptions, current: LocalUser
+) -> ResponseModel[VoucherRead]:
+    return success_response(
+        data=await service.photo_confirm(current.user.id, payload),
+        request_id=current_request_id(),
+        message="送达照片核销完成",
+    )
+
+
 @router.get(
     "/merchant/overview",
     response_model=ResponseModel[MerchantOverviewRead],
@@ -324,7 +340,7 @@ async def merchant_overview(service: Redemptions, current: LocalUser) -> Respons
 @router.get(
     "/merchant/pending-orders",
     response_model=ResponseModel[PageResult[MerchantPendingOrderRead]],
-    summary="分页查看本商家待到店核销订单只读备货摘要",
+    summary="分页查看本商家待核销订单（到店核销与送货上门）",
 )
 async def merchant_pending_orders(
     service: Redemptions,
@@ -332,9 +348,15 @@ async def merchant_pending_orders(
     page: Page = 1,
     page_size: PageSize = 20,
     sort: Literal["expiring", "newest"] = "expiring",
+    fulfillment_mode: Annotated[
+        Literal["local", "home_delivery"] | None,
+        Query(description="按订单履约方式筛选：到店核销（local）或送货上门（home_delivery）"),
+    ] = None,
 ) -> ResponseModel[PageResult[MerchantPendingOrderRead]]:
     return success_response(
-        data=await service.pending_orders(current.user.id, page, page_size, sort=sort),
+        data=await service.pending_orders(
+            current.user.id, page, page_size, sort=sort, fulfillment_mode=fulfillment_mode
+        ),
         request_id=current_request_id(),
     )
 

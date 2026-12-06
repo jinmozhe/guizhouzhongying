@@ -242,10 +242,30 @@ class MerchantOrderItemSummaryRead(BaseModel):
     points_deduction: int = Field(default=0, ge=0, description="行分摊抵扣积分")
 
 
+class MerchantDeliveryAddressRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    receiver_name: str = Field(description="收货人姓名")
+    mobile: str = Field(description="收货人联系电话")
+    province: str = Field(default="", description="省份名称")
+    city: str = Field(default="", description="城市名称")
+    district: str = Field(default="", description="区县名称")
+    street_address: str = Field(default="", description="详细街道门牌号")
+    full_address: str = Field(description="拼接后的完整配送地址")
+
+
 class VoucherRead(BaseModel):
     order_id: UUID
     merchant_id: UUID
     status: str
+    fulfillment_mode: Literal["local", "home_delivery"] = Field(
+        default="local", description="订单履约方式：到店核销或送货上门"
+    )
+    redemption_method: Literal["code_scan", "photo_delivery"] | None = Field(
+        default=None, description="核销方式：扫码核销或拍照送达核销"
+    )
+    delivery_proof_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片公开路径")
+    delivery_proof_thumb_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片缩略图路径")
     code: str | None = Field(default=None, repr=False, description="仅买家本人且待核销时返回")
     qr_data_url: str | None = Field(default=None, repr=False, description="仅买家本人待核销凭证的二维码PNG")
     expires_at: datetime
@@ -270,10 +290,22 @@ class RedemptionConfirmInput(RedemptionPreviewInput):
     order_id: UUID
 
 
+class RedemptionPhotoConfirmInput(LocalInput):
+    request_id: UUID = Field(description="拍照送达核销幂等请求号")
+    order_id: UUID = Field(description="待核销的送货上门订单 ID")
+    proof_asset_id: UUID = Field(description="商家刚上传的送达凭证照片资产 ID")
+
+
 class RedemptionPreviewRead(BaseModel):
     order_id: UUID
     merchant_id: UUID
     merchant_name: str
+    fulfillment_mode: Literal["local", "home_delivery"] = Field(
+        default="local", description="订单履约方式：到店核销或送货上门"
+    )
+    delivery_address: MerchantDeliveryAddressRead | None = Field(
+        default=None, description="送货上门订单的收货地址信息，到店核销单为空"
+    )
     items: list[str]
     order_gross_amount: Decimal
     expires_at: datetime
@@ -372,7 +404,9 @@ class MerchantOverviewRead(BaseModel):
     month_redeemed_amount: Decimal = Field(description="本月已核销成交总额")
     total_redeemed_count: int = Field(ge=0, description="累计已核销笔数")
     total_redeemed_amount: Decimal = Field(description="累计已核销成交总额")
-    pending_voucher_count: int = Field(ge=0, description="待到店核销且未过期的订单数")
+    pending_voucher_count: int = Field(ge=0, description="待核销且未过期的订单总数（含到店核销与送货上门）")
+    pending_home_delivery_count: int = Field(default=0, ge=0, description="待送货上门核销且未过期的订单数")
+    pending_local_count: int = Field(default=0, ge=0, description="待到店核销且未过期的订单数")
     unsettled_amount: Decimal = Field(description="待平台对账组批应收总额")
     pending_payout_amount: Decimal = Field(description="已组批待平台线下打款总额")
     paid_amount: Decimal = Field(description="平台已登记线下结清总额")
@@ -384,6 +418,12 @@ class MerchantPendingOrderRead(BaseModel):
 
     order_id: UUID = Field(description="待核销订单标识")
     merchant_id: UUID = Field(description="所属商家标识")
+    fulfillment_mode: Literal["local", "home_delivery"] = Field(
+        default="local", description="订单履约方式：到店核销或送货上门"
+    )
+    delivery_address: MerchantDeliveryAddressRead | None = Field(
+        default=None, description="送货上门订单的收货地址及联系电话，到店核销单恒为空"
+    )
     order_gross_amount: Decimal = Field(description="完整成交总额")
     cash_amount: Decimal = Field(description="消费者微信实付")
     points_deduction: int = Field(ge=0, description="积分抵扣数量")

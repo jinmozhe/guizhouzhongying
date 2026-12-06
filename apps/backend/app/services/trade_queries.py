@@ -1,7 +1,7 @@
 """Authorized, read-only cross-domain projection for the miniapp consumer."""
 
 from collections.abc import Sequence
-from typing import cast
+from typing import Literal, cast
 from uuid import UUID
 
 from sqlalchemy import and_, case, func, select
@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.pagination import PageResult
+from app.db.models import Asset, RedemptionVoucher
 from app.db.models.commerce_lifecycle import Fulfillment, ProductReview, RefundAttempt, RefundRequest
 from app.db.models.order import Order, OrderItem
 from app.domains.lifecycle.schemas import FulfillmentRead, ProductReviewRead, RefundRequestRead
@@ -151,10 +152,32 @@ class ConsumerTradeQueryService:
                 .where(OrderItem.order_id.in_(order_ids), ProductReview.user_id == user_id)
             )
         }
+        voucher_proofs: dict[UUID, tuple[Literal["code_scan", "photo_delivery"] | None, str | None, str | None]] = {}
+        for oid, method_raw, proof_url, proof_thumb_url in (
+            await self.session.execute(
+                select(
+                    RedemptionVoucher.order_id,
+                    RedemptionVoucher.redemption_method,
+                    Asset.url,
+                    Asset.thumb_url,
+                )
+                .outerjoin(Asset, Asset.id == RedemptionVoucher.delivery_proof_asset_id)
+                .where(RedemptionVoucher.order_id.in_(order_ids))
+            )
+        ).all():
+            method = (
+                cast(Literal["code_scan", "photo_delivery"], method_raw)
+                if method_raw in {"code_scan", "photo_delivery"}
+                else None
+            )
+            voucher_proofs[oid] = (method, proof_url, proof_thumb_url)
         result = []
         for order, fulfillment in rows:
             state = display_status(order.status, fulfillment.status if fulfillment is not None else None)
             delivered = order.status == "paid" and state == "delivered"
+            redemption_method, delivery_proof_url, delivery_proof_thumb_url = voucher_proofs.get(
+                order.id, (None, None, None)
+            )
             result.append(
                 ConsumerTradeOrderRead(
                     id=order.id,
@@ -176,6 +199,9 @@ class ConsumerTradeQueryService:
                     created_at=order.created_at,
                     revision=order.revision,
                     acceptance_status=order.acceptance_status,
+                    redemption_method=redemption_method,
+                    delivery_proof_url=delivery_proof_url,
+                    delivery_proof_thumb_url=delivery_proof_thumb_url,
                     items=[OrderItemRead.model_validate(item) for item in items.get(order.id, [])],
                     display_status=state,
                     paid_at=order.paid_at,
@@ -187,7 +213,8 @@ class ConsumerTradeQueryService:
                         state
                         == (
                             "awaiting_shipment"
-                            if order.product_type == "physical" and order.fulfillment_mode != "local"
+                            if order.product_type == "physical"
+                            and order.fulfillment_mode not in {"local", "home_delivery"}
                             else "awaiting_delivery"
                         )
                         and order.id not in blocked

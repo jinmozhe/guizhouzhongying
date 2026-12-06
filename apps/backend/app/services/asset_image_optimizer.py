@@ -49,6 +49,8 @@ class AssetImageOptimizer:
         """结合场景与当前数据库引用关系推断最匹配的图片处理档位。"""
         if asset.scene == "avatar":
             return "avatar"
+        if asset.scene == "delivery_proof":
+            return "delivery_proof"
         if asset.scene == "article":
             return "product_detail"
         is_detail = await session.scalar(

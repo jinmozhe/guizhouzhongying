@@ -13,8 +13,10 @@ from app.core.response import ResponseModel, success_response
 from app.domains.admin.permissions import PermissionCode
 
 from .schemas import (
+    AdminHomeDeliverySettingRead,
     AdminRegistrationSettingRead,
     AdminSiteSettingRead,
+    HomeDeliverySettingPatchIn,
     MiniappRegistrationPatch,
     MiniappRegistrationRead,
     RegistrationSettingPatchIn,
@@ -157,6 +159,38 @@ async def miniapp_registration_update(
     payload: MiniappRegistrationPatch, service: AdminSystemSettingsServiceDependency
 ) -> ResponseModel[MiniappRegistrationRead]:
     return success_response(data=await service.update_miniapp_registration(payload), request_id=current_request_id())
+
+
+@admin_router.get(
+    "/home-delivery",
+    response_model=ResponseModel[AdminHomeDeliverySettingRead],
+    dependencies=[Depends(require_permission(PermissionCode.SETTINGS_HOME_DELIVERY_READ))],
+    summary="获取送货上门设置",
+)
+async def get_home_delivery_setting(
+    service: AdminSystemSettingsServiceDependency,
+) -> ResponseModel[AdminHomeDeliverySettingRead]:
+    return success_response(data=await service.home_delivery_for_admin(), request_id=current_request_id())
+
+
+@admin_router.patch(
+    "/home-delivery",
+    response_model=ResponseModel[AdminHomeDeliverySettingRead],
+    dependencies=[
+        Depends(require_admin_csrf),
+        Depends(require_permission(PermissionCode.SETTINGS_HOME_DELIVERY_UPDATE)),
+    ],
+    summary="更新送货上门设置",
+)
+async def update_home_delivery_setting(
+    payload: HomeDeliverySettingPatchIn,
+    service: AdminSystemSettingsServiceDependency,
+) -> ResponseModel[AdminHomeDeliverySettingRead]:
+    return success_response(
+        data=await service.update_home_delivery(payload),
+        request_id=current_request_id(),
+        message="送货上门设置已保存",
+    )
 
 
 __all__ = ["admin_router", "public_router"]

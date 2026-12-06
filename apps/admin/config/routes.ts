@@ -51,6 +51,7 @@ export default [
     routes: [
       { path: "/membership", redirect: "/membership/users" },
       { path: "/membership/users", name: "用户管理", component: "../features/users/UsersPage", access: "canUsers" },
+      { path: "/membership/addresses", name: "收货地址", component: "../features/users/UserAddressesPage", access: "canUsers" },
       { path: "/membership/members", name: "会员档案", component: "../features/membership/MembersPage", access: "canMembers" },
       { path: "/membership/levels", name: "会员等级", component: "../features/membership/MemberLevelsPage", access: "canMemberLevels" },
       { path: "/membership/prices", name: "会员价格", component: "../features/membership/MemberPricesPage", access: "canMemberPrices" },

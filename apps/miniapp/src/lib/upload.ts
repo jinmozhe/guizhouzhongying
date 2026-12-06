@@ -31,3 +31,25 @@ export function uploadAvatar(filePath: string, accessToken: string, signal: Requ
     signal.addEventListener('abort', abort, { once: true })
   })
 }
+
+export function uploadDeliveryProof(filePath: string, accessToken: string, signal: RequestSignal): Promise<ConsumerAvatarAssetRead> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(new ApiError('上传已取消，结果尚未确认', 'protocol')); return }
+    const task = Taro.uploadFile({
+      url: `${__API_BASE_URL__}/api/v1/assets/upload`,
+      filePath,
+      name: 'file',
+      formData: { scene: 'delivery_proof', image_profile: 'delivery_proof' },
+      timeout: 30_000,
+      header: { Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
+      success(response) {
+        try { resolve(parseAvatarUpload(response.statusCode, response.data)) }
+        catch (error) { reject(error) }
+      },
+      fail() { reject(new ApiError(signal.aborted ? '上传已取消，结果尚未确认' : '送达照片上传未确认，请检查网络', signal.aborted ? 'protocol' : 'network')) },
+      complete() { signal.removeEventListener('abort', abort) },
+    })
+    function abort() { task.abort() }
+    signal.addEventListener('abort', abort, { once: true })
+  })
+}
