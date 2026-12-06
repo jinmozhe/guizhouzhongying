@@ -3,6 +3,7 @@ const routes: Record<string, readonly string[]> = {
   '/pages/home/index': [], '/pages/category/index': [], '/pages/cart/index': [], '/pages/account/index': [],
   '/subpackages/catalog/detail/index': ['id'],
   '/subpackages/account/profile/index': ['onboarding'],
+  '/subpackages/account/addresses/index': [],
   '/subpackages/account/settings/index': [], '/subpackages/account/sessions/index': [], '/subpackages/account/closure/index': [],
   '/subpackages/finance/membership/index': [], '/subpackages/finance/wallets/index': [],
   '/subpackages/finance/ledgers/index': ['type'], '/subpackages/finance/commissions/index': [],
@@ -12,7 +13,7 @@ const routes: Record<string, readonly string[]> = {
   '/subpackages/service/refunds/index': ['orderId'], '/subpackages/service/refund-detail/index': ['id'],
   '/subpackages/service/review/index': ['orderId', 'itemId'],
   '/subpackages/local/redemption/index': [], '/subpackages/local/finance/index': [],
-  '/subpackages/local/settlement-detail/index': ['id'], '/subpackages/local/store/index': [],
+  '/subpackages/local/settlement-detail/index': ['id'], '/subpackages/local/store/index': ['tab', 'mode'],
   '/subpackages/local/property/index': ['tab', 'range'],
 }
 

@@ -48,7 +48,13 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="ck_order_commission_result_snapshot",
         ),
         CheckConstraint(
-            "(fulfillment_mode = 'local' AND merchant_id IS NOT NULL AND address_snapshot IS NULL AND freight_amount = 0) OR (fulfillment_mode = 'legacy' AND points_deduction = 0 AND ((product_type = 'physical' AND address_snapshot IS NOT NULL AND jsonb_typeof(address_snapshot) = 'object') OR (product_type = 'virtual' AND address_snapshot IS NULL)))",
+            "fulfillment_mode IN ('local', 'home_delivery', 'legacy')",
+            name="ck_order_fulfillment_mode",
+        ),
+        CheckConstraint(
+            "(fulfillment_mode = 'local' AND merchant_id IS NOT NULL AND address_snapshot IS NULL AND freight_amount = 0) OR "
+            "(fulfillment_mode = 'home_delivery' AND merchant_id IS NOT NULL AND address_snapshot IS NOT NULL AND jsonb_typeof(address_snapshot) = 'object' AND freight_amount = 0) OR "
+            "(fulfillment_mode = 'legacy' AND points_deduction = 0 AND ((product_type = 'physical' AND address_snapshot IS NOT NULL AND jsonb_typeof(address_snapshot) = 'object') OR (product_type = 'virtual' AND address_snapshot IS NULL)))",
             name="ck_order_address_snapshot",
         ),
         CheckConstraint(
@@ -92,7 +98,7 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     merchant_snapshot: Mapped[dict[str, object] | None] = mapped_column(
         JSONB(none_as_null=True), comment="成交商家公开资料快照"
     )
-    fulfillment_mode: Mapped[str] = mapped_column(String(16), default="legacy", comment="历史履约或到店核销")
+    fulfillment_mode: Mapped[str] = mapped_column(String(16), default="legacy", comment="历史履约、到店核销或送货上门")
     address_snapshot: Mapped[dict[str, object] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True, comment="收货地址快照"
     )

@@ -69,6 +69,7 @@ _SCENE_POLICIES = {
         _IMAGE_MIMES | {"image/gif"},
     ),
     UploadScene.PRODUCT: ScenePolicy(20 * 1024 * 1024, frozenset({"jpg", "jpeg", "png", "webp"}), _IMAGE_MIMES),
+    UploadScene.DELIVERY_PROOF: ScenePolicy(10 * 1024 * 1024, frozenset({"jpg", "jpeg", "png", "webp"}), _IMAGE_MIMES),
     UploadScene.DOCUMENT: ScenePolicy(
         30 * 1024 * 1024,
         frozenset({"pdf", "doc", "docx", "xls", "xlsx"}),
@@ -83,14 +84,16 @@ _SCENE_POLICIES = {
         ),
     ),
 }
-_USER_SCENES = frozenset({UploadScene.AVATAR, UploadScene.ATTACHMENT, UploadScene.TEMP})
+_USER_SCENES = frozenset({UploadScene.AVATAR, UploadScene.DELIVERY_PROOF, UploadScene.ATTACHMENT, UploadScene.TEMP})
 _SCENE_DEFAULT_IMAGE_PROFILE: dict[UploadScene, ImageProfile] = {
     UploadScene.AVATAR: ImageProfile.AVATAR,
     UploadScene.PRODUCT: ImageProfile.PRODUCT_GALLERY,
     UploadScene.ARTICLE: ImageProfile.PRODUCT_DETAIL,
+    UploadScene.DELIVERY_PROOF: ImageProfile.DELIVERY_PROOF,
 }
 _SCENE_ALLOWED_IMAGE_PROFILES: dict[UploadScene, frozenset[ImageProfile]] = {
     UploadScene.AVATAR: frozenset({ImageProfile.AVATAR}),
+    UploadScene.DELIVERY_PROOF: frozenset({ImageProfile.DELIVERY_PROOF}),
     UploadScene.PRODUCT: frozenset(
         {
             ImageProfile.PRODUCT_GALLERY,
@@ -162,7 +165,10 @@ class AssetService:
                 code=ErrorCode.ASSET_TYPE_NOT_ALLOWED,
                 message="当前上传场景不支持指定的图片处理档位",
             )
-        if uploader.type == UploaderType.USER and image_profile != ImageProfile.AVATAR:
+        if uploader.type == UploaderType.USER and image_profile not in {
+            ImageProfile.AVATAR,
+            ImageProfile.DELIVERY_PROOF,
+        }:
             raise AppException(
                 status_code=403,
                 code=ErrorCode.PERMISSION_DENIED,
@@ -181,6 +187,11 @@ class AssetService:
     ) -> AssetRead:
         if uploader.type == UploaderType.USER and scene not in _USER_SCENES:
             raise AppException(status_code=403, code=ErrorCode.PERMISSION_DENIED, message="当前用户无权使用该上传场景")
+        if uploader.type == UploaderType.USER and scene == UploadScene.DELIVERY_PROOF:
+            if not await CommerceAccessRepository(self._session).is_active_merchant_user(uploader.id):
+                raise AppException(
+                    status_code=403, code=ErrorCode.PERMISSION_DENIED, message="仅启用商家可上传送货上门送达凭证照片"
+                )
         safe_name, extension = self._safe_filename(original_name)
         policy = self._policy(scene)
         if extension not in policy.extensions or extension not in self._settings.allowed_upload_extensions:
@@ -405,6 +416,10 @@ class AssetService:
                 if await commerce_access.asset_is_block_image(asset.id):
                     raise AppException(
                         status_code=409, code=ErrorCode.STATE_CONFLICT, message="内容碎片图片正在被使用，无法删除"
+                    )
+                if await commerce_access.asset_is_delivery_proof_image(asset.id):
+                    raise AppException(
+                        status_code=409, code=ErrorCode.STATE_CONFLICT, message="送达核销凭证图片正在被使用，无法删除"
                     )
                 if await self._assets.is_referenced_by_avatar(asset.url):
                     raise AppException(

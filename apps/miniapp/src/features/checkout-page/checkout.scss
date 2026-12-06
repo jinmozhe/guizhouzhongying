@@ -453,3 +453,409 @@
   color: $secondary;
   border: none;
 }
+
+/* 送货上门与到店核销双段切换器与地址区样式（全部消费标准配色 tokens） */
+.checkout-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 22px;
+  background: $surface-tint;
+}
+
+.checkout-seg-btn {
+  height: 76px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.checkout-seg-btn::after {
+  border: none;
+}
+
+.checkout-seg-btn--active {
+  background: $primary;
+  color: $surface;
+}
+
+.checkout-seg-btn--idle {
+  background: transparent;
+  color: $primary;
+}
+
+.checkout-segment .checkout-seg-btn[disabled],
+.checkout-seg-btn--disabled {
+  background: $background;
+  color: $disabled;
+  border-color: $border;
+}
+
+.checkout-threshold-warn,
+.checkout-threshold-info {
+  margin-top: 20px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.checkout-threshold-warn {
+  background: $warning-soft;
+  color: $warning;
+}
+
+.checkout-threshold-info {
+  background: $surface-tint;
+  color: $info;
+}
+
+.checkout-threshold-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.checkout-threshold-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.checkout-address-section {
+  margin-top: 28px;
+}
+
+.checkout-address-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.checkout-address-title {
+  font-size: 30px;
+  font-weight: 700;
+  color: $text;
+}
+
+.checkout-address-sub {
+  font-size: 24px;
+  color: $secondary;
+}
+
+.checkout-address-link {
+  font-size: 26px;
+  font-weight: 600;
+  color: $info;
+}
+
+.checkout-address-box {
+  background: $background;
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.checkout-address-pin {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background: $surface-tint;
+  color: $primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.checkout-address-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkout-address-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.checkout-address-name {
+  font-size: 30px;
+  font-weight: 700;
+  color: $text;
+}
+
+.checkout-address-mobile {
+  font-size: 26px;
+  color: $secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout-address-default-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: $surface-tint;
+  color: $primary;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.checkout-address-detail {
+  margin-top: 8px;
+  font-size: 26px;
+  line-height: 1.45;
+  color: $secondary;
+  overflow-wrap: anywhere;
+}
+
+.checkout-address-arrow {
+  color: $secondary;
+  flex-shrink: 0;
+}
+
+.checkout-address-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.checkout-address-outline-btn {
+  height: 76px;
+  margin: 0;
+  padding: 0 20px;
+  border-radius: 18px;
+  border: 2px solid $info;
+  background: $surface;
+  color: $info;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.checkout-address-outline-btn::after {
+  border: none;
+}
+
+.checkout-inline-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.checkout-form-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 0;
+  border-bottom: 1px solid $border;
+}
+
+.checkout-form-row--switch {
+  justify-content: space-between;
+  border-bottom: none;
+  padding-bottom: 10px;
+}
+
+.checkout-form-label {
+  width: 140px;
+  flex-shrink: 0;
+  font-size: 28px;
+  color: $secondary;
+}
+
+.checkout-form-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 28px;
+  color: $text;
+}
+
+.checkout-picker-trigger {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.checkout-picker-value {
+  font-size: 28px;
+  color: $text;
+}
+
+.checkout-picker-placeholder {
+  font-size: 28px;
+  color: $secondary;
+}
+
+.checkout-form-switch-label {
+  font-size: 28px;
+  color: $text;
+}
+
+.checkout-save-addr-btn {
+  margin: 18px 0 0;
+  width: 100%;
+  height: 80px;
+  border-radius: 18px;
+  border: 2px solid $primary;
+  background: $surface-tint;
+  color: $primary;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.checkout-save-addr-btn::after {
+  border: none;
+}
+
+.checkout-save-addr-btn--disabled {
+  background: $background;
+  border-color: $border;
+  color: $disabled;
+}
+
+.checkout-summary-free {
+  color: $success;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 地址选择底部抽屉 */
+.checkout-sheet-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: $mask;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.checkout-sheet {
+  background: $surface;
+  border-radius: 32px 32px 0 0;
+  padding: 32px 28px calc(32px + env(safe-area-inset-bottom));
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  box-sizing: border-box;
+}
+
+.checkout-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.checkout-sheet-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: $text;
+}
+
+.checkout-sheet-close {
+  color: $secondary;
+  padding: 8px;
+}
+
+.checkout-sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.checkout-sheet-item {
+  border-radius: 20px;
+  border: 2px solid $border;
+  background: $surface;
+  padding: 22px;
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.checkout-sheet-item--active {
+  border-color: $primary;
+  background: $surface-tint;
+}
+
+.checkout-sheet-radio {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 2px solid $control-border;
+  background: $surface;
+  color: $surface;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 4px;
+  box-sizing: border-box;
+}
+
+.checkout-sheet-radio--active {
+  border-color: $primary;
+  background: $primary;
+}
+
+.checkout-sheet-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkout-sheet-edit {
+  color: $info;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.checkout-sheet-add-btn {
+  width: 100%;
+  height: 88px;
+  margin: 0;
+  border-radius: 999px;
+  background: $primary;
+  color: $surface;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.checkout-sheet-add-btn::after {
+  border: none;
+}

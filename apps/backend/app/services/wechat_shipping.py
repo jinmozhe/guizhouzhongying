@@ -71,9 +71,9 @@ class WechatShippingService:
             ).hexdigest() != payment.channel_context.get("payer_hash"):
                 raise PayProtocolError("履约支付者身份不匹配", status=409)
             line: dict[str, object] = {"item_desc": "商城订单商品"}
-            if order.fulfillment_mode == "local":
+            if order.fulfillment_mode in {"local", "home_delivery"}:
                 if fulfillment.status != "delivered" or fulfillment.delivered_at is None:
-                    raise PayProtocolError("到店订单尚未核销", status=409)
+                    raise PayProtocolError("订单尚未完成核销", status=409)
                 occurred_at = fulfillment.delivered_at
             elif fulfillment.product_type == "physical":
                 carrier = self.settings.wechat_shipping_carriers.get(fulfillment.carrier or "")
@@ -93,7 +93,11 @@ class WechatShippingService:
                 "order_key": {"order_number_type": 2, "transaction_id": payment.channel_transaction_id},
                 "logistics_type": 4
                 if order.fulfillment_mode == "local"
-                else (1 if fulfillment.product_type == "physical" else 3),
+                else (
+                    2
+                    if order.fulfillment_mode == "home_delivery"
+                    else (1 if fulfillment.product_type == "physical" else 3)
+                ),
                 "delivery_mode": 1,
                 "shipping_list": [line],
                 "upload_time": occurred_at.isoformat(),

@@ -106,6 +106,9 @@ class CommerceFilters(BaseModel):
     status: str | None = Field(default=None, min_length=1, max_length=32, description="状态代码")
     channel: Literal["wechat", "alipay"] | None = Field(default=None, description="支付渠道")
     product_type: Literal["physical", "virtual"] | None = Field(default=None, description="商品类型")
+    fulfillment_mode: Literal["local", "home_delivery", "legacy"] | None = Field(
+        default=None, description="订单履约类型"
+    )
     wallet_type: Literal["commission", "consumption"] | None = Field(default=None, description="钱包轨道")
     task_type: str | None = Field(default=None, min_length=1, max_length=64, description="任务类型")
     business_key: str | None = Field(default=None, min_length=1, max_length=160, description="业务键")
@@ -142,7 +145,12 @@ _RESOURCES: dict[str, tuple[type[Base], type[BaseModel]]] = {
     "durable-tasks": (DurableTask, DurableTaskRead),
 }
 _FILTERS = {
-    "orders": {"user_id": "user_id", "status": "status", "product_type": "product_type"},
+    "orders": {
+        "user_id": "user_id",
+        "status": "status",
+        "product_type": "product_type",
+        "fulfillment_mode": "fulfillment_mode",
+    },
     "refunds": {"user_id": "user_id", "order_id": "order_id", "status": "status"},
     "withdrawals": {"user_id": "user_id", "status": "status"},
     "payments": {"user_id": "user_id", "order_id": "order_id", "status": "status", "channel": "channel"},

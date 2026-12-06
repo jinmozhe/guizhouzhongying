@@ -3,8 +3,12 @@ import json
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Literal, cast
 from uuid import UUID
 
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.error_codes import ErrorCode
@@ -12,9 +16,11 @@ from app.core.exceptions import AppException
 from app.core.identifiers import new_uuid7
 from app.core.pagination import PageResult
 from app.core.redemption_code import cipher
+from app.db.models import Asset, RedemptionVoucher
 from app.db.models.commerce_lifecycle import Fulfillment, FulfillmentEvent
 from app.db.models.order import Order, OrderEvent, OrderItem
 from app.db.repositories.local_commerce import LocalActorsRepository
+from app.db.repositories.system_setting import SystemSettingRepository
 from app.db.transaction import transaction_scope
 from app.domains.addresses.repository import AddressRepository
 from app.domains.addresses.service import AddressService
@@ -41,9 +47,12 @@ from app.domains.products.repository import ProductRepository
 from app.domains.products.service import ProductService
 from app.domains.purchases.repository import PurchaseLimitRepository
 from app.domains.purchases.service import PurchaseLimitService
+from app.domains.settings.schemas import HomeDeliverySettingValue
 from app.domains.users import UserAccessService
 from app.services.local_actors import LocalActorsService
 from app.services.local_order_lifecycle import LocalOrderLifecycle
+
+_MERCHANT_VOUCHER_MODES = frozenset({"local", "home_delivery"})
 
 
 class OrderService:
@@ -73,7 +82,23 @@ class OrderService:
             raise AppException(status_code=422, code=ErrorCode.CHECKOUT_INVALID, message="单个 SKU 数量不能超过 999")
         return sorted(quantities.items(), key=lambda item: item[0].hex)
 
-    async def _quote(self, user_id: UUID, data: CheckoutRequest) -> CheckoutQuote:
+    async def _home_delivery_min_amount(self) -> Decimal:
+        try:
+            setting = await SystemSettingRepository(self.session).get("home_delivery")
+            if setting is None:
+                raise AppException(
+                    status_code=503, code=ErrorCode.SERVICE_UNAVAILABLE, message="送货上门配置暂时不可用"
+                )
+            parsed = HomeDeliverySettingValue.model_validate(setting.setting_value)
+            return parsed.min_order_amount.quantize(Decimal("0.01"))
+        except AppException:
+            raise
+        except (SQLAlchemyError, ValidationError, TypeError) as exc:
+            raise AppException(
+                status_code=503, code=ErrorCode.SERVICE_UNAVAILABLE, message="送货上门配置暂时不可用"
+            ) from exc
+
+    async def _quote(self, user_id: UUID, data: CheckoutRequest, *, require_address: bool = False) -> CheckoutQuote:
         normalized = self._normalize(data)
         catalog = await self.products.checkout_skus([sku_id for sku_id, _ in normalized])
         merchant_id = catalog[0].merchant_id
@@ -81,22 +106,54 @@ class OrderService:
             item.fulfillment_mode != "local" or item.merchant_id != merchant_id for item in catalog
         ):
             raise AppException(
-                status_code=422, code=ErrorCode.CHECKOUT_INVALID, message="仅支持同一商家的到店商品，请按商家分开下单"
+                status_code=422, code=ErrorCode.CHECKOUT_INVALID, message="仅支持同一商家的可售商品，请按商家分开下单"
             )
         merchant = await LocalActorsService(self.session).public_merchant(merchant_id)
         if not merchant.is_active:
             raise AppException(status_code=409, code=ErrorCode.CHECKOUT_INVALID, message="商家已停用")
         product_type = catalog[0].product_type
-        address_snapshot: dict[str, object] | None = None
-        province_code: str | None = None
-        if data.address_id is not None:
-            raise AppException(status_code=422, code=ErrorCode.CHECKOUT_INVALID, message="到店核销订单无需收货地址")
+        min_order_amount = await self._home_delivery_min_amount()
         pricing = await self.membership.quote(
             user_id,
             CommerceQuoteRequest(
-                items=[QuoteItemInput(sku_id=sku, quantity=qty) for sku, qty in normalized], province_code=province_code
+                items=[QuoteItemInput(sku_id=sku, quantity=qty) for sku, qty in normalized], province_code=None
             ),
         )
+        home_delivery_eligible = pricing.items_amount >= min_order_amount
+        home_delivery_shortfall = max(
+            Decimal("0.00"), (min_order_amount - pricing.items_amount).quantize(Decimal("0.01"))
+        )
+        address_snapshot: dict[str, object] | None = None
+        if data.fulfillment_mode == "local":
+            if data.address_id is not None:
+                raise AppException(status_code=422, code=ErrorCode.CHECKOUT_INVALID, message="到店核销订单无需收货地址")
+        elif data.fulfillment_mode == "home_delivery":
+            if not home_delivery_eligible:
+                raise AppException(
+                    status_code=422,
+                    code=ErrorCode.CHECKOUT_INVALID,
+                    message=f"商品总额满 ¥{min_order_amount} 起可选送货上门，当前还差 ¥{home_delivery_shortfall}",
+                )
+            if data.address_id is not None:
+                address = await self.addresses.snapshot(user_id, data.address_id, lock=require_address)
+                address_snapshot = {
+                    "schema_version": 1,
+                    "id": str(address.id),
+                    "receiver_name": address.receiver_name,
+                    "mobile": address.mobile,
+                    "province_code": address.province_code,
+                    "province": address.province,
+                    "city_code": address.city_code,
+                    "city": address.city,
+                    "district_code": address.district_code,
+                    "district": address.district,
+                    "street_address": address.street_address,
+                    "revision": address.revision,
+                }
+            elif require_address:
+                raise AppException(
+                    status_code=422, code=ErrorCode.CHECKOUT_INVALID, message="送货上门订单必须选择或填写收货地址"
+                )
         level_snapshot = pricing.buyer_level_snapshot
         product_repository = ProductRepository(self.session)
         products = {
@@ -166,10 +223,21 @@ class OrderService:
             allocated.append(line.model_copy(update={"points_deduction": points}))
             remaining -= points
         lines = allocated
-        shipping: dict[str, object] = {"schema_version": 1, "mode": "local", "freight_amount": "0.00"}
+        shipping: dict[str, object] = (
+            {
+                "schema_version": 1,
+                "mode": "home_delivery",
+                "freight_amount": "0.00",
+                "min_order_amount": str(min_order_amount),
+            }
+            if data.fulfillment_mode == "home_delivery"
+            else {"schema_version": 1, "mode": "local", "freight_amount": "0.00"}
+        )
         merchant_snapshot = merchant.model_dump(mode="json")
         payload = {
             "lines": [line.model_dump(mode="json") for line in lines],
+            "fulfillment_mode": data.fulfillment_mode,
+            "home_delivery_min_amount": str(min_order_amount),
             "shipping": shipping,
             "address": address_snapshot,
             "level": level_snapshot,
@@ -192,7 +260,10 @@ class OrderService:
             maximum_points=maximum_points,
             merchant_id=merchant_id,
             merchant_snapshot=merchant_snapshot,
-            fulfillment_mode="local",
+            fulfillment_mode=data.fulfillment_mode,
+            home_delivery_min_amount=min_order_amount,
+            home_delivery_eligible=home_delivery_eligible,
+            home_delivery_shortfall=home_delivery_shortfall,
             address_id=data.address_id,
             address_snapshot=address_snapshot,
             buyer_level_id=pricing.buyer_level_id,
@@ -218,6 +289,7 @@ class OrderService:
                 json.dumps(
                     {
                         "items": [(str(sku), quantity) for sku, quantity in normalized],
+                        "fulfillment_mode": data.fulfillment_mode,
                         "address_id": str(data.address_id) if data.address_id else None,
                         "points_to_use": data.points_to_use,
                     },
@@ -233,7 +305,7 @@ class OrderService:
                 return await self._read(existing)
             cipher()
             await self.products.lock_changes()
-            quote = await self._quote(user_id, data)
+            quote = await self._quote(user_id, data, require_address=True)
             if data.quote_fingerprint != quote.fingerprint:
                 raise AppException(
                     status_code=409, code=ErrorCode.CHECKOUT_STALE_QUOTE, message="报价已变化，请重新预览"
@@ -352,9 +424,11 @@ class OrderService:
         order = await self.repository.order_by_id(order_id, lock=True)
         if order is None:
             raise AppException(status_code=404, code=ErrorCode.ORDER_NOT_FOUND, message="订单不存在")
-        if order.fulfillment_mode == "local":
+        if order.fulfillment_mode in _MERCHANT_VOUCHER_MODES:
             raise AppException(
-                status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="到店订单无需接单，请由所属商家核销"
+                status_code=409,
+                code=ErrorCode.ORDER_STATE_CONFLICT,
+                message="到店核销与送货上门订单无需接单，请由所属商家核销",
             )
         if order.acceptance_status == "accepted":
             return await self._read(order)
@@ -408,7 +482,7 @@ class OrderService:
         await LocalOrderLifecycle(self.session).confirm_in_open_transaction(order)
         fulfillment_status = (
             "awaiting_shipment"
-            if order.product_type == "physical" and order.fulfillment_mode != "local"
+            if order.product_type == "physical" and order.fulfillment_mode not in _MERCHANT_VOUCHER_MODES
             else "awaiting_delivery"
         )
         fulfillment = Fulfillment(
@@ -574,7 +648,25 @@ class OrderService:
             await self._cancel(order, "待付款超时", "system", None)
             return True
 
+    async def _voucher_proof_meta(
+        self, order_id: UUID
+    ) -> tuple[Literal["code_scan", "photo_delivery"] | None, str | None, str | None]:
+        row = (
+            await self.session.execute(
+                select(RedemptionVoucher.redemption_method, Asset.url, Asset.thumb_url)
+                .outerjoin(Asset, Asset.id == RedemptionVoucher.delivery_proof_asset_id)
+                .where(RedemptionVoucher.order_id == order_id)
+            )
+        ).one_or_none()
+        if row is None:
+            return None, None, None
+        method = (
+            cast(Literal["code_scan", "photo_delivery"], row[0]) if row[0] in {"code_scan", "photo_delivery"} else None
+        )
+        return method, row[1], row[2]
+
     async def _read(self, order: Order, items: list[OrderItem] | None = None) -> OrderRead:
+        redemption_method, proof_url, proof_thumb_url = await self._voucher_proof_meta(order.id)
         return OrderRead(
             id=order.id,
             status=order.status,
@@ -595,6 +687,9 @@ class OrderService:
             acceptance_status=order.acceptance_status,
             created_at=order.created_at,
             revision=order.revision,
+            redemption_method=redemption_method,
+            delivery_proof_url=proof_url,
+            delivery_proof_thumb_url=proof_thumb_url,
             items=[
                 OrderItemRead.model_validate(item)
                 for item in (items if items is not None else await self.repository.items(order.id))

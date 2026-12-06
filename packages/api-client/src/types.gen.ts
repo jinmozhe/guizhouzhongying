@@ -851,6 +851,192 @@ export type AddressUpdate = {
 };
 
 /**
+ * AdminAddressCreate
+ */
+export type AdminAddressCreate = {
+    /**
+     * Receiver Name
+     *
+     * 收件人姓名
+     */
+    receiver_name: string;
+    /**
+     * Mobile
+     *
+     * 收件联系电话，可含国际区号
+     */
+    mobile: string;
+    /**
+     * Province Code
+     *
+     * 省份行政编码
+     */
+    province_code: string;
+    /**
+     * City Code
+     *
+     * 城市行政编码
+     */
+    city_code: string;
+    /**
+     * District Code
+     *
+     * 区县行政编码
+     */
+    district_code: string;
+    /**
+     * Province
+     *
+     * 省份名称
+     */
+    province: string;
+    /**
+     * City
+     *
+     * 城市名称
+     */
+    city: string;
+    /**
+     * District
+     *
+     * 区县名称
+     */
+    district: string;
+    /**
+     * Street Address
+     *
+     * 详细收货地址
+     */
+    street_address: string;
+    /**
+     * Is Default
+     *
+     * 是否设为默认地址
+     */
+    is_default?: boolean;
+    /**
+     * User Id
+     *
+     * 所属用户 ID
+     */
+    user_id: string;
+};
+
+/**
+ * AdminAddressRead
+ */
+export type AdminAddressRead = {
+    /**
+     * Receiver Name
+     *
+     * 收件人姓名
+     */
+    receiver_name: string;
+    /**
+     * Mobile
+     *
+     * 收件联系电话，可含国际区号
+     */
+    mobile: string;
+    /**
+     * Province Code
+     *
+     * 省份行政编码
+     */
+    province_code: string;
+    /**
+     * City Code
+     *
+     * 城市行政编码
+     */
+    city_code: string;
+    /**
+     * District Code
+     *
+     * 区县行政编码
+     */
+    district_code: string;
+    /**
+     * Province
+     *
+     * 省份名称
+     */
+    province: string;
+    /**
+     * City
+     *
+     * 城市名称
+     */
+    city: string;
+    /**
+     * District
+     *
+     * 区县名称
+     */
+    district: string;
+    /**
+     * Street Address
+     *
+     * 详细收货地址
+     */
+    street_address: string;
+    /**
+     * Is Default
+     *
+     * 是否设为默认地址
+     */
+    is_default?: boolean;
+    /**
+     * Id
+     *
+     * 收货地址 ID
+     */
+    id: string;
+    /**
+     * Revision
+     *
+     * 当前编辑版本
+     */
+    revision: number;
+    /**
+     * User Id
+     *
+     * 所属用户 ID
+     */
+    user_id: string;
+    /**
+     * Username
+     *
+     * 所属用户名
+     */
+    username: string;
+    /**
+     * Display Name
+     *
+     * 所属用户昵称
+     */
+    display_name?: string | null;
+    /**
+     * User Phone E164
+     *
+     * 所属用户绑定手机号
+     */
+    user_phone_e164?: string | null;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 更新时间
+     */
+    updated_at: string;
+};
+
+/**
  * AdminAuthSessionOut
  */
 export type AdminAuthSessionOut = {
@@ -980,6 +1166,34 @@ export type AdminCreateIn = {
      * 分配给管理员的角色唯一标识列表
      */
     role_ids?: Array<string>;
+};
+
+/**
+ * AdminHomeDeliverySettingRead
+ */
+export type AdminHomeDeliverySettingRead = {
+    /**
+     * Min Order Amount
+     *
+     * 整单最低起送金额（元，按积分抵扣前商品总额判断）
+     */
+    min_order_amount: string;
+    /**
+     * Revision
+     *
+     * 当前设置修订号
+     */
+    revision: number;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+    /**
+     * 最后修改管理员摘要
+     */
+    updated_by: AdminSummaryRead | null;
 };
 
 /**
@@ -3243,6 +3457,24 @@ export type CheckoutQuote = {
      */
     fulfillment_mode: string;
     /**
+     * Home Delivery Min Amount
+     *
+     * 后台配置的送货上门最低起送金额（按积分抵扣前商品总额判断）
+     */
+    home_delivery_min_amount?: string;
+    /**
+     * Home Delivery Eligible
+     *
+     * 当前订单是否达到送货上门起送门槛
+     */
+    home_delivery_eligible?: boolean;
+    /**
+     * Home Delivery Shortfall
+     *
+     * 距离送货上门起送门槛还差的金额
+     */
+    home_delivery_shortfall?: string;
+    /**
      * Address Id
      *
      * 收货地址标识
@@ -3300,6 +3532,12 @@ export type CheckoutRequest = {
      * 当前分页中的资源列表
      */
     items: Array<CheckoutLine>;
+    /**
+     * Fulfillment Mode
+     *
+     * 订单履约方式：到店核销（local）或送货上门（home_delivery）
+     */
+    fulfillment_mode?: 'local' | 'home_delivery';
     /**
      * Address Id
      *
@@ -5048,6 +5286,24 @@ export type ConsumerTradeOrderRead = {
      */
     acceptance_status: string;
     /**
+     * Redemption Method
+     *
+     * 已核销订单的核销方式：扫码核销或拍照送达核销
+     */
+    redemption_method?: 'code_scan' | 'photo_delivery' | null;
+    /**
+     * Delivery Proof Url
+     *
+     * 送货上门拍照核销的送达照片公开访问路径
+     */
+    delivery_proof_url?: string | null;
+    /**
+     * Delivery Proof Thumb Url
+     *
+     * 送货上门拍照核销的送达照片缩略图路径
+     */
+    delivery_proof_thumb_url?: string | null;
+    /**
      * Items
      *
      * 当前分页中的资源列表
@@ -5964,11 +6220,29 @@ export type HttpValidationError = {
 };
 
 /**
+ * HomeDeliverySettingPatchIn
+ */
+export type HomeDeliverySettingPatchIn = {
+    /**
+     * Revision
+     *
+     * 读取送货上门设置时获得的修订号
+     */
+    revision: number;
+    /**
+     * Min Order Amount
+     *
+     * 整单最低起送金额（按积分抵扣前商品总额判断，0.00 表示不限金额）
+     */
+    min_order_amount: number | string;
+};
+
+/**
  * ImageProfile
  *
  * 服务端图片自动缩放、转 WebP 与 480px 缩略图派生档位。
  */
-export type ImageProfile = 'product_gallery' | 'product_detail' | 'merchant_album' | 'ad_banner' | 'content_block' | 'logo_icon' | 'avatar';
+export type ImageProfile = 'product_gallery' | 'product_detail' | 'merchant_album' | 'ad_banner' | 'content_block' | 'delivery_proof' | 'logo_icon' | 'avatar';
 
 /**
  * InfrastructureOverviewRead
@@ -7029,6 +7303,54 @@ export type MerchantAlbumImageRead = {
 };
 
 /**
+ * MerchantDeliveryAddressRead
+ */
+export type MerchantDeliveryAddressRead = {
+    /**
+     * Receiver Name
+     *
+     * 收货人姓名
+     */
+    receiver_name: string;
+    /**
+     * Mobile
+     *
+     * 收货人联系电话
+     */
+    mobile: string;
+    /**
+     * Province
+     *
+     * 省份名称
+     */
+    province?: string;
+    /**
+     * City
+     *
+     * 城市名称
+     */
+    city?: string;
+    /**
+     * District
+     *
+     * 区县名称
+     */
+    district?: string;
+    /**
+     * Street Address
+     *
+     * 详细街道门牌号
+     */
+    street_address?: string;
+    /**
+     * Full Address
+     *
+     * 拼接后的完整配送地址
+     */
+    full_address: string;
+};
+
+/**
  * MerchantDetailRead
  */
 export type MerchantDetailRead = {
@@ -7325,9 +7647,21 @@ export type MerchantOverviewRead = {
     /**
      * Pending Voucher Count
      *
-     * 待到店核销且未过期的订单数
+     * 待核销且未过期的订单总数（含到店核销与送货上门）
      */
     pending_voucher_count: number;
+    /**
+     * Pending Home Delivery Count
+     *
+     * 待送货上门核销且未过期的订单数
+     */
+    pending_home_delivery_count?: number;
+    /**
+     * Pending Local Count
+     *
+     * 待到店核销且未过期的订单数
+     */
+    pending_local_count?: number;
     /**
      * Unsettled Amount
      *
@@ -7370,6 +7704,16 @@ export type MerchantPendingOrderRead = {
      * 所属商家标识
      */
     merchant_id: string;
+    /**
+     * Fulfillment Mode
+     *
+     * 订单履约方式：到店核销或送货上门
+     */
+    fulfillment_mode?: 'local' | 'home_delivery';
+    /**
+     * 送货上门订单的收货地址及联系电话，到店核销单恒为空
+     */
+    delivery_address?: MerchantDeliveryAddressRead | null;
     /**
      * Order Gross Amount
      *
@@ -8293,6 +8637,24 @@ export type OrderRead = {
      */
     acceptance_status: string;
     /**
+     * Redemption Method
+     *
+     * 已核销订单的核销方式：扫码核销或拍照送达核销
+     */
+    redemption_method?: 'code_scan' | 'photo_delivery' | null;
+    /**
+     * Delivery Proof Url
+     *
+     * 送货上门拍照核销的送达照片公开访问路径
+     */
+    delivery_proof_url?: string | null;
+    /**
+     * Delivery Proof Thumb Url
+     *
+     * 送货上门拍照核销的送达照片缩略图路径
+     */
+    delivery_proof_thumb_url?: string | null;
+    /**
      * Items
      *
      * 当前分页中的资源列表
@@ -8426,6 +8788,42 @@ export type PageResultAdRead = {
      * 当前分页中的资源列表
      */
     items: Array<AdRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
+ * PageResult[AdminAddressRead]
+ */
+export type PageResultAdminAddressRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<AdminAddressRead>;
     /**
      * Page
      *
@@ -12693,6 +13091,30 @@ export type RedemptionConfirmInput = {
 };
 
 /**
+ * RedemptionPhotoConfirmInput
+ */
+export type RedemptionPhotoConfirmInput = {
+    /**
+     * Request Id
+     *
+     * 拍照送达核销幂等请求号
+     */
+    request_id: string;
+    /**
+     * Order Id
+     *
+     * 待核销的送货上门订单 ID
+     */
+    order_id: string;
+    /**
+     * Proof Asset Id
+     *
+     * 商家刚上传的送达凭证照片资产 ID
+     */
+    proof_asset_id: string;
+};
+
+/**
  * RedemptionPreviewInput
  */
 export type RedemptionPreviewInput = {
@@ -12726,6 +13148,16 @@ export type RedemptionPreviewRead = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     merchant_name: string;
+    /**
+     * Fulfillment Mode
+     *
+     * 订单履约方式：到店核销或送货上门
+     */
+    fulfillment_mode?: 'local' | 'home_delivery';
+    /**
+     * 送货上门订单的收货地址信息，到店核销单为空
+     */
+    delivery_address?: MerchantDeliveryAddressRead | null;
     /**
      * Items
      *
@@ -13267,6 +13699,34 @@ export type ResponseModelAddressRead = {
 };
 
 /**
+ * ResponseModel[AdminAddressRead]
+ */
+export type ResponseModelAdminAddressRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: AdminAddressRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[AdminAuthSessionOut]
  */
 export type ResponseModelAdminAuthSessionOut = {
@@ -13314,6 +13774,34 @@ export type ResponseModelAdminConfirmOut = {
      * 响应业务数据
      */
     data: AdminConfirmOut;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[AdminHomeDeliverySettingRead]
+ */
+export type ResponseModelAdminHomeDeliverySettingRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: AdminHomeDeliverySettingRead;
     /**
      * Request Id
      *
@@ -14940,6 +15428,34 @@ export type ResponseModelPageResultAdRead = {
      * 响应业务数据
      */
     data: PageResultAdRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[AdminAddressRead]]
+ */
+export type ResponseModelPageResultAdminAddressRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultAdminAddressRead;
     /**
      * Request Id
      *
@@ -19233,7 +19749,7 @@ export type TemplateUpdate = {
 /**
  * UploadScene
  */
-export type UploadScene = 'avatar' | 'article' | 'product' | 'document' | 'attachment' | 'temp';
+export type UploadScene = 'avatar' | 'article' | 'product' | 'delivery_proof' | 'document' | 'attachment' | 'temp';
 
 /**
  * UploaderType
@@ -19798,6 +20314,30 @@ export type VoucherRead = {
      * 当前状态代码
      */
     status: string;
+    /**
+     * Fulfillment Mode
+     *
+     * 订单履约方式：到店核销或送货上门
+     */
+    fulfillment_mode?: 'local' | 'home_delivery';
+    /**
+     * Redemption Method
+     *
+     * 核销方式：扫码核销或拍照送达核销
+     */
+    redemption_method?: 'code_scan' | 'photo_delivery' | null;
+    /**
+     * Delivery Proof Url
+     *
+     * 送货上门拍照核销的送达照片公开路径
+     */
+    delivery_proof_url?: string | null;
+    /**
+     * Delivery Proof Thumb Url
+     *
+     * 送货上门拍照核销的送达照片缩略图路径
+     */
+    delivery_proof_thumb_url?: string | null;
     /**
      * Code
      *
@@ -21580,6 +22120,31 @@ export type RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses = {
 
 export type RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponse = RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses[keyof RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses];
 
+export type RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostData = {
+    body: RedemptionPhotoConfirmInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/merchant/redemptions/photo-confirm';
+};
+
+export type RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostError = RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostErrors[keyof RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostErrors];
+
+export type RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelVoucherRead;
+};
+
+export type RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostResponse = RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostResponses[keyof RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostResponses];
+
 export type MerchantOverviewApiV1MerchantOverviewGetData = {
     body?: never;
     path?: never;
@@ -21616,6 +22181,12 @@ export type MerchantPendingOrdersApiV1MerchantPendingOrdersGetData = {
          * Sort
          */
         sort?: 'expiring' | 'newest';
+        /**
+         * Fulfillment Mode
+         *
+         * 按订单履约方式筛选：到店核销（local）或送货上门（home_delivery）
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | null;
     };
     url: '/api/v1/merchant/pending-orders';
 };
@@ -22759,6 +23330,12 @@ export type OrdersPageApiV1AdminOrdersGetData = {
          */
         product_type?: 'physical' | 'virtual' | null;
         /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
+        /**
          * Wallet Type
          *
          * 钱包轨道
@@ -22887,6 +23464,12 @@ export type RefundsPageApiV1AdminRefundsGetData = {
          * 商品类型
          */
         product_type?: 'physical' | 'virtual' | null;
+        /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
         /**
          * Wallet Type
          *
@@ -23017,6 +23600,12 @@ export type WithdrawalsPageApiV1AdminWithdrawalsGetData = {
          */
         product_type?: 'physical' | 'virtual' | null;
         /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
+        /**
          * Wallet Type
          *
          * 钱包轨道
@@ -23146,6 +23735,12 @@ export type PaymentsPageApiV1AdminPaymentsGetData = {
          */
         product_type?: 'physical' | 'virtual' | null;
         /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
+        /**
          * Wallet Type
          *
          * 钱包轨道
@@ -23274,6 +23869,12 @@ export type ReconciliationRecordsPageApiV1AdminReconciliationRecordsGetData = {
          * 商品类型
          */
         product_type?: 'physical' | 'virtual' | null;
+        /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
         /**
          * Wallet Type
          *
@@ -23429,6 +24030,12 @@ export type MembersPageApiV1AdminMembersGetData = {
          */
         product_type?: 'physical' | 'virtual' | null;
         /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
+        /**
          * Wallet Type
          *
          * 钱包轨道
@@ -23558,6 +24165,12 @@ export type CommissionsPageApiV1AdminCommissionsGetData = {
          */
         product_type?: 'physical' | 'virtual' | null;
         /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
+        /**
          * Wallet Type
          *
          * 钱包轨道
@@ -23686,6 +24299,12 @@ export type WalletsPageApiV1AdminWalletsGetData = {
          * 商品类型
          */
         product_type?: 'physical' | 'virtual' | null;
+        /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
         /**
          * Wallet Type
          *
@@ -23900,6 +24519,12 @@ export type RefundExecutionsPageApiV1AdminRefundExecutionsGetData = {
          */
         product_type?: 'physical' | 'virtual' | null;
         /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
+        /**
          * Wallet Type
          *
          * 钱包轨道
@@ -24003,6 +24628,12 @@ export type ListDurableTasksApiV1AdminDurableTasksGetData = {
          * 商品类型
          */
         product_type?: 'physical' | 'virtual' | null;
+        /**
+         * Fulfillment Mode
+         *
+         * 订单履约类型
+         */
+        fulfillment_mode?: 'local' | 'home_delivery' | 'legacy' | null;
         /**
          * Wallet Type
          *
@@ -25125,6 +25756,179 @@ export type AddressUpdateApiV1AddressesAddressIdPutResponses = {
 };
 
 export type AddressUpdateApiV1AddressesAddressIdPutResponse = AddressUpdateApiV1AddressesAddressIdPutResponses[keyof AddressUpdateApiV1AddressesAddressIdPutResponses];
+
+export type AdminUserAddressesPageApiV1AdminUserAddressesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * 页码，从一开始
+         */
+        page?: number;
+        /**
+         * Page Size
+         *
+         * 每页数量
+         */
+        page_size?: number;
+        /**
+         * User Id
+         *
+         * 按所属用户 ID 筛选
+         */
+        user_id?: string | null;
+        /**
+         * Search
+         *
+         * 收货人、电话、地址或用户关键词
+         */
+        search?: string | null;
+        /**
+         * Is Default
+         *
+         * 是否仅筛选默认地址或非默认地址
+         */
+        is_default?: boolean | null;
+    };
+    url: '/api/v1/admin/user-addresses';
+};
+
+export type AdminUserAddressesPageApiV1AdminUserAddressesGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUserAddressesPageApiV1AdminUserAddressesGetError = AdminUserAddressesPageApiV1AdminUserAddressesGetErrors[keyof AdminUserAddressesPageApiV1AdminUserAddressesGetErrors];
+
+export type AdminUserAddressesPageApiV1AdminUserAddressesGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultAdminAddressRead;
+};
+
+export type AdminUserAddressesPageApiV1AdminUserAddressesGetResponse = AdminUserAddressesPageApiV1AdminUserAddressesGetResponses[keyof AdminUserAddressesPageApiV1AdminUserAddressesGetResponses];
+
+export type AdminUserAddressCreateApiV1AdminUserAddressesPostData = {
+    body: AdminAddressCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/user-addresses';
+};
+
+export type AdminUserAddressCreateApiV1AdminUserAddressesPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUserAddressCreateApiV1AdminUserAddressesPostError = AdminUserAddressCreateApiV1AdminUserAddressesPostErrors[keyof AdminUserAddressCreateApiV1AdminUserAddressesPostErrors];
+
+export type AdminUserAddressCreateApiV1AdminUserAddressesPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelAdminAddressRead;
+};
+
+export type AdminUserAddressCreateApiV1AdminUserAddressesPostResponse = AdminUserAddressCreateApiV1AdminUserAddressesPostResponses[keyof AdminUserAddressCreateApiV1AdminUserAddressesPostResponses];
+
+export type AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Address Id
+         */
+        address_id: string;
+    };
+    query: {
+        /**
+         * Revision
+         *
+         * 当前地址乐观锁版本
+         */
+        revision: number;
+    };
+    url: '/api/v1/admin/user-addresses/{address_id}';
+};
+
+export type AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteError = AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteErrors[keyof AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteErrors];
+
+export type AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelNoneType;
+};
+
+export type AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteResponse = AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteResponses[keyof AdminUserAddressDeleteApiV1AdminUserAddressesAddressIdDeleteResponses];
+
+export type AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutData = {
+    body: AddressUpdate;
+    path: {
+        /**
+         * Address Id
+         */
+        address_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/user-addresses/{address_id}';
+};
+
+export type AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutError = AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutErrors[keyof AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutErrors];
+
+export type AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelAdminAddressRead;
+};
+
+export type AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutResponse = AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutResponses[keyof AdminUserAddressUpdateApiV1AdminUserAddressesAddressIdPutResponses];
+
+export type AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostData = {
+    body: VersionedBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/user-addresses/delete/batch';
+};
+
+export type AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostError = AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostErrors[keyof AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostErrors];
+
+export type AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostResponse = AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostResponses[keyof AdminUserAddressesDeleteBatchApiV1AdminUserAddressesDeleteBatchPostResponses];
 
 export type CommissionControlApiV1AdminSettingsCommissionControlGetData = {
     body?: never;
@@ -29519,6 +30323,56 @@ export type MiniappRegistrationUpdateApiV1AdminSettingsMiniappRegistrationPatchR
 };
 
 export type MiniappRegistrationUpdateApiV1AdminSettingsMiniappRegistrationPatchResponse = MiniappRegistrationUpdateApiV1AdminSettingsMiniappRegistrationPatchResponses[keyof MiniappRegistrationUpdateApiV1AdminSettingsMiniappRegistrationPatchResponses];
+
+export type GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/settings/home-delivery';
+};
+
+export type GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetError = GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetErrors[keyof GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetErrors];
+
+export type GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelAdminHomeDeliverySettingRead;
+};
+
+export type GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetResponse = GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetResponses[keyof GetHomeDeliverySettingApiV1AdminSettingsHomeDeliveryGetResponses];
+
+export type UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchData = {
+    body: HomeDeliverySettingPatchIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/settings/home-delivery';
+};
+
+export type UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchError = UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchErrors[keyof UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchErrors];
+
+export type UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelAdminHomeDeliverySettingRead;
+};
+
+export type UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchResponse = UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchResponses[keyof UpdateHomeDeliverySettingApiV1AdminSettingsHomeDeliveryPatchResponses];
 
 export type GetSiteProfileApiV1SystemSiteProfileGetData = {
     body?: never;

@@ -6,7 +6,7 @@ import type { Envelope } from './api'
 import { queryClient } from './query'
 import { requestController } from './cancellation'
 import type { RequestSignal } from './cancellation'
-import { uploadAvatar } from './upload'
+import { uploadAvatar, uploadDeliveryProof } from './upload'
 import { clearAuthIntent } from './auth-navigation'
 
 type Snapshot = { user: ConsumerUserRead | null; epoch: number; busy: boolean; error: string }
@@ -132,6 +132,9 @@ export function optionalAuthRequest<R extends Envelope>(path: string, signal?: R
 }
 export function privateAvatarUpload(filePath: string, signal?: RequestSignal) {
   return privateCall((accessToken, uploadSignal) => uploadAvatar(filePath, accessToken, uploadSignal), signal)
+}
+export function privateDeliveryProofUpload(filePath: string, signal?: RequestSignal) {
+  return privateCall((accessToken, uploadSignal) => uploadDeliveryProof(filePath, accessToken, uploadSignal), signal)
 }
 export function updateSessionUser(user: ConsumerUserRead, epoch: number) {
   if (!credentials || epoch !== snapshot.epoch || user.id !== credentials.user.id) throw new ApiError('会话已改变，请重新读取资料', 'protocol')

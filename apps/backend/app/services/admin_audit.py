@@ -37,6 +37,7 @@ _ACTION_PERMISSIONS = {
     "settings.site.logo.delete": PermissionCode.SETTINGS_SITE_UPDATE,
     "settings.registration.update": PermissionCode.SETTINGS_REGISTRATION_UPDATE,
     "settings.miniapp_registration.update": PermissionCode.SETTINGS_MINIAPP_REGISTRATION_UPDATE,
+    "settings.home_delivery.update": PermissionCode.SETTINGS_HOME_DELIVERY_UPDATE,
     "asset.delete": PermissionCode.ASSETS_DELETE,
     "assets:delete-bulk": PermissionCode.ASSETS_DELETE,
 }

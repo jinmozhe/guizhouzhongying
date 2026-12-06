@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,6 +18,9 @@ class CheckoutRequest(BaseModel):
 
     request_id: UUID
     items: list[CheckoutLine] = Field(min_length=1, max_length=50)
+    fulfillment_mode: Literal["local", "home_delivery"] = Field(
+        default="local", description="订单履约方式：到店核销（local）或送货上门（home_delivery）"
+    )
     address_id: UUID | None = None
     points_to_use: int = Field(
         default=0, ge=0, le=9999999999999, description="本次使用整数积分，受账户余额及逐件SKU上限约束"
@@ -69,6 +73,11 @@ class CheckoutQuote(BaseModel):
     merchant_id: UUID
     merchant_snapshot: dict[str, object]
     fulfillment_mode: str
+    home_delivery_min_amount: Decimal = Field(
+        default=Decimal("0.00"), description="后台配置的送货上门最低起送金额（按积分抵扣前商品总额判断）"
+    )
+    home_delivery_eligible: bool = Field(default=False, description="当前订单是否达到送货上门起送门槛")
+    home_delivery_shortfall: Decimal = Field(default=Decimal("0.00"), description="距离送货上门起送门槛还差的金额")
     address_id: UUID | None
     address_snapshot: dict[str, object] | None
     buyer_level_id: UUID | None
@@ -114,6 +123,11 @@ class OrderRead(BaseModel):
     created_at: datetime
     revision: int
     acceptance_status: str
+    redemption_method: Literal["code_scan", "photo_delivery"] | None = Field(
+        default=None, description="已核销订单的核销方式：扫码核销或拍照送达核销"
+    )
+    delivery_proof_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片公开访问路径")
+    delivery_proof_thumb_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片缩略图路径")
     items: list[OrderItemRead]
 
 

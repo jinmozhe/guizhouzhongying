@@ -367,7 +367,7 @@ class LifecycleService:
             fulfillment is None
             or order.status != "paid"
             or order.product_type != "physical"
-            or order.fulfillment_mode == "local"
+            or order.fulfillment_mode in {"local", "home_delivery"}
         ):
             raise AppException(status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="当前订单不能发货")
         if order.acceptance_status != "accepted":
@@ -417,7 +417,7 @@ class LifecycleService:
             fulfillment is None
             or order.status != "paid"
             or order.product_type != "virtual"
-            or order.fulfillment_mode == "local"
+            or order.fulfillment_mode in {"local", "home_delivery"}
         ):
             raise AppException(status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="当前订单不能进行虚拟交付")
         if order.acceptance_status != "accepted":
@@ -571,7 +571,11 @@ class LifecycleService:
                 return self._refund_read(existing)
             if expired_voucher:
                 voucher = await RedemptionRepository(self.session).for_order(order.id, lock=True)
-                if voucher is None or voucher.expires_at > datetime.now(UTC) or order.fulfillment_mode != "local":
+                if (
+                    voucher is None
+                    or voucher.expires_at > datetime.now(UTC)
+                    or order.fulfillment_mode not in {"local", "home_delivery"}
+                ):
                     raise AppException(status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="核销凭证尚未到期")
                 refunds = await self.repository.refunds_for_order(order.id, lock=True)
                 active_refund = next((row for row in refunds if row.status != "rejected"), None)
@@ -580,7 +584,7 @@ class LifecycleService:
             fulfillment = await self.repository.fulfillment(order.id, lock=True)
             allowed_status = (
                 "awaiting_shipment"
-                if order.product_type == "physical" and order.fulfillment_mode != "local"
+                if order.product_type == "physical" and order.fulfillment_mode not in {"local", "home_delivery"}
                 else "awaiting_delivery"
             )
             if order.status != "paid" or fulfillment is None or fulfillment.status != allowed_status:
@@ -600,11 +604,13 @@ class LifecycleService:
                 raise AppException(
                     status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="订单退款商品金额快照异常"
                 )
-            if order.fulfillment_mode == "local":
+            if order.fulfillment_mode in {"local", "home_delivery"}:
                 await LocalOrderLifecycle(self.session).begin_refund_in_open_transaction(order.id)
             amount = order.total_amount
             review_mode = (
-                "automatic" if order.fulfillment_mode == "local" or order.acceptance_status == "pending" else "manual"
+                "automatic"
+                if order.fulfillment_mode in {"local", "home_delivery"} or order.acceptance_status == "pending"
+                else "manual"
             )
             refund = RefundRequest(
                 id=new_uuid7(),

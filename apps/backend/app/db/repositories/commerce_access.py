@@ -8,7 +8,7 @@ from app.db.models.asset import Asset
 from app.db.models.catalog import Brand
 from app.db.models.content_block import ContentBlockAsset
 from app.db.models.identity import Admin, AdminSession, User
-from app.db.models.local_commerce import Merchant, MerchantAlbumImage
+from app.db.models.local_commerce import Merchant, MerchantAlbumImage, RedemptionVoucher
 from app.db.models.product import Category, ProductDetailImage, ProductImage, ProductSku
 from app.db.repositories.identity import AdminRepository
 
@@ -94,6 +94,22 @@ class CommerceAccessRepository:
         return (
             await self.session.scalar(
                 select(ContentBlockAsset.block_id).where(ContentBlockAsset.asset_id == asset_id).limit(1)
+            )
+            is not None
+        )
+
+    async def asset_is_delivery_proof_image(self, asset_id: UUID) -> bool:
+        return (
+            await self.session.scalar(
+                select(RedemptionVoucher.id).where(RedemptionVoucher.delivery_proof_asset_id == asset_id).limit(1)
+            )
+            is not None
+        )
+
+    async def is_active_merchant_user(self, user_id: UUID) -> bool:
+        return (
+            await self.session.scalar(
+                select(Merchant.id).where(Merchant.user_id == user_id, Merchant.is_active.is_(True)).limit(1)
             )
             is not None
         )

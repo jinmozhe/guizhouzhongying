@@ -3,6 +3,7 @@ from __future__ import annotations
 import unicodedata
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -75,6 +76,39 @@ class MiniappRegistrationPatch(BaseModel):
 class MiniappRegistrationRead(MiniappRegistrationValue):
     revision: int
     updated_at: datetime
+
+
+class HomeDeliverySettingValue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: int = Field(default=1, ge=1, le=1)
+    min_order_amount: Decimal = Field(
+        ge=Decimal("0.00"),
+        le=Decimal("999999999.99"),
+        decimal_places=2,
+        description="整单最低起送金额（按积分抵扣前商品总额判断，0.00 表示不限金额）",
+    )
+
+
+class HomeDeliverySettingPatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    revision: int = Field(gt=0, description="读取送货上门设置时获得的修订号")
+    min_order_amount: Decimal = Field(
+        ge=Decimal("0.00"),
+        le=Decimal("999999999.99"),
+        decimal_places=2,
+        description="整单最低起送金额（按积分抵扣前商品总额判断，0.00 表示不限金额）",
+    )
+
+
+class AdminHomeDeliverySettingRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    min_order_amount: Decimal = Field(description="整单最低起送金额（元，按积分抵扣前商品总额判断）")
+    revision: int = Field(gt=0, description="当前设置修订号")
+    updated_at: datetime = Field(description="最近更新时间")
+    updated_by: AdminSummaryRead | None = Field(description="最后修改管理员摘要")
 
 
 class AdminSummaryRead(BaseModel):
@@ -155,9 +189,15 @@ class SiteProfileRead(BaseModel):
 
 
 __all__ = [
+    "AdminHomeDeliverySettingRead",
     "AdminRegistrationSettingRead",
     "AdminSiteSettingRead",
     "AdminSummaryRead",
+    "HomeDeliverySettingPatchIn",
+    "HomeDeliverySettingValue",
+    "MiniappRegistrationPatch",
+    "MiniappRegistrationRead",
+    "MiniappRegistrationValue",
     "RegistrationSettingPatchIn",
     "RegistrationSettingValue",
     "SiteLogoRead",

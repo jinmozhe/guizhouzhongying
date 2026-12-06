@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -30,3 +31,16 @@ class AddressRead(AddressInput):
 
     id: UUID = Field(description="收货地址 ID")
     revision: int = Field(gt=0, description="当前编辑版本")
+
+
+class AdminAddressCreate(AddressInput):
+    user_id: UUID = Field(description="所属用户 ID")
+
+
+class AdminAddressRead(AddressRead):
+    user_id: UUID = Field(description="所属用户 ID")
+    username: str = Field(description="所属用户名")
+    display_name: str | None = Field(default=None, description="所属用户昵称")
+    user_phone_e164: str | None = Field(default=None, description="所属用户绑定手机号")
+    created_at: datetime = Field(description="创建时间")
+    updated_at: datetime = Field(description="更新时间")

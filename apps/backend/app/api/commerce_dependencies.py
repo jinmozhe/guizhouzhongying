@@ -43,6 +43,7 @@ def get_admin_commerce(
         inventory=InventoryService(InventoryRepository(session)),
         shipping=ShippingService(ShippingRepository(session)),
         access=CommerceAccessRepository(session),
+        addresses=AddressService(AddressRepository(session)),
         audit=AuditCoordinator(
             session=session,
             session_factory=get_resources(request).session_factory,

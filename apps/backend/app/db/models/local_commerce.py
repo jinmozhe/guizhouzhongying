@@ -142,11 +142,25 @@ class RedemptionVoucher(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("status IN ('available', 'redeemed', 'refunding', 'refunded')", name="ck_redemption_status"),
         CheckConstraint(
-            "(status = 'redeemed') = (redeemed_at IS NOT NULL AND redeemed_by_id IS NOT NULL)",
+            "(status = 'redeemed') = (redeemed_at IS NOT NULL AND redeemed_by_id IS NOT NULL AND redemption_method IS NOT NULL)",
             name="ck_redemption_fact",
+        ),
+        CheckConstraint(
+            "redemption_method IS NULL OR redemption_method IN ('code_scan', 'photo_delivery')",
+            name="ck_redemption_method",
+        ),
+        CheckConstraint(
+            "(redemption_method = 'photo_delivery' AND delivery_proof_asset_id IS NOT NULL) OR "
+            "((redemption_method IS NULL OR redemption_method <> 'photo_delivery') AND delivery_proof_asset_id IS NULL)",
+            name="ck_redemption_delivery_proof",
         ),
         Index("ix_redemption_merchant_id", "merchant_id", "id"),
         Index("ix_redemption_expiry", "expires_at", "id", postgresql_where="status = 'available'"),
+        Index(
+            "ix_redemption_delivery_proof_asset",
+            "delivery_proof_asset_id",
+            postgresql_where="delivery_proof_asset_id IS NOT NULL",
+        ),
         {"comment": "同商家整单一次性核销凭证"},
     )
     order_id: Mapped[UUID] = mapped_column(
@@ -160,6 +174,12 @@ class RedemptionVoucher(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     redeemed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), comment="核销时间")
     redeemed_by_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), comment="实际核销用户"
+    )
+    redemption_method: Mapped[str | None] = mapped_column(
+        String(24), nullable=True, comment="核销方式：扫码核销或拍照送达核销"
+    )
+    delivery_proof_asset_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("assets.id", ondelete="RESTRICT"), nullable=True, comment="送货上门拍照核销的送达照片资产"
     )
     request_id: Mapped[UUID | None] = mapped_column(unique=True, comment="核销提交幂等请求")
 

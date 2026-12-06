@@ -11,6 +11,7 @@ class UploadScene(StrEnum):
     AVATAR = "avatar"
     ARTICLE = "article"
     PRODUCT = "product"
+    DELIVERY_PROOF = "delivery_proof"
     DOCUMENT = "document"
     ATTACHMENT = "attachment"
     TEMP = "temp"
@@ -24,6 +25,7 @@ class ImageProfile(StrEnum):
     MERCHANT_ALBUM = "merchant_album"
     AD_BANNER = "ad_banner"
     CONTENT_BLOCK = "content_block"
+    DELIVERY_PROOF = "delivery_proof"
     LOGO_ICON = "logo_icon"
     AVATAR = "avatar"
 
