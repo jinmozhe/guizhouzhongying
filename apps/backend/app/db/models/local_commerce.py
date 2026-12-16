@@ -146,7 +146,7 @@ class RedemptionVoucher(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="ck_redemption_fact",
         ),
         CheckConstraint(
-            "redemption_method IS NULL OR redemption_method IN ('code_scan', 'photo_delivery')",
+            "redemption_method IS NULL OR redemption_method IN ('code_scan', 'photo_delivery', 'merchant_confirm')",
             name="ck_redemption_method",
         ),
         CheckConstraint(
@@ -176,7 +176,7 @@ class RedemptionVoucher(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="RESTRICT"), comment="实际核销用户"
     )
     redemption_method: Mapped[str | None] = mapped_column(
-        String(24), nullable=True, comment="核销方式：扫码核销或拍照送达核销"
+        String(24), nullable=True, comment="核销方式：扫码核销、拍照送达核销或商家确认送达"
     )
     delivery_proof_asset_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("assets.id", ondelete="RESTRICT"), nullable=True, comment="送货上门拍照核销的送达照片资产"

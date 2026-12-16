@@ -14,7 +14,9 @@ from app.api.dependencies import (
 )
 from app.core.rate_limit import enforce_rate_limit
 from app.core.request_metadata import request_metadata
+from app.domains.assets.schemas import UploaderType
 from app.services.admin_audit import AdminAuditCoordinator
+from app.services.assets import AssetUploader
 from app.services.local_actors import LocalActorsService
 from app.services.merchant_finance import MerchantFinanceService
 from app.services.redemptions import RedemptionService
@@ -85,6 +87,12 @@ def get_admin_finance(session: DatabaseSession, actors: AdminLocalActors) -> Mer
     return MerchantFinanceService(session, audit=actors.audit, actor_id=actors.actor_id)
 
 
+def get_merchant_delivery_proof_uploader(current: LocalUser) -> AssetUploader:
+    """为小程序启用商家构造送达凭证照片上传身份（由 AssetService 复核启用商家角色）。"""
+    return AssetUploader(type=UploaderType.USER, id=current.user.id)
+
+
+MerchantDeliveryProofUploader = Annotated[AssetUploader, Depends(get_merchant_delivery_proof_uploader)]
 Redemptions = Annotated[RedemptionService, Depends(get_redemptions)]
 MerchantFinance = Annotated[MerchantFinanceService, Depends(get_finance)]
 AdminMerchantFinance = Annotated[MerchantFinanceService, Depends(get_admin_finance)]

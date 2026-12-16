@@ -75,9 +75,11 @@ function OrderDetail({ id, close }: { id: string; close: () => void }) {
       const orderTypeMeta = formatOrderTypeLabel(order.data.fulfillment_mode, order.data.product_type);
       const redemptionLabel = order.data.redemption_method === "photo_delivery"
         ? "拍照送达自动核销"
-        : order.data.redemption_method === "code_scan"
-          ? "当面扫码核销"
-          : null;
+        : order.data.redemption_method === "merchant_confirm"
+          ? "商家确认送达（批量核销）"
+          : order.data.redemption_method === "code_scan"
+            ? "当面扫码核销"
+            : null;
       return <>
       <Descriptions
         column={{ xs: 1, sm: 2 }}
@@ -119,7 +121,7 @@ function OrderDetail({ id, close }: { id: string; close: () => void }) {
           }
           description={
             isHomeDelivery
-              ? "由所属商家送货上门并扫码核销（用户不在家时支持商家实拍送达照片自动核销），未核销七天自动整单退款。"
+              ? "由所属商家免费配送（大多统一送至小区物业代收点自取，少数直接送货到家），支持拍照送达核销或商家批量确认送达；未核销七天自动整单退款。"
               : "由所属商家核销，未核销七天自动整单退款。"
           }
         />

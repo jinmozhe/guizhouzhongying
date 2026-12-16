@@ -14,6 +14,7 @@
 4. 核实商户当前公钥模式及共用商户号的其他系统。当前只加载一个明确公钥 ID，未知 ID 拒绝；配置版本记录用于追溯，不提供历史多密钥自动选择。轮换先确认微信通知签名切换窗口和其他系统，安排受控更新及补查，不能删除未结清商户的恢复配置。
 5. 核实订单发货管理权限和到店核销后的自提上报。历史实物和虚拟交付按相关订单核对运力配置与平台收货组件。
 6. 配置公网 HTTPS、正确 Host、证书及反向代理。通知路径不做登录跳转、验证码或正文改写；保留微信签名头并同步服务器时钟。
+7. 小程序后台「支付与交易 -> 订单管理 -> 订单信息录入」配置路径：订单中心页（订单列表）填写 `subpackages/trade/orders/index`；小程序商品订单详情 path 填写 `subpackages/trade/order-detail/index?out_trade_no=${商品订单号}`。微信跳转时会将支付预下单的 `out_trade_no`（即 32 位 `merchant_reference`）替换至 `out_trade_no`，小程序通过 `GET /api/v1/orders/by-payment-reference/{merchant_reference}` 反查本人订单详情，保持支付重试幂等号与订单 UUID 隔离。
 
 ## 3. 配置项
 

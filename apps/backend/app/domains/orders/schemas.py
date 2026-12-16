@@ -123,8 +123,8 @@ class OrderRead(BaseModel):
     created_at: datetime
     revision: int
     acceptance_status: str
-    redemption_method: Literal["code_scan", "photo_delivery"] | None = Field(
-        default=None, description="已核销订单的核销方式：扫码核销或拍照送达核销"
+    redemption_method: Literal["code_scan", "photo_delivery", "merchant_confirm"] | None = Field(
+        default=None, description="已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达"
     )
     delivery_proof_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片公开访问路径")
     delivery_proof_thumb_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片缩略图路径")

@@ -523,23 +523,26 @@ function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderR
   })
 
   const voucher = voucherQuery.data
+  const isHomeDelivery = order.fulfillment_mode === 'home_delivery'
   const expired = !!voucher && Date.parse(voucher.expires_at) <= nowMs
   const effectiveStatus = voucher ? (expired && voucher.status === 'available' ? 'expired' : voucher.status) : 'available'
-  const statusText = voucherStatusLabel[effectiveStatus] ?? effectiveStatus
+  const statusText = isHomeDelivery && effectiveStatus === 'available'
+    ? '待配送'
+    : (voucherStatusLabel[effectiveStatus] ?? effectiveStatus)
   const statusPillClass = effectiveStatus === 'redeemed' || effectiveStatus === 'refunded'
     ? 'order-voucher-status-pill--success'
     : effectiveStatus === 'expired' || effectiveStatus === 'refunding'
       ? 'order-voucher-status-pill--warning'
       : 'order-voucher-status-pill--info'
   const remainText = voucher ? formatVoucherRemain(voucher.expires_at, nowMs) : ''
-  const showQr = !!voucher && voucher.status === 'available' && !expired && !!voucher.qr_data_url
+  const showQr = !isHomeDelivery && !!voucher && voucher.status === 'available' && !expired && !!voucher.qr_data_url
   const refreshing = voucherQuery.isFetching
 
   const handleRefresh = () => {
     if (refreshing) return
     setNowMs(Date.now())
     void Promise.all([voucherQuery.refetch(), refreshOrder()])
-      .then(() => Taro.showToast({ title: '核销状态已刷新', icon: 'none', duration: 1500 }).catch(() => undefined))
+      .then(() => Taro.showToast({ title: isHomeDelivery ? '配送状态已刷新' : '核销状态已刷新', icon: 'none', duration: 1500 }).catch(() => undefined))
       .catch(() => undefined)
   }
 
@@ -549,40 +552,59 @@ function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderR
         <View className='order-voucher-top'>
           <View className='order-voucher-head'>
             <View className='order-voucher-title-group'>
-              <Icon name='ShieldCheck' size={38} />
+              <Icon name={isHomeDelivery ? 'Transit' : 'ShieldCheck'} size={38} />
               <Text>{statusText}</Text>
             </View>
             {remainText && <Text className='order-voucher-remain'>{remainText}</Text>}
           </View>
 
-          <View className='order-voucher-qr-wrap'>
-            {voucherQuery.isPending ? (
-              <View className='order-voucher-qr-placeholder'>正在读取核销二维码…</View>
-            ) : voucherQuery.isError ? (
-              <View className='order-voucher-qr-placeholder' onClick={handleRefresh}>
-                核销凭证读取失败，点击重试
+          {isHomeDelivery ? (
+            <View className='order-completed-badge-wrap'>
+              <View className='order-delivery-circle-outer'>
+                <View className='order-delivery-circle-inner'>
+                  <Icon name='Transit' size={60} />
+                </View>
               </View>
-            ) : showQr ? (
-              <Image className='order-voucher-qr' src={voucher.qr_data_url as string} mode='aspectFit' />
-            ) : (
-              <View className='order-voucher-qr-placeholder'>
+              <View className='order-completed-title'>
                 {effectiveStatus === 'expired'
-                  ? '凭证已到期，等待系统自动退款'
+                  ? '配送已超时，等待自动退款'
                   : effectiveStatus === 'refunding'
                     ? '整单退款处理中'
-                    : '当前状态无需出示核销码'}
+                    : '待商家配送'}
               </View>
-            )}
-            <View className='order-voucher-hint'>
-              {order.fulfillment_mode === 'home_delivery' ? <>
-                <View>商家送货上门后出示二维码扫码核销</View>
-                <View>若您不在家，商家送达后将拍照自动核销</View>
-              </> : <>
+              <View className='order-completed-sub'>
+                {effectiveStatus === 'expired'
+                  ? '7 天未送达，系统将自动原路退回原积分及现金'
+                  : effectiveStatus === 'refunding'
+                    ? '退款审核与资金退回处理中，请稍候查看进度'
+                    : '大多统一送至小区物业代收点自取，少数直接送货到家，送达后商家确认完成'}
+              </View>
+            </View>
+          ) : (
+            <View className='order-voucher-qr-wrap'>
+              {voucherQuery.isPending ? (
+                <View className='order-voucher-qr-placeholder'>正在读取核销二维码…</View>
+              ) : voucherQuery.isError ? (
+                <View className='order-voucher-qr-placeholder' onClick={handleRefresh}>
+                  核销凭证读取失败，点击重试
+                </View>
+              ) : showQr ? (
+                <Image className='order-voucher-qr' src={voucher.qr_data_url as string} mode='aspectFit' />
+              ) : (
+                <View className='order-voucher-qr-placeholder'>
+                  {effectiveStatus === 'expired'
+                    ? '凭证已到期，等待系统自动退款'
+                    : effectiveStatus === 'refunding'
+                      ? '整单退款处理中'
+                      : '当前状态无需出示核销码'}
+                </View>
+              )}
+              <View className='order-voucher-hint'>
                 <View>到店出示二维码，商家扫码即可核销</View>
                 <View>请勿提前泄露给他人</View>
-              </>}
+              </View>
             </View>
-          </View>
+          )}
         </View>
 
         <View className='order-voucher-divider'>
@@ -592,20 +614,20 @@ function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderR
         <View className='order-voucher-meta'>
           <View className='order-voucher-row'>
             <Text className='order-voucher-label'>订单类型</Text>
-            <Text className='order-voucher-value'>{order.fulfillment_mode === 'home_delivery' ? '送货上门（免运费）' : '到店核销'}</Text>
+            <Text className='order-voucher-value'>{isHomeDelivery ? '送货上门（免运费）' : '到店核销'}</Text>
           </View>
           <View className='order-voucher-row'>
             <Text className='order-voucher-label'>有效期至</Text>
             <Text className='order-voucher-value'>{voucher ? formatDateTimeMinute(voucher.expires_at) : '加载中…'}</Text>
           </View>
           <View className='order-voucher-row'>
-            <Text className='order-voucher-label'>核销方式</Text>
+            <Text className='order-voucher-label'>{isHomeDelivery ? '配送方式' : '核销方式'}</Text>
             <Text className='order-voucher-value'>
-              {order.fulfillment_mode === 'home_delivery' ? '上门扫码或不在家拍照核销' : '商家扫码 · 整单一次核销'}
+              {isHomeDelivery ? '多送至小区物业自取 / 少数送货到家' : '商家扫码 · 整单一次核销'}
             </Text>
           </View>
           <View className='order-voucher-row'>
-            <Text className='order-voucher-label'>核销状态</Text>
+            <Text className='order-voucher-label'>{isHomeDelivery ? '配送状态' : '核销状态'}</Text>
             <View className='order-voucher-status-wrap'>
               <Text className={`order-voucher-status-pill ${statusPillClass}`}>{statusText}</Text>
               <View
@@ -621,8 +643,8 @@ function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderR
 
       <View className='order-verify-hero-footer'>
         <View className='order-verify-hero-tip'>
-          <View>未核销可随时申请整单自动退款；</View>
-          <View>7 天未使用将自动退回原积分及现金。</View>
+          <View>{isHomeDelivery ? '未送达确认前可随时申请整单自动退款；' : '未核销可随时申请整单自动退款；'}</View>
+          <View>{isHomeDelivery ? '7 天未送达将自动退回原积分及现金。' : '7 天未使用将自动退回原积分及现金。'}</View>
         </View>
         <NativeButton
           className='order-verify-refund-btn'
@@ -775,7 +797,9 @@ function CompletedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
               {order.fulfillment_mode === 'home_delivery' ? '已送达并核销' : '订单已核销'}
             </View>
             <View className='order-completed-sub'>
-              {order.fulfillment_mode === 'home_delivery' ? '商品已送达，感谢您的惠顾' : '感谢光临，期待您再次到店'}
+              {order.fulfillment_mode === 'home_delivery'
+                ? '商品已送达（如送至小区物业请及时自取），感谢您的惠顾'
+                : '感谢光临，期待您再次到店'}
             </View>
           </View>
         </View>
@@ -796,7 +820,11 @@ function CompletedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
           <View className='order-voucher-row'>
             <Text className='order-voucher-label'>核销方式</Text>
             <Text className='order-voucher-value'>
-              {order.redemption_method === 'photo_delivery' ? '拍照送达 · 自动核销' : '商家扫码 · 整单一次核销'}
+              {order.redemption_method === 'photo_delivery'
+                ? '拍照送达 · 自动核销'
+                : order.redemption_method === 'merchant_confirm'
+                  ? '商家确认送达'
+                  : '商家扫码 · 整单一次核销'}
             </Text>
           </View>
           <View className='order-voucher-row'>
@@ -1349,7 +1377,7 @@ function OrderListCard({
   const isCancelled = order.display_status === 'cancelled'
   const isMutedAmount = isCancelled || isRefunded
   const statusText = isVerify
-    ? (order.fulfillment_mode === 'home_delivery' ? '送货上门 · 待核销' : '待核销')
+    ? (order.fulfillment_mode === 'home_delivery' ? '送货上门 · 待配送' : '待核销')
     : order.fulfillment_mode === 'home_delivery'
       ? `送货上门 · ${statusLabel[order.display_status]}`
       : statusLabel[order.display_status]
@@ -1424,8 +1452,16 @@ function OrderListCard({
     </View>}
 
     {isVerify && <View className='order-card-banner order-card-banner--verify' onClick={openDetail}>
-      <Icon name='Coupon' className='order-card-banner-icon order-card-banner-icon--info' size={28} />
-      <Text>一单一码，到店整单核销；7 天未使用自动退款</Text>
+      <Icon
+        name={order.fulfillment_mode === 'home_delivery' ? 'Transit' : 'Coupon'}
+        className='order-card-banner-icon order-card-banner-icon--info'
+        size={28}
+      />
+      <Text>
+        {order.fulfillment_mode === 'home_delivery'
+          ? '免费配送（多送至小区物业自取，少数送货到家）；7 天未送达自动退款'
+          : '一单一码，到店整单核销；7 天未使用自动退款'}
+      </Text>
     </View>}
 
     {isRefunded && <View className='order-card-banner order-card-banner--refunded' onClick={openDetail}>
@@ -1465,7 +1501,7 @@ function OrderListCard({
         </NativeButton>
       </>}
       {isVerify && <>
-        {hasLocation && merchant && <NativeButton
+        {order.fulfillment_mode !== 'home_delivery' && hasLocation && merchant && <NativeButton
           className='order-card-btn order-card-btn--info'
           onClick={() => {
             void Taro.openLocation({
@@ -1479,7 +1515,7 @@ function OrderListCard({
           导航
         </NativeButton>}
         <NativeButton className='order-card-btn order-card-btn--primary' onClick={openDetail}>
-          查看核销码
+          {order.fulfillment_mode === 'home_delivery' ? '查看详情' : '查看核销码'}
         </NativeButton>
       </>}
       {(isDone || isRefunded || isCancelled) && <NativeButton
@@ -1633,18 +1669,35 @@ function List() {
 }
 function Detail() {
   const session = useSession()
-  const id = useRouter().params.id
-  const valid = !!id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-  const query = useQuery({ queryKey: ['private', 'order-detail', session.epoch, id], enabled: valid, gcTime: 0, queryFn: ({ signal }) => privateRequest<ResponseModelConsumerTradeOrderRead>(`/orders/${id}`, { signal }) })
+  const params = useRouter().params
+  const id = params.id
+  const outTradeNo = params.out_trade_no
+  const hasId = typeof id === 'string' && id.length > 0
+  const validId = hasId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  const validOutTradeNo = !hasId && typeof outTradeNo === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(outTradeNo)
+  const valid = validId || validOutTradeNo
+  // 支持站内订单 UUID（id）与微信购物订单商户单号（out_trade_no）两种显式入口参数
+  const query = useQuery({
+    queryKey: validId
+      ? ['private', 'order-detail', session.epoch, id]
+      : ['private', 'order-detail', session.epoch, 'out_trade_no', outTradeNo],
+    enabled: valid,
+    gcTime: 0,
+    queryFn: ({ signal }) => privateRequest<ResponseModelConsumerTradeOrderRead>(
+      validId ? `/orders/${id}` : `/orders/by-payment-reference/${encodeURIComponent(outTradeNo as string)}`,
+      { signal },
+    ),
+  })
   const { refetch } = query
   const refreshOrder = useCallback(() => refetch(), [refetch])
   useDidShow(() => { if (valid) void query.refetch() })
   const receipt = useMutation({ mutationFn: async () => {
     const fulfillment = query.data?.fulfillment
-    if (!query.data?.can_confirm_receipt || !fulfillment) throw new Error('当前订单不能确认收货，请刷新')
+    const targetOrderId = query.data?.id
+    if (!query.data?.can_confirm_receipt || !fulfillment || !targetOrderId) throw new Error('当前订单不能确认收货，请刷新')
     const answer = await Taro.showModal({ ...modalColors, title: '确认收货', content: '请确认已收到全部商品。提交后以服务端履约事实为准。' })
     if (!answer.confirm || session.epoch !== sessionScope()) return
-    await privateRequest<ResponseModelFulfillmentRead>(`/orders/${id}/fulfillment/confirm-receipt`, { method: 'POST', data: { revision: fulfillment.revision } })
+    await privateRequest<ResponseModelFulfillmentRead>(`/orders/${targetOrderId}/fulfillment/confirm-receipt`, { method: 'POST', data: { revision: fulfillment.revision } })
   }, onSettled: async () => { await queryClient.invalidateQueries({ queryKey: ['private', 'orders'] }); await query.refetch() } })
   if (!valid) return <QueryState title='订单链接无效' />
   if (query.isPending) return <QueryState title='正在读取订单' />

@@ -11,7 +11,7 @@ from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.pagination import PageResult
 from app.db.models import Asset, RedemptionVoucher
-from app.db.models.commerce_lifecycle import Fulfillment, ProductReview, RefundAttempt, RefundRequest
+from app.db.models.commerce_lifecycle import Fulfillment, PaymentAttempt, ProductReview, RefundAttempt, RefundRequest
 from app.db.models.order import Order, OrderItem
 from app.domains.lifecycle.schemas import FulfillmentRead, ProductReviewRead, RefundRequestRead
 from app.domains.orders.schemas import OrderItemRead
@@ -126,6 +126,25 @@ class ConsumerTradeQueryService:
             raise AppException(status_code=404, code=ErrorCode.ORDER_NOT_FOUND, message="订单不存在")
         return (await self._project(user_id, [(row[0], row[1])]))[0]
 
+    async def order_by_payment_reference(self, user_id: UUID, merchant_reference: str) -> ConsumerTradeOrderRead:
+        await self.access.require_active_user(user_id)
+        # 通过唯一支付商户单号反查本人订单，严格校验支付意图与订单双归属
+        row = (
+            await self.session.execute(
+                select(Order, Fulfillment)
+                .join(PaymentAttempt, PaymentAttempt.order_id == Order.id)
+                .outerjoin(Fulfillment, Fulfillment.order_id == Order.id)
+                .where(
+                    PaymentAttempt.merchant_reference == merchant_reference,
+                    PaymentAttempt.user_id == user_id,
+                    Order.user_id == user_id,
+                )
+            )
+        ).one_or_none()
+        if row is None:
+            raise AppException(status_code=404, code=ErrorCode.ORDER_NOT_FOUND, message="订单不存在")
+        return (await self._project(user_id, [(row[0], row[1])]))[0]
+
     async def _project(
         self, user_id: UUID, rows: Sequence[tuple[Order, Fulfillment | None]]
     ) -> list[ConsumerTradeOrderRead]:
@@ -152,7 +171,9 @@ class ConsumerTradeQueryService:
                 .where(OrderItem.order_id.in_(order_ids), ProductReview.user_id == user_id)
             )
         }
-        voucher_proofs: dict[UUID, tuple[Literal["code_scan", "photo_delivery"] | None, str | None, str | None]] = {}
+        voucher_proofs: dict[
+            UUID, tuple[Literal["code_scan", "photo_delivery", "merchant_confirm"] | None, str | None, str | None]
+        ] = {}
         for oid, method_raw, proof_url, proof_thumb_url in (
             await self.session.execute(
                 select(
@@ -166,8 +187,8 @@ class ConsumerTradeQueryService:
             )
         ).all():
             method = (
-                cast(Literal["code_scan", "photo_delivery"], method_raw)
-                if method_raw in {"code_scan", "photo_delivery"}
+                cast(Literal["code_scan", "photo_delivery", "merchant_confirm"], method_raw)
+                if method_raw in {"code_scan", "photo_delivery", "merchant_confirm"}
                 else None
             )
             voucher_proofs[oid] = (method, proof_url, proof_thumb_url)

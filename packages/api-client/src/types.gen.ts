@@ -2885,6 +2885,18 @@ export type BodyUploadAssetApiV1AssetsUploadPost = {
 };
 
 /**
+ * Body_upload_delivery_proof_asset_api_v1_merchant_delivery_proof_assets_post
+ */
+export type BodyUploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPost = {
+    /**
+     * File
+     *
+     * 送货上门送达凭证照片
+     */
+    file: Blob | File;
+};
+
+/**
  * BrandInput
  */
 export type BrandInput = {
@@ -5288,9 +5300,9 @@ export type ConsumerTradeOrderRead = {
     /**
      * Redemption Method
      *
-     * 已核销订单的核销方式：扫码核销或拍照送达核销
+     * 已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达
      */
-    redemption_method?: 'code_scan' | 'photo_delivery' | null;
+    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | null;
     /**
      * Delivery Proof Url
      *
@@ -7351,6 +7363,30 @@ export type MerchantDeliveryAddressRead = {
 };
 
 /**
+ * MerchantDeliveryProofAssetRead
+ */
+export type MerchantDeliveryProofAssetRead = {
+    /**
+     * Id
+     *
+     * 送达凭证照片资产 ID
+     */
+    id: string;
+    /**
+     * Url
+     *
+     * 送达凭证原图公开路径
+     */
+    url: string;
+    /**
+     * Thumb Url
+     *
+     * 送达凭证 480px 缩略图公开路径
+     */
+    thumb_url?: string | null;
+};
+
+/**
  * MerchantDetailRead
  */
 export type MerchantDetailRead = {
@@ -8639,9 +8675,9 @@ export type OrderRead = {
     /**
      * Redemption Method
      *
-     * 已核销订单的核销方式：扫码核销或拍照送达核销
+     * 已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达
      */
-    redemption_method?: 'code_scan' | 'photo_delivery' | null;
+    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | null;
     /**
      * Delivery Proof Url
      *
@@ -13067,6 +13103,48 @@ export type ReconciliationResolve = {
 };
 
 /**
+ * RedemptionBatchConfirmInput
+ */
+export type RedemptionBatchConfirmInput = {
+    /**
+     * Request Id
+     *
+     * 批量确认送达幂等请求号
+     */
+    request_id: string;
+    /**
+     * Order Ids
+     *
+     * 待批量确认送达的送货上门订单 ID 列表（1 至 20 笔，不可重复）
+     */
+    order_ids: Array<string>;
+};
+
+/**
+ * RedemptionBatchConfirmRead
+ */
+export type RedemptionBatchConfirmRead = {
+    /**
+     * Confirmed Count
+     *
+     * 本次原子确认送达完成的订单笔数
+     */
+    confirmed_count: number;
+    /**
+     * Total Gross Amount
+     *
+     * 本次确认送达订单的成交总额合计（计入商家全额应收）
+     */
+    total_gross_amount: string;
+    /**
+     * Items
+     *
+     * 已完成核销的凭证结果列表
+     */
+    items: Array<VoucherRead>;
+};
+
+/**
  * RedemptionConfirmInput
  */
 export type RedemptionConfirmInput = {
@@ -15090,6 +15168,34 @@ export type ResponseModelMemberPriceRuleRead = {
      * 响应业务数据
      */
     data: MemberPriceRuleRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[MerchantDeliveryProofAssetRead]
+ */
+export type ResponseModelMerchantDeliveryProofAssetRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: MerchantDeliveryProofAssetRead;
     /**
      * Request Id
      *
@@ -17304,6 +17410,34 @@ export type ResponseModelReconciliationRecordRead = {
      * 响应业务数据
      */
     data: ReconciliationRecordRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[RedemptionBatchConfirmRead]
+ */
+export type ResponseModelRedemptionBatchConfirmRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: RedemptionBatchConfirmRead;
     /**
      * Request Id
      *
@@ -20323,9 +20457,9 @@ export type VoucherRead = {
     /**
      * Redemption Method
      *
-     * 核销方式：扫码核销或拍照送达核销
+     * 核销方式：扫码核销、拍照送达核销或商家确认送达
      */
-    redemption_method?: 'code_scan' | 'photo_delivery' | null;
+    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | null;
     /**
      * Delivery Proof Url
      *
@@ -22120,6 +22254,31 @@ export type RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses = {
 
 export type RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponse = RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses[keyof RedemptionConfirmApiV1MerchantRedemptionsConfirmPostResponses];
 
+export type UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostData = {
+    body: BodyUploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPost;
+    path?: never;
+    query?: never;
+    url: '/api/v1/merchant/delivery-proof-assets';
+};
+
+export type UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostError = UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostErrors[keyof UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostErrors];
+
+export type UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelMerchantDeliveryProofAssetRead;
+};
+
+export type UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostResponse = UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostResponses[keyof UploadDeliveryProofAssetApiV1MerchantDeliveryProofAssetsPostResponses];
+
 export type RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostData = {
     body: RedemptionPhotoConfirmInput;
     path?: never;
@@ -22144,6 +22303,31 @@ export type RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostRespon
 };
 
 export type RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostResponse = RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostResponses[keyof RedemptionPhotoConfirmApiV1MerchantRedemptionsPhotoConfirmPostResponses];
+
+export type RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostData = {
+    body: RedemptionBatchConfirmInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/merchant/redemptions/batch-confirm';
+};
+
+export type RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostError = RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostErrors[keyof RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostErrors];
+
+export type RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelRedemptionBatchConfirmRead;
+};
+
+export type RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostResponse = RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostResponses[keyof RedemptionBatchConfirmApiV1MerchantRedemptionsBatchConfirmPostResponses];
 
 export type MerchantOverviewApiV1MerchantOverviewGetData = {
     body?: never;
@@ -26979,6 +27163,38 @@ export type TradeOrderSummaryApiV1OrdersSummaryGetResponses = {
 };
 
 export type TradeOrderSummaryApiV1OrdersSummaryGetResponse = TradeOrderSummaryApiV1OrdersSummaryGetResponses[keyof TradeOrderSummaryApiV1OrdersSummaryGetResponses];
+
+export type TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetData = {
+    body?: never;
+    path: {
+        /**
+         * Merchant Reference
+         *
+         * 微信支付预下单传入的商户订单号 out_trade_no
+         */
+        merchant_reference: string;
+    };
+    query?: never;
+    url: '/api/v1/orders/by-payment-reference/{merchant_reference}';
+};
+
+export type TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetError = TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetErrors[keyof TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetErrors];
+
+export type TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelConsumerTradeOrderRead;
+};
+
+export type TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetResponse = TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetResponses[keyof TradeOrderByPaymentReferenceApiV1OrdersByPaymentReferenceMerchantReferenceGetResponses];
 
 export type TradeOrderApiV1OrdersOrderIdGetData = {
     body?: never;

@@ -1,16 +1,17 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 
 from app.api.commerce_router import Page, PageSize
-from app.api.dependencies import require_admin_csrf, require_permission
+from app.api.dependencies import AssetServiceDependency, require_admin_csrf, require_permission
 from app.api.local_commerce_dependencies import (
     AdminLocalActors,
     AdminMerchantFinance,
     BasicUser,
     LocalActors,
     LocalUser,
+    MerchantDeliveryProofUploader,
     MerchantFinance,
     Redemptions,
     UserLocalActors,
@@ -20,8 +21,10 @@ from app.core.context import current_request_id
 from app.core.pagination import PageResult
 from app.core.response import ResponseModel, success_response
 from app.domains.admin.permissions import PermissionCode
+from app.domains.assets.schemas import ImageProfile, UploadScene
 from app.services.local_commerce_schemas import (
     LocalRolesRead,
+    MerchantDeliveryProofAssetRead,
     MerchantDetailRead,
     MerchantInput,
     MerchantOverviewRead,
@@ -42,6 +45,8 @@ from app.services.local_commerce_schemas import (
     PublicMerchantDetailRead,
     PublicMerchantRead,
     ReceivableRead,
+    RedemptionBatchConfirmInput,
+    RedemptionBatchConfirmRead,
     RedemptionConfirmInput,
     RedemptionPhotoConfirmInput,
     RedemptionPreviewInput,
@@ -314,6 +319,32 @@ async def redemption_confirm(
 
 
 @router.post(
+    "/merchant/delivery-proof-assets",
+    response_model=ResponseModel[MerchantDeliveryProofAssetRead],
+    status_code=201,
+    summary="启用商家上传送货上门送达凭证照片",
+    description="仅限小程序已绑定手机号的启用商家上传 delivery_proof 静态图片；自动压缩为 WebP 并生成 480px 缩略图。",
+)
+async def upload_delivery_proof_asset(
+    file: Annotated[UploadFile, File(description="送货上门送达凭证照片")],
+    uploader: MerchantDeliveryProofUploader,
+    service: AssetServiceDependency,
+) -> ResponseModel[MerchantDeliveryProofAssetRead]:
+    asset = await service.upload(
+        source=file.file,
+        original_name=file.filename or "",
+        scene=UploadScene.DELIVERY_PROOF,
+        uploader=uploader,
+        image_profile=ImageProfile.DELIVERY_PROOF,
+    )
+    return success_response(
+        data=MerchantDeliveryProofAssetRead.model_validate(asset),
+        request_id=current_request_id(),
+        message="送达照片上传成功",
+    )
+
+
+@router.post(
     "/merchant/redemptions/photo-confirm",
     response_model=ResponseModel[VoucherRead],
     summary="送货上门订单商家拍照自动核销",
@@ -325,6 +356,22 @@ async def redemption_photo_confirm(
         data=await service.photo_confirm(current.user.id, payload),
         request_id=current_request_id(),
         message="送达照片核销完成",
+    )
+
+
+@router.post(
+    "/merchant/redemptions/batch-confirm",
+    response_model=ResponseModel[RedemptionBatchConfirmRead],
+    summary="送货上门订单商家批量免拍照确认送达",
+    description="仅允许所属启用商家批量完成 1 至 20 笔送货上门订单，单事务全有或全无并支持按原请求号幂等重试。",
+)
+async def redemption_batch_confirm(
+    payload: RedemptionBatchConfirmInput, service: Redemptions, current: LocalUser
+) -> ResponseModel[RedemptionBatchConfirmRead]:
+    return success_response(
+        data=await service.batch_confirm(current.user.id, payload),
+        request_id=current_request_id(),
+        message="批量确认送达完成",
     )
 
 
