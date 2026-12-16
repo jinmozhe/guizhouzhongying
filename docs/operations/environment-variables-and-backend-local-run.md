@@ -60,21 +60,28 @@ pnpm --filter @pinjie/admin dev
 
 Admin 默认使用 3001。启动后检查 `http://127.0.0.1:18168/health/live` 与 `http://127.0.0.1:18168/health/ready`。实际数据库升级和权限写入会改变本地数据库，只在确认目标环境后执行。
 
-### 4.1 一键启动本地 Backend
+### 4.1 一键启动本地三端与单端 Backend
 
-仓库根目录提供 `scripts/start-local.ps1`，会启动或等待 Docker Desktop，启动并验证 Redis，执行数据库迁移和权限目录检查，然后启动 Backend：
+仓库根目录提供统一启动编排脚本 `scripts/start-local.mjs`（`scripts/start-local.ps1` 作为 PowerShell 薄壳透传参数），会自动检查本机 PostgreSQL、拉起或等待 Docker Desktop、启动并验证 Redis、执行数据库迁移与权限目录只读核对，待 Backend 健康检查就绪后再并行启动 Admin 与 Miniapp（Taro watch）：
+
+```powershell
+pnpm dev
+```
+
+仅启动 Backend 时运行：
 
 ```powershell
 pnpm dev:backend
 ```
 
-权限目录需要写入本地开发库时，显式追加 `-ApplyPermissions`：
+权限目录需要写入本地开发库时，显式追加 `--apply-permissions`（兼容旧 `-ApplyPermissions` 参数）：
 
 ```powershell
-pnpm dev:backend -- -ApplyPermissions
+pnpm dev -- --apply-permissions
+pnpm dev:backend -- --apply-permissions
 ```
 
-脚本以前台方式运行 Uvicorn，使用 `Ctrl+C` 停止 Backend；Redis 容器继续由 Docker Desktop 管理。
+脚本以前台方式托管进程并输出带服务前缀的日志，按 `Ctrl+C` 一键停止本次启动的全部本地进程；默认保留 Redis 容器由 Docker Desktop 管理，如需退出时同步停止 Redis 可追加 `--stop-redis`。
 
 ## 5. 生产配置
 

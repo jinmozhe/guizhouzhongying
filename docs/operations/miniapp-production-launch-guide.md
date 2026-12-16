@@ -135,7 +135,7 @@ SUPPORT_EMAIL=<真实客服邮箱>
 
 ## 5. 阶段四：本地执行生产构建
 
-1. **先停止开发 watch 监听**：如果本地有正在运行的 `pnpm --filter @pinjie/miniapp dev:weapp` 终端，务必先按 `Ctrl + C` 停止，防止 watch 把生产构建出的 `dist/` 覆盖回开发版本。
+1. **先停止开发 watch 监听**：如果本地有正在运行的 `pnpm dev`、`pnpm dev:miniapp` 或 `pnpm --filter @pinjie/miniapp dev:weapp` 终端，务必先按 `Ctrl + C` 停止，防止 watch 把生产构建出的 `dist/` 覆盖回开发版本。
 2. 在仓库根目录执行生产构建：
 
    ```powershell

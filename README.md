@@ -43,10 +43,10 @@ plans/                  全栈实施计划及永久登记
 
 先阅读 [项目索引](PROJECT_INDEX.md) 确认当前阶段和活动计划。环境搭建及 Backend 启动见[本地开发环境手册](docs/operations/local-dev-environment.md)，环境变量分层见[环境变量与 Backend 本地运行手册](docs/operations/environment-variables-and-backend-local-run.md)。
 
-- 根 `pnpm dev` 仅启动 Admin。
+- 根 `pnpm dev` 默认单终端一键启动 Backend、Admin 与小程序 watch 三端（自动完成端口与 PostgreSQL 预检、Docker/Redis 拉起、数据库迁移与权限目录核对）；也支持 `pnpm dev:backend`、`pnpm dev:admin`、`pnpm dev:miniapp` 分端启动。
 - Backend、Admin 与 Miniapp 分别遵守其目录中的 `AGENTS.md`。
 - 公开 API 变化依次执行 Backend 实现、导出 `openapi.json`、运行 `pnpm generate-api`、适配受影响的 Admin 和小程序消费者。
-- 在仓库根目录运行 `pnpm --filter @pinjie/miniapp dev:weapp` 持续编译小程序，按[开发手册](docs/operations/local-dev-environment.md#终端三小程序-watch-与微信开发者工具)在微信开发者工具中导入 `apps/miniapp`。
+- 根 `pnpm dev` 已自动并行启动小程序 Taro watch；如需单独编译小程序，可在根目录运行 `pnpm dev:miniapp` 或 `pnpm --filter @pinjie/miniapp dev:weapp`，并按[开发手册](docs/operations/local-dev-environment.md#终端三小程序-watch-与微信开发者工具)在微信开发者工具中导入 `apps/miniapp`。
 - 新增跨端能力需创建一份全栈计划，并登记到 [plans/INDEX.md](plans/INDEX.md)。
 
 ## 项目资料

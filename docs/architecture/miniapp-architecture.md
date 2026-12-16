@@ -309,7 +309,7 @@ Hook 按明确用例拆分。到店结算草稿包含 SKU、数量、积分用�
 
 当前状态检查已覆盖 Miniapp 的源码、入口、路由配置、编译与项目配置、首页、开发/typecheck/lint 脚本；任一缺失为 partial。TypeScript 边界扫描包含 Miniapp 的公开入口、循环依赖、跨应用引用和纯 domain，已补充对应正反例；CI 只执行小程序 typecheck/lint。
 
-日常已提供 `pnpm --filter @pinjie/miniapp typecheck`、`lint` 与独立 `dev:weapp`。根 pnpm dev 保持 Admin 行为，微信开发监听输出到 dist，由开发者工具加载，不运行 H5 服务或 3000 端口。
+日常已提供 `pnpm --filter @pinjie/miniapp typecheck`、`lint` 与 `dev:weapp`，根目录也可通过 `pnpm dev` 一键随 Backend、Admin 并行启动，或经 `pnpm dev:miniapp` 单端启动。微信开发监听输出到 dist，由开发者工具加载，不运行 H5 服务或 3000 端口。
 
 Push、PR 只接入适用轻量门禁和生成漂移检查。Taro production build、Vitest、平台自动化、真实数据库与渠道验证按当前任务明确授权执行；预览、上传与发布分别授权并留证，不能借工作流调用链自动触发。AppID 等公开环境标识可进入受控配置，上传私钥等秘密仅进入受保护 CI 环境，上传网络出口按平台要求核对。
 

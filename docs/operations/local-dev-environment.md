@@ -201,7 +201,41 @@ PONG
 
 ## 六、日常启动
 
-Backend 与 Admin 使用两个独立 PowerShell 终端，小程序开发使用第三个终端运行 Taro watch，再由微信开发者工具加载产物。Redis 由 Docker Desktop 运行。Web 服务和 3000 端口保持禁用。
+仓库根目录已提供统一本地编排脚本 `scripts/start-local.mjs`（PowerShell 入口 `scripts/start-local.ps1` 透传参数到同一脚本），支持单终端一键拉起全部本地三端，也支持按需分端独立启动。Redis 由 Docker Desktop 运行，Web 服务和 3000 端口保持禁用。
+
+### 推荐方式：单终端一键启动三端
+
+在仓库根目录执行：
+
+```powershell
+pnpm dev
+```
+
+执行后脚本按顺序完成以下动作：
+
+1. 预检 Backend（`127.0.0.1:18168`）与 Admin（`127.0.0.1:3001`）端口未被占用。
+2. 检查本机 PostgreSQL 5432 端口连通性。
+3. 检测 Docker Engine，未启动时自动拉起 Docker Desktop 并等待引擎就绪，随后启动 `redis` 容器并轮询 `redis-cli ping` 返回 `PONG`。
+4. 在 `apps/backend` 执行数据库迁移（`uv run alembic upgrade head`）与权限目录只读核对（`uv run python -m scripts.sync_permissions --check --confirm-database guizhouzhongying_dev`）；权限存在差异时立即报错停止。
+5. 启动 Backend 并等待 `http://127.0.0.1:18168/health/ready` 返回 `200`。
+6. Backend 就绪后并行启动 Admin（`127.0.0.1:3001`）与 Miniapp（Taro 微信 watch 编译至 `apps/miniapp/dist`），日志统一带 `[backend]`、`[admin]`、`[miniapp]` 前缀。
+7. 按 `Ctrl+C` 一键终止本次拉起的三端进程树（默认保留 Redis 容器；附加 `--stop-redis` 可在退出时顺手停止 Redis 容器并保留数据卷）。
+
+单端与常用开关命令：
+
+| 命令 | 说明 |
+| --- | --- |
+| `pnpm dev` | 一键启动 Backend + Admin + Miniapp 三端（默认每次执行迁移与权限核对） |
+| `pnpm dev -- --apply-permissions` | 同步权限目录至 `guizhouzhongying_dev`、复查无差异后启动三端 |
+| `pnpm dev -- --stop-redis` | 启动三端，按 `Ctrl+C` 停止时同步停止 Redis 容器（保留数据卷） |
+| `pnpm dev -- --skip-migrate --skip-check-permissions` | 临时跳过本次迁移与权限只读核对（仅建议确认库结构无变化时使用） |
+| `pnpm dev:backend` | 仅启动 Backend（含 PG 预检、Docker/Redis、迁移与权限核对） |
+| `pnpm dev:backend -- --apply-permissions` | 写入权限目录并复查后单启 Backend（兼容 `-ApplyPermissions`） |
+| `pnpm dev:admin` | 仅启动 Admin（复用 `apps/admin/scripts/run-umi.mjs`，端口 3001） |
+| `pnpm dev:miniapp` | 仅启动小程序 Taro 微信 watch 编译 |
+| `powershell -NoProfile -File scripts/start-local.ps1 -ApplyPermissions` | PowerShell 入口，默认目标为 `all`；传 `backend` 可只启后端 |
+
+常用附加开关还包括 `--skip-pg-check`（跳过本机 5432 预检）与 `--skip-redis`（跳过 Docker/Redis 检查）。如需分别在独立终端排障，仍可按下方分终端命令运行。
 
 ### 终端一：Backend
 
@@ -213,17 +247,21 @@ uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 18168
 
 访问地址：`http://localhost:18168`
 
-也可从仓库根目录运行 `pnpm dev:backend`，自动等待 Docker、启动 Redis、执行迁移、检查权限目录并以前台方式启动 Backend。权限有差异时默认停止；明确需要同步本机开发库权限时，运行 `powershell -NoProfile -File scripts/start-local.ps1 -ApplyPermissions`，顺序为迁移、权限 apply、权限 check、启动服务。apply 或 check 失败均停止，不跳过检查。
+也可从仓库根目录运行 `pnpm dev:backend`，自动检查本机 PostgreSQL、等待 Docker、启动 Redis、执行迁移、检查权限目录并以前台方式启动 Backend。权限有差异时默认停止；明确需要同步本机开发库权限时，运行 `pnpm dev:backend -- --apply-permissions` 或 `powershell -NoProfile -File scripts/start-local.ps1 backend -ApplyPermissions`，顺序为迁移、权限 apply、权限 check、启动服务。apply 或 check 失败均停止，不跳过检查。
 
 ### 终端二：Admin
+
+```powershell
+pnpm dev:admin
+```
+
+或直接按包过滤启动：
 
 ```powershell
 pnpm --filter @pinjie/admin dev
 ```
 
 访问地址：`http://localhost:3001`
-
-也可以在根目录运行 `pnpm dev`，仅启动 Admin 管理端开发服务。后端仍在独立终端中运行。
 
 ### 终端三：小程序 watch 与微信开发者工具
 
