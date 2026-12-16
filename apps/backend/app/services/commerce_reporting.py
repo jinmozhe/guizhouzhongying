@@ -6,7 +6,7 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal, Self
+from typing import Literal, Self, cast
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -17,7 +17,13 @@ from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.pagination import PageResult
 from app.db.models.base import Base
-from app.db.models.commerce_lifecycle import PaymentAttempt, ReconciliationRecord, RefundAttempt, RefundRequest
+from app.db.models.commerce_lifecycle import (
+    Fulfillment,
+    PaymentAttempt,
+    ReconciliationRecord,
+    RefundAttempt,
+    RefundRequest,
+)
 from app.db.models.distribution import (
     CommissionRecord,
     DurableTask,
@@ -27,6 +33,7 @@ from app.db.models.distribution import (
     WithdrawalRequest,
 )
 from app.db.models.identity import User
+from app.db.models.local_commerce import Merchant, RedemptionVoucher
 from app.db.models.order import Order
 from app.domains.distribution import CommissionRead, MemberProfileRead, WalletAccountRead, WithdrawalRead
 from app.domains.lifecycle import PaymentAttemptRead, ReconciliationRecordRead, RefundAttemptRead, RefundRequestRead
@@ -239,19 +246,105 @@ class CommerceReportingService:
                 raise AppException(status_code=422, code=ErrorCode.VALIDATION_ERROR, message="此列表不支持该筛选条件")
             predicates.append(getattr(model, column) == value)
         total = int(await self.session.scalar(select(func.count()).select_from(model).where(*predicates)) or 0)
-        rows = await self.session.scalars(
-            select(model)
-            .where(*predicates)
-            .order_by(getattr(model, "id").desc())
-            .offset((filters.page - 1) * filters.page_size)
-            .limit(filters.page_size)
+        rows = list(
+            await self.session.scalars(
+                select(model)
+                .where(*predicates)
+                .order_by(getattr(model, "id").desc())
+                .offset((filters.page - 1) * filters.page_size)
+                .limit(filters.page_size)
+            )
         )
+        if resource == "orders":
+            enriched = await self._enrich_orders(cast(list[Order], rows))
+            return PageResult[T].create(
+                items=[schema.model_validate(item) for item in enriched],
+                total=total,
+                page=filters.page,
+                page_size=filters.page_size,
+            )
         return PageResult[T].create(
             items=[schema.model_validate(row) for row in rows],
             total=total,
             page=filters.page,
             page_size=filters.page_size,
         )
+
+    async def _enrich_orders(self, orders: list[Order]) -> list[AdminOrderSummary]:
+        if not orders:
+            return []
+        order_ids = [order.id for order in orders]
+        merchant_ids = list({order.merchant_id for order in orders if order.merchant_id is not None})
+        fulfillment_map: dict[UUID, str] = {
+            oid: status
+            for oid, status in (
+                await self.session.execute(
+                    select(Fulfillment.order_id, Fulfillment.status).where(Fulfillment.order_id.in_(order_ids))
+                )
+            ).all()
+        }
+        voucher_map: dict[UUID, str | None] = {
+            oid: method
+            for oid, method in (
+                await self.session.execute(
+                    select(RedemptionVoucher.order_id, RedemptionVoucher.redemption_method).where(
+                        RedemptionVoucher.order_id.in_(order_ids)
+                    )
+                )
+            ).all()
+        }
+        merchant_map: dict[UUID, str] = {}
+        if merchant_ids:
+            merchant_map = {
+                mid: name
+                for mid, name in (
+                    await self.session.execute(select(Merchant.id, Merchant.name).where(Merchant.id.in_(merchant_ids)))
+                ).all()
+            }
+        valid_methods = {"code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"}
+        result: list[AdminOrderSummary] = []
+        for order in orders:
+            raw_method = voucher_map.get(order.id)
+            method = (
+                cast(Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"], raw_method)
+                if raw_method in valid_methods
+                else None
+            )
+            snapshot_name = (
+                str(order.merchant_snapshot.get("name")).strip()
+                if isinstance(order.merchant_snapshot, dict) and order.merchant_snapshot.get("name")
+                else None
+            )
+            merchant_name = (
+                merchant_map.get(order.merchant_id) if order.merchant_id is not None else None
+            ) or snapshot_name
+            result.append(
+                AdminOrderSummary(
+                    id=order.id,
+                    user_id=order.user_id,
+                    status=order.status,
+                    product_type=order.product_type,
+                    currency=order.currency,
+                    items_amount=order.items_amount,
+                    freight_amount=order.freight_amount,
+                    total_amount=order.total_amount,
+                    order_gross_amount=order.order_gross_amount,
+                    points_deduction=order.points_deduction,
+                    merchant_id=order.merchant_id,
+                    fulfillment_mode=order.fulfillment_mode,
+                    expires_at=order.expires_at,
+                    created_at=order.created_at,
+                    paid_at=order.paid_at,
+                    accepted_payment_attempt_id=order.accepted_payment_attempt_id,
+                    settlement_kind=order.settlement_kind,
+                    acceptance_status=order.acceptance_status,
+                    revision=order.revision,
+                    merchant_name=merchant_name,
+                    fulfillment_status=fulfillment_map.get(order.id),
+                    redemption_method=method,
+                )
+            )
+        return result
 
     async def export(self, resource: str, selection: SelectedCommerceIds) -> CommerceExportRead:
         async def operation() -> CommerceExportRead:
@@ -282,7 +375,11 @@ class CommerceReportingService:
                 raise AppException(
                     status_code=409, code=ErrorCode.STATE_CONFLICT, message="部分选中记录已不存在，请刷新后重新选择"
                 )
-            values = [schema.model_validate(row).model_dump(mode="json") for row in rows]
+            if resource == "orders":
+                enriched = await self._enrich_orders(cast(list[Order], rows))
+                values = [item.model_dump(mode="json") for item in enriched]
+            else:
+                values = [schema.model_validate(row).model_dump(mode="json") for row in rows]
             return CommerceExportRead(
                 columns=columns, rows=[["" if row[c] is None else str(row[c]) for c in columns] for row in values]
             )

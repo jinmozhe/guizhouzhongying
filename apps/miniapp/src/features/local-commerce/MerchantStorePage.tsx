@@ -66,19 +66,27 @@ function productStatusBadge(status: MerchantStoreProductRead['status']): { text:
 function Content() {
   const session = useSession()
   const router = useRouter()
-  const initialTab: StoreTab = router.params.tab === 'products' ? 'products' : 'pending'
-  const initialMode: PendingModeFilter =
-    router.params.mode === 'home_delivery' || router.params.mode === 'local' ? router.params.mode : 'all'
+  const directBatchEntry = router.params.batch === '1'
+  const initialTab: StoreTab = directBatchEntry ? 'pending' : (router.params.tab === 'products' ? 'products' : 'pending')
+  const initialMode: PendingModeFilter = directBatchEntry
+    ? 'home_delivery'
+    : (router.params.mode === 'home_delivery' || router.params.mode === 'local' ? router.params.mode : 'all')
   const [activeTab, setActiveTab] = useState<StoreTab>(initialTab)
   const [pendingSort, setPendingSort] = useState<PendingSort>('expiring')
   const [modeFilter, setModeFilter] = useState<PendingModeFilter>(initialMode)
   const [photoBusyOrderId, setPhotoBusyOrderId] = useState<string | null>(null)
-  const [batchMode, setBatchMode] = useState(false)
+  const [batchMode, setBatchMode] = useState(directBatchEntry)
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([])
   const [actionNotice, setActionNotice] = useState('')
   const pendingPhotoRequests = useRef<Record<string, { requestId: string; proofAssetId: string }>>({})
   const pendingBatchRequest = useRef<{ requestId: string; orderIds: string[]; key: string } | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (directBatchEntry) {
+      void Taro.setNavigationBarTitle({ title: '批量核销' }).catch(() => undefined)
+    }
+  }, [directBatchEntry])
 
   useEffect(() => {
     const timer = globalThis.setInterval(() => setNowMs(Date.now()), 60000)
@@ -193,7 +201,7 @@ function Content() {
         if (session.epoch !== sessionScope()) return
         pendingBatchRequest.current = null
         setSelectedOrderIds([])
-        setBatchMode(false)
+        if (!directBatchEntry) setBatchMode(false)
         await Promise.all([
           store.refetch(),
           pendingOrders.refetch(),
@@ -306,12 +314,17 @@ function Content() {
 
   return (
     <View className={`mw-page${activeTab === 'pending' && batchMode ? ' mw-page--batch' : ''}`}>
-      {store.isPending && <QueryState title='正在读取门店资料' />}
+      {!directBatchEntry && store.isPending && <QueryState title='正在读取门店资料' />}
       {store.isError && (
         <QueryState title='门店资料读取失败' error={store.error} retry={() => { void store.refetch() }} />
       )}
+      {directBatchEntry && store.data && !store.data.is_active && (
+        <View className='merchant-wb-alert' style={{ marginTop: 0, marginBottom: '20rpx' }}>
+          当前门店已停用，暂停批量核销。
+        </View>
+      )}
 
-      {store.data && !store.isError && (
+      {!directBatchEntry && store.data && !store.isError && (
         <View className='ms-card'>
           <View className='ms-head'>
             <View className={`ms-logo${store.data.logo_url ? '' : ' ms-logo--placeholder'}`}>
@@ -415,66 +428,70 @@ function Content() {
         </View>
       )}
 
-      <View className='ms-tabs'>
-        <View
-          className={`ms-tab${activeTab === 'pending' ? ' ms-tab--active' : ''}`}
-          onClick={() => setActiveTab('pending')}
-        >
-          待核销备货（{store.data ? store.data.pending_voucher_count : 0}）
+      {!directBatchEntry && (
+        <View className='ms-tabs'>
+          <View
+            className={`ms-tab${activeTab === 'pending' ? ' ms-tab--active' : ''}`}
+            onClick={() => setActiveTab('pending')}
+          >
+            待核销备货（{store.data ? store.data.pending_voucher_count : 0}）
+          </View>
+          <View
+            className={`ms-tab${activeTab === 'products' ? ' ms-tab--active' : ''}`}
+            onClick={() => {
+              exitBatchMode()
+              setActiveTab('products')
+            }}
+          >
+            在售商品（{store.data ? store.data.on_sale_product_count : 0}）
+          </View>
         </View>
-        <View
-          className={`ms-tab${activeTab === 'products' ? ' ms-tab--active' : ''}`}
-          onClick={() => {
-            exitBatchMode()
-            setActiveTab('products')
-          }}
-        >
-          在售商品（{store.data ? store.data.on_sale_product_count : 0}）
-        </View>
-      </View>
+      )}
 
       {activeTab === 'pending' && (
         <>
-          <View className='ms-mode-bar'>
-            <View className='ms-mode-chips'>
-              <View
-                className={`ms-sort-chip${modeFilter === 'all' ? ' ms-sort-chip--active' : ''}`}
-                onClick={() => {
-                  exitBatchMode()
-                  setModeFilter('all')
-                }}
-              >
-                全部待核销
+          {!directBatchEntry && (
+            <View className='ms-mode-bar'>
+              <View className='ms-mode-chips'>
+                <View
+                  className={`ms-sort-chip${modeFilter === 'all' ? ' ms-sort-chip--active' : ''}`}
+                  onClick={() => {
+                    exitBatchMode()
+                    setModeFilter('all')
+                  }}
+                >
+                  全部待核销
+                </View>
+                <View
+                  className={`ms-sort-chip${modeFilter === 'home_delivery' ? ' ms-sort-chip--active' : ''}`}
+                  onClick={() => setModeFilter('home_delivery')}
+                >
+                  送货上门
+                </View>
+                <View
+                  className={`ms-sort-chip${modeFilter === 'local' ? ' ms-sort-chip--active' : ''}`}
+                  onClick={() => {
+                    exitBatchMode()
+                    setModeFilter('local')
+                  }}
+                >
+                  到店核销
+                </View>
               </View>
-              <View
-                className={`ms-sort-chip${modeFilter === 'home_delivery' ? ' ms-sort-chip--active' : ''}`}
-                onClick={() => setModeFilter('home_delivery')}
-              >
-                送货上门
-              </View>
-              <View
-                className={`ms-sort-chip${modeFilter === 'local' ? ' ms-sort-chip--active' : ''}`}
-                onClick={() => {
-                  exitBatchMode()
-                  setModeFilter('local')
-                }}
-              >
-                到店核销
-              </View>
+              {store.data?.is_active && (
+                <NativeButton
+                  className={`ms-batch-toggle${batchMode ? ' ms-batch-toggle--active' : ''}`}
+                  disabled={!!photoBusyOrderId || batchConfirm.isPending}
+                  onClick={() => {
+                    if (batchMode) exitBatchMode()
+                    else enterBatchMode()
+                  }}
+                >
+                  <Text>{batchMode ? '取消批量' : '批量完成'}</Text>
+                </NativeButton>
+              )}
             </View>
-            {store.data?.is_active && (
-              <NativeButton
-                className={`ms-batch-toggle${batchMode ? ' ms-batch-toggle--active' : ''}`}
-                disabled={!!photoBusyOrderId || batchConfirm.isPending}
-                onClick={() => {
-                  if (batchMode) exitBatchMode()
-                  else enterBatchMode()
-                }}
-              >
-                <Text>{batchMode ? '取消批量' : '批量完成'}</Text>
-              </NativeButton>
-            )}
-          </View>
+          )}
 
           {actionNotice && (
             <View className='merchant-wb-alert' style={{ marginTop: 0, marginBottom: '20rpx' }} role='alert'>
@@ -487,7 +504,9 @@ function Content() {
               <View className='ms-safety-banner'>
                 <Icon className='ms-safety-icon' name='ShieldCheck' size={32} />
                 <Text className='ms-safety-text'>
-                  送货上门订单大多送至小区物业代收点自取，少数直接送货到家。单笔支持拍照留证自动核销，也可点击「批量完成」多选送货上门订单免拍照快捷完成。到店核销单继续隐藏手机号，需顾客到店出示二维码扫码核销。
+                  {directBatchEntry
+                    ? '请选择已送达小区物业或顾客处的送货上门订单（单次最多 20 笔，免拍照），勾选后点击底部「批量确认送达」即可完成。如需单笔拍照留证，请前往「我的门店」操作；到店核销单继续扫码核销。'
+                    : '送货上门订单大多送至小区物业代收点自取，少数直接送货到家。单笔支持拍照留证自动核销，也可点击「批量完成」多选送货上门订单免拍照快捷完成。到店核销单继续隐藏手机号，需顾客到店出示二维码扫码核销。'}
                 </Text>
               </View>
 

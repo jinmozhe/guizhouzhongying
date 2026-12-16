@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 管理端订单管理改名与受控订单状态更改
+
+- 数据库与后端新增 Alembic 迁移 `20261216_02_admin_order_status_confirm.py`（基于 `20261216_01`），为 `redemption_vouchers` 新增可空列 `redeemed_by_admin_id`（外键 `admins.id`），扩展 `ck_redemption_method` 与 `ck_redemption_fact` 支持 `admin_confirm`（管理员代确认完成）；权限目录新增 `orders:update-status`（目录版本升级至 `2026-12-16.1`）。
+- 后端 `AdminOrderSummary` 向后兼容补充 `revision`、`merchant_name`、`fulfillment_status`、`redemption_method` 并在 `CommerceReportingService` 对订单分页与导出批量回填（零 N+1）；新增 `POST /api/v1/admin/orders/{order_id}/status`（CSRF + `orders:update-status` + `AdminAuditCoordinator` 审计 + 乐观锁 `revision` + 必填备注），按合法状态机受控支持待付款转已付款（走 `OrderService._confirm` 完整成交事务并标记 `admin_manual_confirm`）、待付款转已取消（释放积分与库存）、已付款待送货/待核销转已送达/已完成（核销凭证记 `admin_confirm` 并计入商家全额应收）及历史已发货单确认签收，人工补单/模拟单自动跳过微信发货外部上报任务；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 管理端将「订单履约」菜单与页面标题统一更名为「订单管理」（`apps/admin/config/routes.ts`、`apps/admin/src/features/trade/OrdersPage.tsx`），列表新增「商家」列、状态列升级为结合订单与履约事实的中文彩色标签，并在列表操作列与详情抽屉按 `orders:update-status` 权限接入受控「更改状态」弹窗（仅展示当前订单合法目标状态、写明财务与库存后果、必填备注、防重锁提交）；小程序端订单详情、核销记录与凭证组件同步适配 `admin_confirm`（「平台确认完成」）展示。本机开发库 `guizhouzhongying_dev` 已于 2026-12-16 经仓库外备份校验升级至 `20261216_02`（重复升级幂等、`alembic check` 无漂移）并完成 `2026-12-16.1` 权限目录写库同步（复查 0 差异）；全栈轻量与治理门禁通过，重型自动化测试与浏览器动态验收按策略未执行。
+
 ### 本地开发环境一键启动三端
 
 - 新增根目录零依赖编排脚本 `scripts/start-local.mjs` 并将 `scripts/start-local.ps1` 改造为参数透传薄壳，更新根 `package.json` 的 `dev`（默认启动 Backend + Admin + Miniapp 三端）及 `dev:backend`、`dev:admin`、`dev:miniapp` 分端入口；执行 `pnpm dev` 自动完成端口与本机 PostgreSQL 预检、Docker Desktop 与 Redis 拉起探活、默认数据库迁移（`alembic upgrade head`）与权限目录只读核对（`sync_permissions --check`）、等待 Backend `/health/ready` 就绪后并行启动 Admin（复用 `apps/admin/scripts/run-umi.mjs`）与 Miniapp（Taro 微信 watch），并支持 `Ctrl+C` 精准清理托管进程树及 `--apply-permissions`、`--stop-redis` 等参数，严格隔离冻结的 `apps/web` 与 3000 端口；同步更新 `docs/operations/local-dev-environment.md`、`docs/operations/environment-variables-and-backend-local-run.md`、`docs/operations/pnpm使用指南.md`、`docs/operations/admin-local-development-and-validation-troubleshooting.md`、`docs/operations/miniapp-production-launch-guide.md`、`docs/operations/1panel-quick-update-guide.md`、`docs/operations/miniapp-route-trace-guide.md`、`docs/architecture/miniapp-architecture.md`、`docs/architecture/miniapp-engineering-standard.md`、`README.md` 与 `apps/admin/README.md`。
@@ -18,7 +24,7 @@
 - 后端在 `apps/backend/app/api/local_commerce_router.py` 与 `local_commerce_dependencies.py` 新增小程序商家专用送达凭证上传接口 `POST /api/v1/merchant/delivery-proof-assets`（绑定 `LocalUser` 鉴权，固定 `delivery_proof` 场景与压缩档位，修复小程序误调管理员接口 `/api/v1/assets/upload` 触发 HTTP 401 并清空会话的问题）。
 - 数据库与后端新增 Alembic 迁移 `20261216_01_merchant_batch_delivery_confirm.py`（基于 `20261206_01`），扩展 `redemption_vouchers.ck_redemption_method` 支持 `merchant_confirm`（商家批量免拍照确认送达，不关联照片资产，保持 `photo_delivery` 必有照片约束）；新增 `POST /api/v1/merchant/redemptions/batch-confirm` 端点，仅允许所属启用商家对 1 至 20 笔送货上门订单在单事务内按固定锁序原子完成核销（到店核销单严禁参与），通过确定性 UUID5 派生每单唯一幂等请求号，复用商家全额应收、分佣排期与微信同城配送发货上报闭环；同步更新 `VoucherRead` / `OrderRead` / `ConsumerTradeOrderRead`、根 `openapi.json` 与 `@pinjie/api-client`。
 - 管理端订单详情（`apps/admin/src/features/trade/OrdersPage.tsx`）适配展示 `merchant_confirm`（商家确认送达（批量核销））及最新送货上门说明文案。
-- 小程序端修复 `uploadDeliveryProof` 目标接口为 `/api/v1/merchant/delivery-proof-assets`；商家「我的门店 -> 待核销备货」保留单笔送货上门「拍照核销」、移除送货单「扫码核销」，新增「批量完成」多选模式（开启后自动切至送货上门视图，支持复选/全选最多 20 笔、吸底汇总笔数与成交总额、强二次确认与同批次请求号幂等防重）；买家端待送货订单详情（`home_delivery`）隐藏大号核销二维码，替换为同源深钴蓝/晴霜蓝「待商家配送」状态视觉卡，并在结算页、订单列表/详情与核销记录同步明确“大多统一送至小区物业代收点自取，少数直接送货到家”与 `merchant_confirm` 展示，同时修复订单列表送货单提示条与操作按钮瑕疵。本机开发库 `guizhouzhongying_dev` 已于 2026-12-16 经仓库外备份校验升级至 `20261216_01`（重复升级幂等、`alembic check` 无漂移）；全栈轻量与治理门禁通过，重型自动化测试与动态视觉验收按策略未执行。
+- 小程序端修复 `uploadDeliveryProof` 目标接口为 `/api/v1/merchant/delivery-proof-assets`；「我的」页面商家工作台（`MerchantWorkbenchCard.tsx`）新增与「扫码核销」并排的「批量核销」快捷按钮（有待送货单时附带笔数），点击直达纯净批量核销视图（隐藏门店资料卡、自动切至送货上门多选模式并设导航标题为「批量核销」），无需进入「我的门店」翻找；商家「我的门店 -> 待核销备货」继续保留单笔送货上门「拍照核销」、移除送货单「扫码核销」，并支持切换「批量完成」多选模式（复选/全选最多 20 笔、吸底汇总笔数与成交总额、强二次确认与同批次请求号幂等防重）；买家端待送货订单详情（`home_delivery`）隐藏大号核销二维码，替换为同源深钴蓝/晴霜蓝「待商家配送」状态视觉卡，并在结算页、订单列表/详情与核销记录同步明确“大多统一送至小区物业代收点自取，少数直接送货到家”与 `merchant_confirm` 展示，同时修复订单列表送货单提示条与操作按钮瑕疵。本机开发库 `guizhouzhongying_dev` 已于 2026-12-16 经仓库外备份校验升级至 `20261216_01`（重复升级幂等、`alembic check` 无漂移）；全栈轻量与治理门禁通过，重型自动化测试与动态视觉验收按策略未执行。
 
 ### 管理端用户收货地址管理
 

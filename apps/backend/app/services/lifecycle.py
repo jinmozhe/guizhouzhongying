@@ -4,6 +4,7 @@ from uuid import UUID
 
 from app.domains.admin.permissions import PermissionCode
 from app.domains.lifecycle import (
+    AdminOrderStatusUpdate,
     FulfillmentRead,
     ReconciliationRecordCreate,
     ReconciliationRecordRead,
@@ -59,6 +60,21 @@ class AdminLifecycleApplicationService:
             PermissionCode.ORDERS_ACCEPT,
             order_id,
             lambda: self.lifecycle.accept_order_in_open_transaction(order_id, data, self.actor_id),
+        )
+
+    async def update_order_status(self, order_id: UUID, data: AdminOrderStatusUpdate) -> OrderRead:
+        return await self.audit.execute(
+            action=PermissionCode.ORDERS_UPDATE_STATUS.value,
+            target_type="orders",
+            target_id=order_id,
+            target_revision=data.revision + 1,
+            changed_fields={
+                "operation": PermissionCode.ORDERS_UPDATE_STATUS.value,
+                "target_status": data.target_status,
+                "reason": data.reason,
+            },
+            operation=lambda: self.lifecycle.update_order_status_in_open_transaction(order_id, data, self.actor_id),
+            permission=PermissionCode.ORDERS_UPDATE_STATUS,
         )
 
     async def deliver_virtual(self, order_id: UUID, data: VirtualDeliveryCreate) -> FulfillmentRead:

@@ -14,6 +14,7 @@ from app.core.pagination import PageResult
 from app.core.response import ResponseModel, success_response
 from app.domains.admin.permissions import PermissionCode
 from app.domains.lifecycle import (
+    AdminOrderStatusUpdate,
     FulfillmentRead,
     PaymentAttemptCreate,
     PaymentAttemptRead,
@@ -149,6 +150,23 @@ async def admin_accept_order(
     order_id: UUID, payload: OrderAcceptance, service: AdminLifecycle
 ) -> ResponseModel[OrderRead]:
     return success_response(data=await service.accept_order(order_id, payload), request_id=current_request_id())
+
+
+@router.post(
+    "/admin/orders/{order_id}/status",
+    response_model=ResponseModel[OrderRead],
+    summary="管理员受控更改订单状态",
+    description="按合法业务状态机将待付款转为已付款/已取消，或将已付款待送货/待核销订单确认为已送达/已完成，同步账本与审计。",
+    dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.ORDERS_UPDATE_STATUS))],
+)
+async def admin_update_order_status(
+    order_id: UUID, payload: AdminOrderStatusUpdate, service: AdminLifecycle
+) -> ResponseModel[OrderRead]:
+    return success_response(
+        data=await service.update_order_status(order_id, payload),
+        request_id=current_request_id(),
+        message="订单状态已更新",
+    )
 
 
 @router.post(

@@ -824,7 +824,9 @@ function CompletedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
                 ? '拍照送达 · 自动核销'
                 : order.redemption_method === 'merchant_confirm'
                   ? '商家确认送达'
-                  : '商家扫码 · 整单一次核销'}
+                  : order.redemption_method === 'admin_confirm'
+                    ? '平台确认完成'
+                    : '商家扫码 · 整单一次核销'}
             </Text>
           </View>
           <View className='order-voucher-row'>

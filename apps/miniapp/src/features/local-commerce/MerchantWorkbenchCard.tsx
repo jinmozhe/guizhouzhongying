@@ -89,18 +89,34 @@ export function MerchantWorkbenchCard({ role, open }: Props) {
         </View>
       )}
 
-      <NativeButton
-        className={`merchant-wb-scan-btn${isActive ? '' : ' merchant-wb-scan-btn--disabled'}`}
-        disabled={!isActive || scanning}
-        onClick={() => { void handleQuickScan() }}
-      >
-        <Icon name='Scan' size={36} />
-        <Text>{scanning ? '正在打开扫码...' : isActive ? '扫码核销顾客订单' : '门店已停用，暂停核销'}</Text>
-      </NativeButton>
+      <View className='merchant-wb-actions'>
+        <NativeButton
+          className={`merchant-wb-scan-btn${isActive ? '' : ' merchant-wb-scan-btn--disabled'}`}
+          disabled={!isActive || scanning}
+          onClick={() => { void handleQuickScan() }}
+        >
+          <Icon name='Scan' size={32} />
+          <Text>{scanning ? '扫码中...' : isActive ? '扫码核销' : '暂停扫码'}</Text>
+        </NativeButton>
+        <NativeButton
+          className={`merchant-wb-batch-btn${isActive ? '' : ' merchant-wb-batch-btn--disabled'}`}
+          disabled={!isActive}
+          onClick={() => open('/subpackages/local/store/index?tab=pending&mode=home_delivery&batch=1')}
+        >
+          <Icon name='Transit' size={32} />
+          <Text>
+            {isActive
+              ? (overview.data?.pending_home_delivery_count ?? 0) > 0
+                ? `批量核销 (${overview.data?.pending_home_delivery_count})`
+                : '批量核销'
+              : '暂停批量'}
+          </Text>
+        </NativeButton>
+      </View>
 
       {!isActive && (
         <View className='merchant-wb-alert'>
-          当前门店已停用，暂停新下单与扫码核销；历史核销记录、未结清应收与平台结算批次仍可只读查看。
+          当前门店已停用，暂停新下单与核销；历史核销记录、未结清应收与平台结算批次仍可只读查看。
         </View>
       )}
       {scanError && <View className='merchant-wb-alert' role='alert'>{scanError}</View>}

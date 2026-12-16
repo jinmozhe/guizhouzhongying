@@ -106,6 +106,7 @@ class PermissionCode(StrEnum):
     FULFILLMENTS_SHIP = "fulfillments:ship"
     ORDERS_READ = "orders:read"
     ORDERS_ACCEPT = "orders:accept"
+    ORDERS_UPDATE_STATUS = "orders:update-status"
     REFUNDS_READ = "refunds:read"
     FULFILLMENTS_DELIVER_VIRTUAL = "fulfillments:deliver-virtual"
     REFUNDS_REVIEW = "refunds:review"
@@ -233,6 +234,9 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("settings:home-delivery:update", "修改送货上门设置", "修改送货上门最低起送金额设置"),
     PermissionDefinition("fulfillments:ship", "订单发货", "对已付款实物订单填写物流发货信息"),
     PermissionDefinition("fulfillments:deliver-virtual", "完成虚拟交付", "对已付款虚拟订单登记交付引用"),
+    PermissionDefinition(
+        "orders:update-status", "更改订单状态", "后台人工确认订单已付款、取消待付款订单或代确认已送达完成"
+    ),
     PermissionDefinition("refunds:review", "审核退款", "审核通过或驳回用户退款申请"),
     PermissionDefinition("reconciliation:import", "导入支付对账", "导入渠道账单并记录匹配或差异"),
     PermissionDefinition("reconciliation:resolve", "处置对账差异", "人工确认并记录对账差异处置原因"),
@@ -253,7 +257,7 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
 
 PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG)
 ROLE_ASSIGNABLE_PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG if item.assignable_to_roles)
-CATALOG_VERSION = "2026-12-06.1"
+CATALOG_VERSION = "2026-12-16.1"
 
 __all__ = [
     "CATALOG_VERSION",

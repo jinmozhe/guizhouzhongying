@@ -37,8 +37,8 @@ from app.services.local_commerce_schemas import (
 from app.services.payment_lifecycle import LifecycleService
 
 _BEIJING_TZ = timezone(timedelta(hours=8))
-RedemptionMethod = Literal["code_scan", "photo_delivery", "merchant_confirm"]
-_REDEMPTION_METHODS = frozenset({"code_scan", "photo_delivery", "merchant_confirm"})
+RedemptionMethod = Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"]
+_REDEMPTION_METHODS = frozenset({"code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"})
 
 
 def _short_order_no(order_id: UUID) -> str:
@@ -261,7 +261,12 @@ class RedemptionService:
             if order.accepted_payment_attempt_id
             else None
         )
-        if payment is not None and payment.channel == "wechat":
+        if (
+            payment is not None
+            and payment.channel == "wechat"
+            and not payment.channel_context.get("admin_manual_confirm")
+            and not payment.channel_context.get("dev_simulated")
+        ):
             await DurableTaskService(self.session).enqueue_in_open_transaction(
                 task_type="wechat_shipping",
                 business_key=f"wechat-shipping:{fulfillment.id}",

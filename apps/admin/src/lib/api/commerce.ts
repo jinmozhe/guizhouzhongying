@@ -10,7 +10,7 @@ import type {
   ProductCreate, ProductDeleteCheckRead, ProductDetailRead, ProductRead, ProductStatusBatch, ProductStatusUpdate, ProductUpdate,
   ProductRecommendationUpdate, ProductRecommendationBatch, VersionedBatch,
   ShippingTemplateInput, ShippingTemplateRead, ShippingTemplateUpdate, SkuUpdate, SkuStatusBatch,
-  OrderRead, OrderAcceptance, FulfillmentRead, RefundRequestRead, RefundReview, ShipmentCreate, VirtualDeliveryCreate,
+  AdminOrderStatusUpdate, OrderRead, OrderAcceptance, FulfillmentRead, RefundRequestRead, RefundReview, ShipmentCreate, VirtualDeliveryCreate,
   PageResultAdminOrderSummary, PageResultRefundRequestRead, PageResultWithdrawalRead, WithdrawalRead, WithdrawalReview,
   BrandInput, BrandRead, BrandUpdate, PageResultBrandRead,
   AttributeInput, AttributeRead, AttributeUpdate, PageResultAttributeRead,
@@ -104,6 +104,8 @@ export const commerceApi = {
   orders: (filters: CommerceFilters) => apiRequest<PageResultAdminOrderSummary>(`/api/v1/admin/orders?${queryString(filters)}`),
   order: (id: string) => apiRequest<OrderRead>(`/api/v1/admin/orders/${id}`),
   acceptOrder: (id: string, input: OrderAcceptance) => apiRequest<OrderRead>(`/api/v1/admin/orders/${id}/acceptance`, { method: "POST", body: jsonBody(input) }),
+  updateOrderStatus: (id: string, input: AdminOrderStatusUpdate) =>
+    apiRequest<OrderRead>(`/api/v1/admin/orders/${id}/status`, { method: "POST", body: jsonBody(input) }),
   fulfillment: (id: string) => apiRequest<FulfillmentRead>(`/api/v1/admin/orders/${id}/fulfillment`),
   ship: (id: string, input: ShipmentCreate) => apiRequest<FulfillmentRead>(`/api/v1/admin/orders/${id}/fulfillment/shipment`, { method: "POST", body: jsonBody(input) }),
   deliverVirtual: (id: string, input: VirtualDeliveryCreate) => apiRequest<FulfillmentRead>(`/api/v1/admin/orders/${id}/fulfillment/virtual-delivery`, { method: "POST", body: jsonBody(input) }),

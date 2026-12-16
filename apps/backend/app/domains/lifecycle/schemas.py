@@ -117,6 +117,16 @@ class ReceiptConfirm(BaseModel):
     revision: int = Field(gt=0)
 
 
+class AdminOrderStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    target_status: Literal["paid", "cancelled", "delivered"] = Field(
+        description="受控目标状态：paid（确认已付款）、cancelled（取消待付款订单）或 delivered（确认已送达/完成）"
+    )
+    revision: int = Field(gt=0, description="订单乐观锁版本")
+    reason: str = Field(min_length=1, max_length=200, description="必填管理员操作说明，写入订单/履约事件与审计日志")
+
+
 class RefundRequestCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

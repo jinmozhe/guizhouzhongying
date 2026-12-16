@@ -123,8 +123,8 @@ class OrderRead(BaseModel):
     created_at: datetime
     revision: int
     acceptance_status: str
-    redemption_method: Literal["code_scan", "photo_delivery", "merchant_confirm"] | None = Field(
-        default=None, description="已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达"
+    redemption_method: Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"] | None = Field(
+        default=None, description="已核销订单的核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成"
     )
     delivery_proof_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片公开访问路径")
     delivery_proof_thumb_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片缩略图路径")
@@ -163,6 +163,13 @@ class OrderItemFact(OrderItemRead):
 
 class AdminOrderSummary(OrderFact):
     """管理端订单发现入口，不包含收货地址与订单明细。"""
+
+    revision: int = Field(default=1, ge=1, description="订单乐观锁版本")
+    merchant_name: str | None = Field(default=None, description="所属商家名称")
+    fulfillment_status: str | None = Field(default=None, description="当前履约状态")
+    redemption_method: Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"] | None = Field(
+        default=None, description="已核销订单的核销方式"
+    )
 
 
 class OperationIntentRead(BaseModel):
