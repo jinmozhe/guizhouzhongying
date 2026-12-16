@@ -5,9 +5,11 @@
 
 ## 1. 标准运行基线
 
-Admin 是 Umi Max 应用。日常命令从仓库根目录执行：
+Admin 是 Umi Max 应用。日常单启或全端联调均从仓库根目录执行：
 
 ```powershell
+pnpm dev                        # 一键启动 Backend + Admin + Miniapp 三端
+pnpm dev:admin                  # 单启 Admin（等价于 pnpm --filter @pinjie/admin dev）
 pnpm --filter @pinjie/admin dev
 ```
 

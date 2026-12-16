@@ -90,7 +90,7 @@
 
 仅本次包含小程序改动时执行：
 
-1. 关闭本地运行中的 `dev:weapp` 终端，在仓库根目录执行生产编译：
+1. 关闭本地运行中的开发 watch 终端（包括 `pnpm dev`、`pnpm dev:miniapp` 或 `dev:weapp`），在仓库根目录执行生产编译：
 
    ```powershell
    $env:NODE_ENV = 'production'
@@ -99,7 +99,7 @@
    pnpm --filter @pinjie/miniapp build:weapp
    ```
 
-   编译完成后如需回到本地联调，请新开一个 PowerShell 窗口再运行 `dev:weapp`，避免 `NODE_ENV=production` 残留。
+   编译完成后如需回到本地联调，请新开一个 PowerShell 窗口再运行 `pnpm dev` 或 `pnpm dev:miniapp`，避免 `NODE_ENV=production` 残留。
 
 2. 打开微信开发者工具，右上角「详情 -> 本地设置」取消勾选“不校验合法域名”，核验线上接口与图片展示正常。
 3. 点击「上传」，在微信公众平台设为体验版真机验证后提交审核发布。

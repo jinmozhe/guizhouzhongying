@@ -60,7 +60,7 @@ Taro 传递 normalize-url 2.0.1 的 query-string 使用限定为 parse/stringify
 
 | 目标脚本 | 用途 | 当前状态与授权 |
 | --- | --- | --- |
-| `pnpm --filter @pinjie/miniapp dev:weapp` | Taro build --type weapp --watch，输出 dist | 已配置；只做微信开发编译，不启动 HTTP/H5 服务 |
+| `pnpm --filter @pinjie/miniapp dev:weapp` | Taro build --type weapp --watch，输出 dist | 已配置；只做微信开发编译，不启动 HTTP/H5 服务（也可经根 `pnpm dev` 一键随三端启动或 `pnpm dev:miniapp` 单端启动） |
 | `pnpm --filter @pinjie/miniapp typecheck` | tsc --noEmit | 已配置；日常轻量门禁 |
 | `pnpm --filter @pinjie/miniapp lint` | ESLint、Hooks 与边界规则 | 已配置；日常轻量门禁 |
 | `pnpm --filter @pinjie/miniapp build:weapp` | Taro 微信生产产物 | 已配置但未执行；明确点名授权后运行 |
@@ -70,7 +70,7 @@ Taro 传递 normalize-url 2.0.1 的 query-string 使用限定为 parse/stringify
 
 公开 `project.config.json` 已填写小程序 AppID。启用微信登录前，核对目标环境的 `WECHAT_APP_ID` 与客户端一致。主体资格、平台权限、隐私指引、合法域名和发布须独立验收。项目配置指向 dist/ 并排除打包 .map 文件。开发 API 与资源源站默认明确为 `http://127.0.0.1:18168`；可用公开 TARO_APP_API_BASE_URL 与 TARO_APP_ASSET_BASE_URL 覆盖，生产必须显式配置 HTTPS 源站。图片仅允许配置资源源站的绝对 URL 或站内路径，不自动信任其他 CDN。
 
-根 dev 保持 Admin 入口，Backend 本机使用已有 18168，Admin 使用 3001。小程序真机连接可达且符合微信配置的 HTTPS 服务；手机 localhost 不指向电脑。禁止启动 Web、H5 或监听 3000。
+根 `pnpm dev` 通过 `scripts/start-local.mjs` 统一编排启动 Backend（18168）、Admin（3001）与 Miniapp watch，并支持 `pnpm dev:backend`、`pnpm dev:admin`、`pnpm dev:miniapp` 分端启动。小程序真机连接可达且符合微信配置的 HTTPS 服务；手机 localhost 不指向电脑。禁止启动 Web、H5 或监听 3000。
 
 `src/app.config.ts` 设置 `lazyCodeLoading: 'requiredComponents'` 开启按需注入。商品详情和商家详情的页面配置同时声明 `componentPlaceholder: { 'mp-html': 'view' }`，让富文本原生组件在首次实际渲染时注入，准备期间使用微信内置 `view` 占位，随后由平台替换为真实组件。保持既有内容条件渲染；此配置不表示滚动到可视区才加载，也不改变登录请求。Taro 4.3.0 缺少该页面字段的类型声明，由 `src/wechat-config.d.ts` 补充 `PageConfig`，不使用类型断言或忽略检查。Taro 递归渲染组件继续由编译器管理，不统一设置占位。修改后须经 Taro 编译生成配置，不手改 `dist`；微信开发者工具检查结果与首次富文本渲染需单独验收。机制依据见[微信占位组件](https://developers.weixin.qq.com/miniprogram/dev/framework/custom-component/placeholder.html)。
 

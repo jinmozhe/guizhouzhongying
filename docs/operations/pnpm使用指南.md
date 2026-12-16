@@ -202,7 +202,7 @@ npm 在 Monorepo 下的幽灵依赖和磁盘浪费问题会被显著放大。
 ```powershell
 # 后端接口变更后的完整同步流程
 pnpm generate-api      # 重新生成 api-client（根目录命令）
-# admin 和 web 立即获得最新的 API 类型，无需任何额外操作
+# admin 和 miniapp 立即获得最新的 API 类型，无需任何额外操作
 ```
 
 ### 理由 3：与 Turborepo 的组合是行业标准
@@ -211,12 +211,13 @@ pnpm generate-api      # 重新生成 api-client（根目录命令）
 两者组合是当前 Monorepo 的最佳实践：
 
 ```powershell
-# 根目录统一运行所有子项目的开发服务器
+# 根目录统一运行本地三端开发服务（编排脚本 scripts/start-local.mjs）
 pnpm dev
 
-# Turborepo 读取 pnpm-workspace.yaml，识别所有子包并并行启动
-# admin → Umi Max dev server（Ant Design Pro v6）
-# web   → next dev
+# 依次完成 PG 预检、Docker/Redis 拉起、数据库迁移与权限核对，
+# 待 Backend（18168）就绪后并行启动：
+# admin   → Umi Max dev server（127.0.0.1:3001）
+# miniapp → Taro weapp watch（输出至 apps/miniapp/dist）
 ```
 
 ### 理由 4：严格依赖隔离保障类型安全
@@ -247,8 +248,9 @@ pnpm 的严格模式保证 `admin` 的代码**无法**直接 `import axios`，
 | 操作 | 命令 |
 | --- | --- |
 | 安装所有子包依赖 | `pnpm install` |
-| 启动所有前端开发服务器 | `pnpm dev` |
-| 构建所有子包 | `pnpm build` |
+| 一键启动本地三端（Backend + Admin + Miniapp） | `pnpm dev` |
+| 单启 Backend / Admin / Miniapp | `pnpm dev:backend` / `pnpm dev:admin` / `pnpm dev:miniapp` |
+| 构建管理端 | `pnpm build` |
 | 全局代码检查 | `pnpm lint` |
 | 全仓库 Markdown 检查 | `pnpm lint:md` |
 | 全局类型检查 | `pnpm typecheck` |
@@ -261,8 +263,8 @@ pnpm 的严格模式保证 `admin` 的代码**无法**直接 `import axios`，
 pnpm --filter @pinjie/admin dev
 pnpm --filter @pinjie/admin add axios
 
-# 只在 web 子项目添加依赖
-pnpm --filter @pinjie/web add framer-motion
+# 只在 miniapp 子项目执行命令
+pnpm --filter @pinjie/miniapp dev:weapp
 
 # 在 api-client 包执行命令
 pnpm --filter @pinjie/api-client build
@@ -352,6 +354,6 @@ npm install -g pnpm
 # 3. 一条命令安装所有前端依赖
 pnpm install
 
-# 4. 启动前端开发服务器
+# 4. 完成本机 PG 与 .env 配置后，一键启动本地三端开发服务
 pnpm dev
 ```

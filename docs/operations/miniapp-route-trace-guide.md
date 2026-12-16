@@ -20,12 +20,12 @@
 
 ## 2. 在微信开发者工具查看
 
-1. 在仓库根目录启动开发编译，等待编译成功：
+1. 在仓库根目录启动开发编译（可直接运行 `pnpm dev` 一键启动三端，或按需单启小程序 watch），等待编译成功：
 
    ```powershell
    Set-Location E:\fastapi\guizhouzhongying
    $env:NODE_ENV = 'development'
-   pnpm --filter @pinjie/miniapp dev:weapp
+   pnpm dev:miniapp
    ```
 
 2. 微信开发者工具导入 `E:\fastapi\guizhouzhongying\apps\miniapp`，项目配置的 miniprogramRoot 为 dist/。
@@ -66,7 +66,7 @@
 上线前操作示例，以下域名是占位值，执行前替换为自己的正式域名：
 
 ```powershell
-# 先在 dev:weapp 所在终端按 Ctrl+C，停止 watch。
+# 先在 pnpm dev / pnpm dev:miniapp / dev:weapp 所在终端按 Ctrl+C，停止 watch。
 Set-Location E:\fastapi\guizhouzhongying
 $env:NODE_ENV = 'production'
 $env:TARO_APP_API_BASE_URL = 'https://api.example.com'

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### 本地开发环境一键启动三端
+
+- 新增根目录零依赖编排脚本 `scripts/start-local.mjs` 并将 `scripts/start-local.ps1` 改造为参数透传薄壳，更新根 `package.json` 的 `dev`（默认启动 Backend + Admin + Miniapp 三端）及 `dev:backend`、`dev:admin`、`dev:miniapp` 分端入口；执行 `pnpm dev` 自动完成端口与本机 PostgreSQL 预检、Docker Desktop 与 Redis 拉起探活、默认数据库迁移（`alembic upgrade head`）与权限目录只读核对（`sync_permissions --check`）、等待 Backend `/health/ready` 就绪后并行启动 Admin（复用 `apps/admin/scripts/run-umi.mjs`）与 Miniapp（Taro 微信 watch），并支持 `Ctrl+C` 精准清理托管进程树及 `--apply-permissions`、`--stop-redis` 等参数，严格隔离冻结的 `apps/web` 与 3000 端口；同步更新 `docs/operations/local-dev-environment.md`、`docs/operations/environment-variables-and-backend-local-run.md`、`docs/operations/pnpm使用指南.md`、`docs/operations/admin-local-development-and-validation-troubleshooting.md`、`docs/operations/miniapp-production-launch-guide.md`、`docs/operations/1panel-quick-update-guide.md`、`docs/operations/miniapp-route-trace-guide.md`、`docs/architecture/miniapp-architecture.md`、`docs/architecture/miniapp-engineering-standard.md`、`README.md` 与 `apps/admin/README.md`。
+
 ### 微信小程序购物订单详情页外链适配
 
 - 后端在 `apps/backend/app/api/transaction_router.py` 与 `apps/backend/app/services/trade_queries.py` 新增本人只读反查端点 `GET /api/v1/orders/by-payment-reference/{merchant_reference}`（`PhoneUserPrincipal` 鉴权，严格校验 `PaymentAttempt.user_id` 与 `Order.user_id` 双归属，复用既有 `uq_payment_attempt_merchant_reference` 唯一索引且无数据库迁移），保持微信支付 `out_trade_no`（32 位 `merchant_reference`）重试幂等模型与订单 UUID 隔离；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。

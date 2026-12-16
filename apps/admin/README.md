@@ -14,7 +14,9 @@ B 端管理后台，基于官方 Ant Design Pro v6 的 Umi Max 应用架构。
 
 ```powershell
 pnpm install
-pnpm --filter @pinjie/admin dev   # http://localhost:3001
+pnpm dev                          # 根目录一键启动 Backend + Admin + Miniapp 三端
+pnpm dev:admin                    # 仅启动 Admin（http://127.0.0.1:3001）
+pnpm --filter @pinjie/admin dev   # 等价的单包启动命令
 ```
 
 开发服务器会把同域 `/api/v1` 请求代理到 Backend。生产构建输出 `dist`，1Panel 源码部署由 OpenResty 托管并反代同域 API。见[部署手册](../../docs/operations/1panel-source-deployment.md)。
