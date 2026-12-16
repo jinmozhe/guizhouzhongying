@@ -2,7 +2,7 @@
 
 本文件沿用来源项目的模型基线，并按贵州众赢的源码和迁移链继续维护。第 13.1 节分别记录来源项目历史验证与贵州众赢本机开发库证据，第 13.5 节记录到店迁移及业务模型。
 
-> 文档状态：长期目标设计基线。当前源码迁移 head 与贵州众赢本机开发库均为 `20261216_01`，`alembic check` 无结构漂移且权限目录已同步至 `2026-12-06.1`；测试库、生产库和真实业务验收待独立验证。更新日期：2026-12-16。
+> 文档状态：长期目标设计基线。当前源码迁移 head 与贵州众赢本机开发库均为 `20261216_02`，`alembic check` 无结构漂移且权限目录已同步至 `2026-12-16.1`；测试库、生产库和真实业务验收待独立验证。更新日期：2026-12-16。
 >
 > 适用范围：第 4 章保留 15 个业务分组的基础表设计，第 13 章补充微信支付、到店核销、物业发分和商家结算的模型与迁移差异。
 >
@@ -16,9 +16,9 @@
 | --- | --- | --- |
 | 两份原稿表名 | 第 4 章各有 65 张实体，共用 `system_settings` 另计，合计 66 张 | 原“50 张”统计错误；模块 06 实为 7 张、模块 15 实为 11 张；配置行不可重复计表 |
 | 基础字典表名 | 原 66 张基础表，加小程序身份映射和商品详情图片关系，共 68 张 | 后续模型见第 13 章 |
-| 当前仓库表名 | ORM 业务表 83 张，Alembic head 为 `20261216_01` | `20261121_01` 增加 9 张到店业务表，`20261123_01` 增加商家地图坐标字段，`20261125_01` 增加 `merchant_album_images` 商家相册关联表，`20261125_02` 为 `assets` 增加可选 480px 缩略图字段与约束，`20261201_01` 新增 `ad_categories` 与 `ads` 运营广告表（默认空表），`20261201_02` 新增 `content_blocks` 与 `content_block_assets` 内容碎片及资产引用表（默认空表），`20261203_01` 为 `product_skus` 增加可选规格图片外键 `image_asset_id` 与部分索引，`20261206_01` 扩展 `orders.fulfillment_mode` 支持 `home_delivery`、初始化 `system_settings.home_delivery` 默认 `50.00` 元起送门槛并在 `redemption_vouchers` 增加 `redemption_method` 与 `delivery_proof_asset_id` 送达照片凭证外键，`20261216_01` 扩展 `redemption_vouchers.ck_redemption_method` 支持 `merchant_confirm`（商家批量确认送达免拍照核销），另有独立 Alembic 版本表 |
+| 当前仓库表名 | ORM 业务表 83 张，Alembic head 为 `20261216_02` | `20261121_01` 增加 9 张到店业务表，`20261123_01` 增加商家地图坐标字段，`20261125_01` 增加 `merchant_album_images` 商家相册关联表，`20261125_02` 为 `assets` 增加可选 480px 缩略图字段与约束，`20261201_01` 新增 `ad_categories` 与 `ads` 运营广告表（默认空表），`20261201_02` 新增 `content_blocks` 与 `content_block_assets` 内容碎片及资产引用表（默认空表），`20261203_01` 为 `product_skus` 增加可选规格图片外键 `image_asset_id` 与部分索引，`20261206_01` 扩展 `orders.fulfillment_mode` 支持 `home_delivery`、初始化 `system_settings.home_delivery` 默认 `50.00` 元起送门槛并在 `redemption_vouchers` 增加 `redemption_method` 与 `delivery_proof_asset_id` 送达照片凭证外键，`20261216_01` 扩展 `redemption_vouchers.ck_redemption_method` 支持 `merchant_confirm`（商家批量确认送达免拍照核销），`20261216_02` 为 `redemption_vouchers` 增加 `redeemed_by_admin_id` 外键并扩展 `ck_redemption_method` / `ck_redemption_fact` 支持 `admin_confirm`（管理员代确认完成），另有独立 Alembic 版本表 |
 | 字段与约束 | 23 张目标新增表及相应既有表改造已有 Model 和迁移；其余现行差异见第 13 章 | 静态清单与迁移图不代表实际数据库结构、并发行为或完整业务验收已经一致 |
-| 运行数据库 | 贵州众赢本机开发库已升至 `20261216_01`，迁移结构、`alembic check` 及表约束索引核验通过 | 已完成权限目录同步至 `2026-12-06.1`（含 2 项 `settings:home-delivery:*`、4 项 `ads:*`、4 项 `blocks:*` 与 `products:delete` 权限，复查无差异）。测试库、生产环境及真实渠道待验证 |
+| 运行数据库 | 贵州众赢本机开发库已升至 `20261216_02`，迁移结构、`alembic check` 及表约束索引核验通过 | 已完成权限目录同步至 `2026-12-16.1`（含 `orders:update-status`、2 项 `settings:home-delivery:*`、4 项 `ads:*`、4 项 `blocks:*` 与 `products:delete` 权限，复查无差异）。测试库、生产环境及真实渠道待验证 |
 | 项目闭环 | 微信身份、支付、到店交易和运营已有源码、迁移和接口 | 端到端业务验收、渠道配置、Worker 托管及生产环境待验证 |
 
 15 个分组用于查阅，不等同于 15 个已实现的后端领域。新增领域继续遵守[模块边界](module-boundaries.md)。实现标记中的“目标新增”表示相对原基线新增，不代表尚未实现；是否已有 Model、迁移、业务入口和动态验证须分别读取标记及第 13 章。“现有表”不代表字段与本版完全一致。
@@ -2515,7 +2515,7 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 | local_binding_events | 业务身份服务；role、resource_id、原用户、新用户、操作者与原因 | 追加关联历史；会员身份与等级独立 |
 | property_grants | 物业应用服务；操作者、目标、请求号、内容摘要、BIGINT 积分及流水 | U(operator_id,request_id)、U(ledger_id)，积分必须正数 |
 | order_points_reservations | 积分域；order_id、user_id、points、status | U(order_id)，frozen/spent/released/refunded |
-| redemption_vouchers | 核销应用服务；订单、商家、摘要、密文、截止、实际核销人、核销方式、送达照片资产及请求号 | U(order_id)、U(code_digest)、U(request_id)，available/redeemed/refunding/refunded，redemption_method（code_scan/photo_delivery/merchant_confirm），photo_delivery 必有 delivery_proof_asset_id，其余方式为 NULL；过期为时间派生状态 |
+| redemption_vouchers | 核销应用服务；订单、商家、摘要、密文、截止、实际核销用户、后台代确认管理员、核销方式、送达照片资产及请求号 | U(order_id)、U(code_digest)、U(request_id)，available/redeemed/refunding/refunded，redemption_method（code_scan/photo_delivery/merchant_confirm/admin_confirm），admin_confirm 必有 redeemed_by_admin_id 且 redeemed_by_id 为 NULL，其余方式相反，photo_delivery 必有 delivery_proof_asset_id；过期为时间派生状态 |
 | merchant_receivables | 商家财务服务；原订单、凭证、完整应收、现金、积分金额、结算批次 | U(order_id)、U(voucher_id)，gross=cash+points，不扣佣金 |
 | merchant_settlements | 商家财务服务；固定应收合计、组批请求、付款凭据、付款时间和版本 | U(request_id)、U(payment_reference)，open/paid，整批全额登记 |
 | merchant_payment_events | 商家财务服务；批次、请求号、版本、付款或冲正类型、原金额凭据时间、操作者及原因 | U(request_id)、U(settlement_id,revision)，不可变追加历史 |
@@ -2535,6 +2535,8 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 迁移 `20261206_01` 在 `system_settings` 表幂等初始化 `home_delivery` 设置分组（默认最低起送金额 `50.00` 元），扩展 `orders` 表 `ck_order_fulfillment_mode` 与 `ck_order_address_snapshot` 约束以支持 `home_delivery`（要求归属商家、具备有效收货地址快照且 `freight_amount = 0`），并在 `redemption_vouchers` 表新增 `redemption_method`（存量已核销记录回填为 `code_scan`）、`delivery_proof_asset_id`（外键 `ON DELETE RESTRICT` 与部分索引 `ix_redemption_delivery_proof_asset`）及对应检查约束，同步纳入 `CommerceAccessRepository.asset_is_delivery_proof_image` 资产删除拦截。贵州众赢本机开发库于 2026-12-06 经仓库外 custom-format 备份与 `pg_restore --list` 校验后升级至 `20261206_01`，重复升级幂等且 `alembic check` 无漂移，默认 `50.00` 元设置、新增列/外键/索引/约束及原有订单与凭证数据核验一致，2 项 `settings:home-delivery:*` 权限目录已同步至 `2026-12-06.1` 并复查无差异，详见[小程序结算送货上门与最低金额门槛全栈计划](../../plans/2026-12-04_小程序结算送货上门与最低金额门槛全栈计划.md)。
 
 迁移 `20261216_01` 扩展 `redemption_vouchers.ck_redemption_method` 检查约束新增 `merchant_confirm`（商家批量免拍照确认送达，仅允许送货上门订单写入且 `delivery_proof_asset_id IS NULL`，保持 `photo_delivery` 强约束必有照片资产与 `code_scan` 强约束无照片资产）。贵州众赢本机开发库于 2026-12-16 经仓库外 custom-format 备份与 `pg_restore --list` 校验后升级至 `20261216_01`，重复升级幂等且 `alembic check` 无漂移，详见[送货上门拍照上传修复与商家批量快捷核销全栈计划](../../plans/2026-12-16_送货上门拍照上传修复与商家批量快捷核销全栈计划.md)。
+
+迁移 `20261216_02` 为 `redemption_vouchers` 表新增可空列 `redeemed_by_admin_id`（外键 `ON DELETE RESTRICT` 指向 `admins.id`），并更新 `ck_redemption_method` 与 `ck_redemption_fact` 约束以支持 `admin_confirm`（管理端受控代确认完成，严格区分商家操作与管理员操作）。贵州众赢本机开发库于 2026-12-16 经仓库外 custom-format 备份与 `pg_restore --list` 校验后升级至 `20261216_02`，重复升级幂等且 `alembic check` 无漂移，权限目录已同步至 `2026-12-16.1`（含 `orders:update-status`）并复查无差异，详见[管理端订单管理改名与受控订单状态更改全栈计划](../../plans/2026-12-16_管理端订单管理改名与受控订单状态更改全栈计划.md)。
 
 新增列：products.merchant_id/fulfillment_mode，product_skus.max_points_deduction，orders.order_gross_amount/points_deduction/merchant_id/merchant_snapshot/fulfillment_mode，order_items.points_deduction，refund_requests.points_returned。积分账本来源新增 property；原表所有者继续负责其字段及状态转换。商家快照仅保存公开资料，历史订单不回填推测商家。
 

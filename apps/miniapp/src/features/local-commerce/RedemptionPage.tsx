@@ -434,9 +434,11 @@ function Content() {
                         ? ' · 拍照自动核销'
                         : row.redemption_method === 'merchant_confirm'
                           ? ' · 商家确认送达'
-                          : row.redemption_method === 'code_scan'
-                            ? ' · 扫码核销'
-                            : ''}
+                          : row.redemption_method === 'admin_confirm'
+                            ? ' · 平台确认完成'
+                            : row.redemption_method === 'code_scan'
+                              ? ' · 扫码核销'
+                              : ''}
                     </View>
                     <View className='muted' style={{ marginTop: '4rpx' }}>
                       现金 ¥{row.cash_amount ?? '0.00'} · 积分 {row.points_deduction ?? 0} 分

@@ -261,8 +261,8 @@ class VoucherRead(BaseModel):
     fulfillment_mode: Literal["local", "home_delivery"] = Field(
         default="local", description="订单履约方式：到店核销或送货上门"
     )
-    redemption_method: Literal["code_scan", "photo_delivery", "merchant_confirm"] | None = Field(
-        default=None, description="核销方式：扫码核销、拍照送达核销或商家确认送达"
+    redemption_method: Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"] | None = Field(
+        default=None, description="核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成"
     )
     delivery_proof_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片公开路径")
     delivery_proof_thumb_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片缩略图路径")

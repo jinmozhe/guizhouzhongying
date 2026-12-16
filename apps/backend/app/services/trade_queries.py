@@ -172,7 +172,12 @@ class ConsumerTradeQueryService:
             )
         }
         voucher_proofs: dict[
-            UUID, tuple[Literal["code_scan", "photo_delivery", "merchant_confirm"] | None, str | None, str | None]
+            UUID,
+            tuple[
+                Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"] | None,
+                str | None,
+                str | None,
+            ],
         ] = {}
         for oid, method_raw, proof_url, proof_thumb_url in (
             await self.session.execute(
@@ -187,8 +192,8 @@ class ConsumerTradeQueryService:
             )
         ).all():
             method = (
-                cast(Literal["code_scan", "photo_delivery", "merchant_confirm"], method_raw)
-                if method_raw in {"code_scan", "photo_delivery", "merchant_confirm"}
+                cast(Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"], method_raw)
+                if method_raw in {"code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"}
                 else None
             )
             voucher_proofs[oid] = (method, proof_url, proof_thumb_url)

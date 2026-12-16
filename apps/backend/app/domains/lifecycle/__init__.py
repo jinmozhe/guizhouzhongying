@@ -1,4 +1,5 @@
 from .schemas import (
+    AdminOrderStatusUpdate,
     FulfillmentRead,
     PaymentAttemptCreate,
     PaymentAttemptRead,
@@ -21,6 +22,7 @@ from .schemas import (
 )
 
 __all__ = [
+    "AdminOrderStatusUpdate",
     "FulfillmentRead",
     "PaymentAttemptCreate",
     "PaymentAttemptRead",

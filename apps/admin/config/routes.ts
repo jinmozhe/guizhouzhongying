@@ -39,7 +39,7 @@ export default [
     access: "canTrade",
     routes: [
       { path: "/trade", redirect: "/trade/orders" },
-      { path: "/trade/orders", name: "订单履约", component: "../features/trade/OrdersPage", access: "canOrders" },
+      { path: "/trade/orders", name: "订单管理", component: "../features/trade/OrdersPage", access: "canOrders" },
       { path: "/trade/refunds", name: "售后退款", component: "../features/trade/RefundsPage", access: "canRefunds" },
     ],
   },

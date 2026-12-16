@@ -142,11 +142,14 @@ class RedemptionVoucher(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("status IN ('available', 'redeemed', 'refunding', 'refunded')", name="ck_redemption_status"),
         CheckConstraint(
-            "(status = 'redeemed') = (redeemed_at IS NOT NULL AND redeemed_by_id IS NOT NULL AND redemption_method IS NOT NULL)",
+            "(status = 'redeemed') = (redeemed_at IS NOT NULL AND redemption_method IS NOT NULL AND "
+            "((redemption_method = 'admin_confirm' AND redeemed_by_admin_id IS NOT NULL AND redeemed_by_id IS NULL) OR "
+            "(redemption_method <> 'admin_confirm' AND redeemed_by_id IS NOT NULL AND redeemed_by_admin_id IS NULL)))",
             name="ck_redemption_fact",
         ),
         CheckConstraint(
-            "redemption_method IS NULL OR redemption_method IN ('code_scan', 'photo_delivery', 'merchant_confirm')",
+            "redemption_method IS NULL OR redemption_method IN "
+            "('code_scan', 'photo_delivery', 'merchant_confirm', 'admin_confirm')",
             name="ck_redemption_method",
         ),
         CheckConstraint(
@@ -175,8 +178,11 @@ class RedemptionVoucher(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     redeemed_by_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), comment="实际核销用户"
     )
+    redeemed_by_admin_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("admins.id", ondelete="RESTRICT"), nullable=True, comment="后台代确认完成管理员"
+    )
     redemption_method: Mapped[str | None] = mapped_column(
-        String(24), nullable=True, comment="核销方式：扫码核销、拍照送达核销或商家确认送达"
+        String(24), nullable=True, comment="核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成"
     )
     delivery_proof_asset_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("assets.id", ondelete="RESTRICT"), nullable=True, comment="送货上门拍照核销的送达照片资产"

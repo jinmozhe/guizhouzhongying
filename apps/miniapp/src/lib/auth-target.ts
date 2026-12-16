@@ -14,7 +14,7 @@ const routes: Record<string, readonly string[]> = {
   '/subpackages/service/refunds/index': ['orderId'], '/subpackages/service/refund-detail/index': ['id'],
   '/subpackages/service/review/index': ['orderId', 'itemId'],
   '/subpackages/local/redemption/index': [], '/subpackages/local/finance/index': [],
-  '/subpackages/local/settlement-detail/index': ['id'], '/subpackages/local/store/index': ['tab', 'mode'],
+  '/subpackages/local/settlement-detail/index': ['id'], '/subpackages/local/store/index': ['tab', 'mode', 'batch'],
   '/subpackages/local/property/index': ['tab', 'range'],
 }
 

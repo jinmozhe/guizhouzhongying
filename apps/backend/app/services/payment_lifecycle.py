@@ -22,7 +22,9 @@ from app.db.models.commerce_lifecycle import (
     RefundItem,
     RefundRequest,
 )
+from app.db.models.local_commerce import MerchantReceivable
 from app.db.repositories.local_commerce import LocalActorsRepository
+from app.db.repositories.merchant_finance import MerchantFinanceRepository
 from app.db.repositories.redemptions import RedemptionRepository
 from app.db.transaction import transaction_scope
 from app.domains.distribution import DistributionService
@@ -30,6 +32,7 @@ from app.domains.durable_tasks import DurableTaskService
 from app.domains.inventory import InventoryService
 from app.domains.lifecycle.repository import LifecycleRepository
 from app.domains.lifecycle.schemas import (
+    AdminOrderStatusUpdate,
     FulfillmentRead,
     PaymentAttemptCreate,
     PaymentAttemptRead,
@@ -455,12 +458,134 @@ class LifecycleService:
         if payment_id is None:
             return
         payment = await self.repository.payment(payment_id)
-        if payment is not None and payment.order_id == order_id and payment.channel == "wechat":
+        if (
+            payment is not None
+            and payment.order_id == order_id
+            and payment.channel == "wechat"
+            and not payment.channel_context.get("admin_manual_confirm")
+            and not payment.channel_context.get("dev_simulated")
+        ):
             await DurableTaskService(self.session).enqueue_in_open_transaction(
                 task_type="wechat_shipping",
                 business_key=f"wechat-shipping:{fulfillment_id}",
                 payload={"schema_version": 1, "fulfillment_id": str(fulfillment_id)},
             )
+
+    async def update_order_status_in_open_transaction(
+        self, order_id: UUID, data: AdminOrderStatusUpdate, actor_id: UUID
+    ) -> OrderRead:
+        """管理员受控更改订单状态：仅允许按合法业务状态机流转并同步完整账本与履约事实。"""
+        order_service = OrderService(self.session)
+        order = await order_service.repository.order_by_id(order_id, lock=True)
+        if order is None:
+            raise AppException(status_code=404, code=ErrorCode.ORDER_NOT_FOUND, message="订单不存在")
+        if order.revision != data.revision:
+            raise AppException(
+                status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="订单状态已变化，请刷新后重试"
+            )
+
+        if data.target_status == "paid":
+            return await order_service.admin_confirm_paid_in_open_transaction(order, actor_id, data.reason)
+        if data.target_status == "cancelled":
+            return await order_service.admin_cancel_in_open_transaction(order, actor_id, data.reason)
+
+        # target_status == "delivered"：仅允许已付款订单推进至已送达/已完成
+        if order.status != "paid":
+            raise AppException(
+                status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="仅已付款订单可更改为已送达/已完成"
+            )
+        await self._ensure_no_unfinished_refunds(order.id)
+        fulfillment = await self.repository.fulfillment(order.id, lock=True)
+        if fulfillment is None:
+            raise AppException(
+                status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="订单缺少履约记录，无法完成"
+            )
+
+        now = datetime.now(UTC)
+        if order.fulfillment_mode in {"local", "home_delivery"}:
+            if fulfillment.status != "awaiting_delivery":
+                raise AppException(
+                    status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="当前履约状态不支持更改为已完成"
+                )
+            if order.merchant_id is None:
+                raise AppException(status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="核销订单缺少所属商家")
+            redemptions = RedemptionRepository(self.session)
+            voucher = await redemptions.for_order(order.id, lock=True)
+            if voucher is None or voucher.status != "available" or voucher.expires_at <= now:
+                raise AppException(
+                    status_code=409,
+                    code=ErrorCode.ORDER_STATE_CONFLICT,
+                    message="核销凭证不可用、已过期或已核销，无法完成",
+                )
+            voucher.status = "redeemed"
+            voucher.redeemed_at = now
+            voucher.redeemed_by_id = None
+            voucher.redeemed_by_admin_id = actor_id
+            voucher.redemption_method = "admin_confirm"
+            voucher.delivery_proof_asset_id = None
+            voucher.request_id = new_uuid7()
+            await redemptions.save(voucher)
+
+            fulfillment.status = "delivered"
+            fulfillment.delivered_at = now
+            fulfillment.delivery_reference = f"admin_confirm:{voucher.id}"
+            fulfillment.updated_by_id = actor_id
+            fulfillment.revision += 1
+            await self.repository.save(fulfillment)
+            await self.repository.save(
+                FulfillmentEvent(
+                    fulfillment_id=fulfillment.id,
+                    revision=fulfillment.revision,
+                    from_status="awaiting_delivery",
+                    to_status="delivered",
+                    actor_type="admin",
+                    actor_id=actor_id,
+                    reason=f"管理员确认完成：{data.reason}",
+                )
+            )
+            await MerchantFinanceRepository(self.session).save(
+                MerchantReceivable(
+                    merchant_id=order.merchant_id,
+                    order_id=order.id,
+                    voucher_id=voucher.id,
+                    gross_amount=order.order_gross_amount,
+                    cash_amount=order.total_amount,
+                    points_amount=Decimal(order.points_deduction),
+                )
+            )
+            await self.distribution.schedule_settlement_for_delivery_in_open_transaction(order.id, now)
+            await self._schedule_wechat_shipping(order.id, order.accepted_payment_attempt_id, fulfillment.id)
+            order.revision += 1
+            await self.session.flush()
+            return await order_service.read_in_open_transaction(order)
+
+        if fulfillment.status == "shipped":
+            fulfillment.status = "delivered"
+            fulfillment.delivered_at = now
+            fulfillment.updated_by_id = actor_id
+            fulfillment.revision += 1
+            await self.repository.save(fulfillment)
+            await self.repository.save(
+                FulfillmentEvent(
+                    fulfillment_id=fulfillment.id,
+                    revision=fulfillment.revision,
+                    from_status="shipped",
+                    to_status="delivered",
+                    actor_type="admin",
+                    actor_id=actor_id,
+                    reason=f"管理员确认签收完成：{data.reason}",
+                )
+            )
+            await self.distribution.schedule_settlement_for_delivery_in_open_transaction(order.id, now)
+            order.revision += 1
+            await self.session.flush()
+            return await order_service.read_in_open_transaction(order)
+
+        raise AppException(
+            status_code=409,
+            code=ErrorCode.ORDER_STATE_CONFLICT,
+            message="当前订单履约状态不支持直接更改为已完成",
+        )
 
     async def confirm_receipt(self, user_id: UUID, order_id: UUID, revision: int) -> FulfillmentRead:
         async with transaction_scope(self.session):

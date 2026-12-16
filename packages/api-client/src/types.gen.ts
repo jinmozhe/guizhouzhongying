@@ -1299,6 +1299,30 @@ export type AdminMemberProfileRead = {
 };
 
 /**
+ * AdminOrderStatusUpdate
+ */
+export type AdminOrderStatusUpdate = {
+    /**
+     * Target Status
+     *
+     * 受控目标状态：paid（确认已付款）、cancelled（取消待付款订单）或 delivered（确认已送达/完成）
+     */
+    target_status: 'paid' | 'cancelled' | 'delivered';
+    /**
+     * Revision
+     *
+     * 订单乐观锁版本
+     */
+    revision: number;
+    /**
+     * Reason
+     *
+     * 必填管理员操作说明，写入订单/履约事件与审计日志
+     */
+    reason: string;
+};
+
+/**
  * AdminOrderSummary
  *
  * 管理端订单发现入口，不包含收货地址与订单明细。
@@ -1412,6 +1436,30 @@ export type AdminOrderSummary = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     acceptance_status: string;
+    /**
+     * Revision
+     *
+     * 订单乐观锁版本
+     */
+    revision?: number;
+    /**
+     * Merchant Name
+     *
+     * 所属商家名称
+     */
+    merchant_name?: string | null;
+    /**
+     * Fulfillment Status
+     *
+     * 当前履约状态
+     */
+    fulfillment_status?: string | null;
+    /**
+     * Redemption Method
+     *
+     * 已核销订单的核销方式
+     */
+    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | 'admin_confirm' | null;
 };
 
 /**
@@ -5300,9 +5348,9 @@ export type ConsumerTradeOrderRead = {
     /**
      * Redemption Method
      *
-     * 已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达
+     * 已核销订单的核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成
      */
-    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | null;
+    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | 'admin_confirm' | null;
     /**
      * Delivery Proof Url
      *
@@ -8675,9 +8723,9 @@ export type OrderRead = {
     /**
      * Redemption Method
      *
-     * 已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达
+     * 已核销订单的核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成
      */
-    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | null;
+    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | 'admin_confirm' | null;
     /**
      * Delivery Proof Url
      *
@@ -20457,9 +20505,9 @@ export type VoucherRead = {
     /**
      * Redemption Method
      *
-     * 核销方式：扫码核销、拍照送达核销或商家确认送达
+     * 核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成
      */
-    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | null;
+    redemption_method?: 'code_scan' | 'photo_delivery' | 'merchant_confirm' | 'admin_confirm' | null;
     /**
      * Delivery Proof Url
      *
@@ -27508,6 +27556,36 @@ export type AdminAcceptOrderApiV1AdminOrdersOrderIdAcceptancePostResponses = {
 };
 
 export type AdminAcceptOrderApiV1AdminOrdersOrderIdAcceptancePostResponse = AdminAcceptOrderApiV1AdminOrdersOrderIdAcceptancePostResponses[keyof AdminAcceptOrderApiV1AdminOrdersOrderIdAcceptancePostResponses];
+
+export type AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostData = {
+    body: AdminOrderStatusUpdate;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/orders/{order_id}/status';
+};
+
+export type AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostError = AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostErrors[keyof AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostErrors];
+
+export type AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelOrderRead;
+};
+
+export type AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostResponse = AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostResponses[keyof AdminUpdateOrderStatusApiV1AdminOrdersOrderIdStatusPostResponses];
 
 export type AdminShipApiV1AdminOrdersOrderIdFulfillmentShipmentPostData = {
     body: ShipmentCreate;

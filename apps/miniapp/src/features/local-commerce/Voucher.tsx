@@ -25,7 +25,9 @@ export function Voucher({ orderId }: { orderId: string }) {
       ? '已送达（拍照自动核销）'
       : row.redemption_method === 'merchant_confirm'
         ? '已送达（商家确认完成）'
-        : '整单已核销',
+        : row.redemption_method === 'admin_confirm'
+          ? '已完成（平台确认）'
+          : '整单已核销',
     refunding: '整单退款中',
     refunded: '已退还原积分及金额',
   }

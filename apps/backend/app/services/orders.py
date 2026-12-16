@@ -650,7 +650,9 @@ class OrderService:
 
     async def _voucher_proof_meta(
         self, order_id: UUID
-    ) -> tuple[Literal["code_scan", "photo_delivery", "merchant_confirm"] | None, str | None, str | None]:
+    ) -> tuple[
+        Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"] | None, str | None, str | None
+    ]:
         row = (
             await self.session.execute(
                 select(RedemptionVoucher.redemption_method, Asset.url, Asset.thumb_url)
@@ -661,11 +663,111 @@ class OrderService:
         if row is None:
             return None, None, None
         method = (
-            cast(Literal["code_scan", "photo_delivery", "merchant_confirm"], row[0])
-            if row[0] in {"code_scan", "photo_delivery", "merchant_confirm"}
+            cast(Literal["code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"], row[0])
+            if row[0] in {"code_scan", "photo_delivery", "merchant_confirm", "admin_confirm"}
             else None
         )
         return method, row[1], row[2]
+
+    async def admin_confirm_paid_in_open_transaction(self, order: Order, actor_id: UUID, reason: str) -> OrderRead:
+        """管理员在审计事务内受控将待付款订单转为已付款，完整执行积分、库存、履约、凭证与分佣状态机。"""
+        from app.db.models.commerce_lifecycle import PaymentAttempt
+
+        if order.status != "pending_payment":
+            raise AppException(
+                status_code=409, code=ErrorCode.ORDER_STATE_CONFLICT, message="仅待付款订单可更改为已付款"
+            )
+        now = datetime.now(UTC)
+        if order.expires_at <= now:
+            order.expires_at = now + timedelta(minutes=30)
+            await self.repository.save(order)
+        if order.total_amount == 0:
+            await self._confirm(order, now, "zero_amount", None)
+            return await self._read(order)
+
+        lifecycle_repo = LifecycleRepository(self.session)
+        attempts = await lifecycle_repo.payment_attempts_for_order(order.id, lock=True)
+        succeeded = next((item for item in attempts if item.status == "succeeded"), None)
+        if succeeded is not None:
+            attempt = succeeded
+        else:
+            sim_ref = f"ADMIN_CONFIRM_{order.id.hex[:16]}"
+            existing_open = next(
+                (item for item in reversed(attempts) if item.status in {"created", "pending", "unknown"}),
+                None,
+            )
+            if existing_open is not None:
+                attempt = existing_open
+                attempt.status = "succeeded"
+                attempt.confirmed_at = now
+                attempt.channel_paid_at = now
+                attempt.channel_transaction_id = attempt.channel_transaction_id or sim_ref
+                attempt.revision += 1
+                ctx = dict(attempt.channel_context or {})
+                ctx.update(
+                    {
+                        "admin_manual_confirm": True,
+                        "admin_actor_id": str(actor_id),
+                        "admin_reason": reason,
+                    }
+                )
+                attempt.channel_context = ctx
+                await lifecycle_repo.save(attempt)
+            else:
+                req_id = new_uuid7()
+                attempt = PaymentAttempt(
+                    id=new_uuid7(),
+                    order_id=order.id,
+                    user_id=order.user_id,
+                    request_id=req_id,
+                    request_hash=hashlib.sha256(f"{order.id}:{req_id}".encode()).hexdigest(),
+                    channel="wechat",
+                    merchant_reference=sim_ref,
+                    status="succeeded",
+                    amount=order.total_amount,
+                    currency=order.currency,
+                    channel_transaction_id=sim_ref,
+                    confirmed_at=now,
+                    channel_paid_at=now,
+                    channel_context={
+                        "admin_manual_confirm": True,
+                        "admin_actor_id": str(actor_id),
+                        "admin_reason": reason,
+                    },
+                    close_requested=False,
+                    revision=1,
+                )
+                await lifecycle_repo.save(attempt)
+        await self._confirm(order, now, "channel", attempt.id)
+        return await self._read(order)
+
+    async def admin_cancel_in_open_transaction(self, order: Order, actor_id: UUID, reason: str) -> OrderRead:
+        """管理员在审计事务内受控取消待付款订单并释放冻结积分、库存与限购。"""
+        if order.status != "pending_payment":
+            raise AppException(
+                status_code=409,
+                code=ErrorCode.ORDER_STATE_CONFLICT,
+                message="仅待付款订单可取消，已付款订单请走售后退款流程",
+            )
+        lifecycle_repo = LifecycleRepository(self.session)
+        attempts = await lifecycle_repo.payment_attempts_for_order(order.id, lock=True)
+        if any(item.status == "succeeded" for item in attempts):
+            raise AppException(
+                status_code=409,
+                code=ErrorCode.ORDER_STATE_CONFLICT,
+                message="该订单已有成功付款记录，禁止取消，请刷新状态或核对支付记录",
+            )
+        for item in attempts:
+            if item.status in {"created", "pending", "unknown"}:
+                item.status = "closed"
+                item.close_requested = True
+                item.revision += 1
+                await lifecycle_repo.save(item)
+        await self._cancel(order, reason, "admin", actor_id)
+        return await self._read(order)
+
+    async def read_in_open_transaction(self, order: Order) -> OrderRead:
+        return await self._read(order)
 
     async def _read(self, order: Order, items: list[OrderItem] | None = None) -> OrderRead:
         redemption_method, proof_url, proof_thumb_url = await self._voucher_proof_meta(order.id)

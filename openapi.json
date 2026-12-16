@@ -14866,6 +14866,76 @@
         }
       }
     },
+    "/api/v1/admin/orders/{order_id}/status": {
+      "post": {
+        "tags": [
+          "支付与售后"
+        ],
+        "summary": "管理员受控更改订单状态",
+        "description": "按合法业务状态机将待付款转为已付款/已取消，或将已付款待送货/待核销订单确认为已送达/已完成，同步账本与审计。",
+        "operationId": "admin_update_order_status_api_v1_admin_orders__order_id__status_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "guizhouzhongying_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Guizhouzhongying Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminOrderStatusUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_OrderRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/orders/{order_id}/fulfillment/shipment": {
       "post": {
         "tags": [
@@ -23274,6 +23344,41 @@
         ],
         "title": "AdminMemberProfileRead"
       },
+      "AdminOrderStatusUpdate": {
+        "properties": {
+          "target_status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "cancelled",
+              "delivered"
+            ],
+            "title": "Target Status",
+            "description": "受控目标状态：paid（确认已付款）、cancelled（取消待付款订单）或 delivered（确认已送达/完成）"
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "订单乐观锁版本"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "必填管理员操作说明，写入订单/履约事件与审计日志"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target_status",
+          "revision",
+          "reason"
+        ],
+        "title": "AdminOrderStatusUpdate"
+      },
       "AdminOrderSummary": {
         "properties": {
           "id": {
@@ -23404,6 +23509,55 @@
             "type": "string",
             "title": "Acceptance Status",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision",
+            "description": "订单乐观锁版本",
+            "default": 1
+          },
+          "merchant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Name",
+            "description": "所属商家名称"
+          },
+          "fulfillment_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfillment Status",
+            "description": "当前履约状态"
+          },
+          "redemption_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "code_scan",
+                  "photo_delivery",
+                  "merchant_confirm",
+                  "admin_confirm"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redemption Method",
+            "description": "已核销订单的核销方式"
           }
         },
         "type": "object",
@@ -29400,7 +29554,8 @@
                 "enum": [
                   "code_scan",
                   "photo_delivery",
-                  "merchant_confirm"
+                  "merchant_confirm",
+                  "admin_confirm"
                 ]
               },
               {
@@ -29408,7 +29563,7 @@
               }
             ],
             "title": "Redemption Method",
-            "description": "已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达"
+            "description": "已核销订单的核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成"
           },
           "delivery_proof_url": {
             "anyOf": [
@@ -34307,7 +34462,8 @@
                 "enum": [
                   "code_scan",
                   "photo_delivery",
-                  "merchant_confirm"
+                  "merchant_confirm",
+                  "admin_confirm"
                 ]
               },
               {
@@ -34315,7 +34471,7 @@
               }
             ],
             "title": "Redemption Method",
-            "description": "已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达"
+            "description": "已核销订单的核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成"
           },
           "delivery_proof_url": {
             "anyOf": [
@@ -49684,7 +49840,8 @@
                 "enum": [
                   "code_scan",
                   "photo_delivery",
-                  "merchant_confirm"
+                  "merchant_confirm",
+                  "admin_confirm"
                 ]
               },
               {
@@ -49692,7 +49849,7 @@
               }
             ],
             "title": "Redemption Method",
-            "description": "核销方式：扫码核销、拍照送达核销或商家确认送达"
+            "description": "核销方式：扫码核销、拍照送达核销、商家确认送达或管理员确认完成"
           },
           "delivery_proof_url": {
             "anyOf": [

@@ -87,27 +87,73 @@
   color: t.$info;
 }
 
+.merchant-wb-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
 .merchant-wb-card button.merchant-wb-scan-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 10px;
   width: 100%;
-  min-height: 92px;
-  margin-top: 20px;
-  padding: 0 24px;
+  min-height: 88px;
+  margin: 0;
+  padding: 0 16px;
   border-radius: 18px;
+  border: 2px solid t.$primary;
   background: t.$primary;
   color: t.$surface;
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 600;
+  box-sizing: border-box;
+}
+
+.merchant-wb-card button.merchant-wb-scan-btn::after {
+  border: 0;
 }
 
 .merchant-wb-card button.merchant-wb-scan-btn:active {
   background: t.$primary-pressed;
+  border-color: t.$primary-pressed;
 }
 
 .merchant-wb-card button.merchant-wb-scan-btn--disabled {
+  background: t.$background;
+  color: t.$disabled;
+  border: 1px solid t.$border;
+}
+
+.merchant-wb-card button.merchant-wb-batch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 88px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 2px solid t.$info;
+  background: t.$surface;
+  color: t.$info;
+  font-size: 28px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.merchant-wb-card button.merchant-wb-batch-btn::after {
+  border: 0;
+}
+
+.merchant-wb-card button.merchant-wb-batch-btn:active {
+  background: t.$surface-tint;
+}
+
+.merchant-wb-card button.merchant-wb-batch-btn--disabled {
   background: t.$background;
   color: t.$disabled;
   border: 1px solid t.$border;
