@@ -1026,6 +1026,27 @@
   justify-content: center;
 }
 
+.order-delivery-circle-outer {
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  background: $surface-tint;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-delivery-circle-inner {
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: $primary;
+  color: $surface;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .order-cancelled-circle-inner {
   width: 124px;
   height: 124px;

@@ -271,7 +271,7 @@ export function DeliveryAddressCard({
             <>
               <View className='checkout-address-head'>
                 <Text className='checkout-address-title'>收货地址</Text>
-                <Text className='checkout-address-sub'>附近网点免运费送货</Text>
+                <Text className='checkout-address-sub'>免费配送（多送至小区物业自取）</Text>
               </View>
               <View
                 className='checkout-address-box'

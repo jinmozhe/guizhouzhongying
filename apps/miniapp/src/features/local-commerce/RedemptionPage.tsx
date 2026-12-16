@@ -430,7 +430,13 @@ function Content() {
                   <View>
                     <View className='muted'>
                       核销：{formatMerchantDateTime(row.redeemed_at)}
-                      {row.redemption_method === 'photo_delivery' ? ' · 拍照自动核销' : row.redemption_method === 'code_scan' ? ' · 扫码核销' : ''}
+                      {row.redemption_method === 'photo_delivery'
+                        ? ' · 拍照自动核销'
+                        : row.redemption_method === 'merchant_confirm'
+                          ? ' · 商家确认送达'
+                          : row.redemption_method === 'code_scan'
+                            ? ' · 扫码核销'
+                            : ''}
                     </View>
                     <View className='muted' style={{ marginTop: '4rpx' }}>
                       现金 ¥{row.cash_amount ?? '0.00'} · 积分 {row.points_deduction ?? 0} 分

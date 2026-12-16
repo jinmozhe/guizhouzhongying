@@ -261,8 +261,8 @@ class VoucherRead(BaseModel):
     fulfillment_mode: Literal["local", "home_delivery"] = Field(
         default="local", description="订单履约方式：到店核销或送货上门"
     )
-    redemption_method: Literal["code_scan", "photo_delivery"] | None = Field(
-        default=None, description="核销方式：扫码核销或拍照送达核销"
+    redemption_method: Literal["code_scan", "photo_delivery", "merchant_confirm"] | None = Field(
+        default=None, description="核销方式：扫码核销、拍照送达核销或商家确认送达"
     )
     delivery_proof_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片公开路径")
     delivery_proof_thumb_url: str | None = Field(default=None, description="送货上门拍照核销的送达照片缩略图路径")
@@ -294,6 +294,36 @@ class RedemptionPhotoConfirmInput(LocalInput):
     request_id: UUID = Field(description="拍照送达核销幂等请求号")
     order_id: UUID = Field(description="待核销的送货上门订单 ID")
     proof_asset_id: UUID = Field(description="商家刚上传的送达凭证照片资产 ID")
+
+
+class MerchantDeliveryProofAssetRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID = Field(description="送达凭证照片资产 ID")
+    url: str = Field(description="送达凭证原图公开路径")
+    thumb_url: str | None = Field(default=None, description="送达凭证 480px 缩略图公开路径")
+
+
+class RedemptionBatchConfirmInput(LocalInput):
+    request_id: UUID = Field(description="批量确认送达幂等请求号")
+    order_ids: list[UUID] = Field(
+        min_length=1,
+        max_length=20,
+        description="待批量确认送达的送货上门订单 ID 列表（1 至 20 笔，不可重复）",
+    )
+
+    @field_validator("order_ids")
+    @classmethod
+    def unique_order_ids(cls, values: list[UUID]) -> list[UUID]:
+        if len(set(values)) != len(values):
+            raise ValueError("批量确认送达的订单不能重复")
+        return values
+
+
+class RedemptionBatchConfirmRead(BaseModel):
+    confirmed_count: int = Field(ge=1, description="本次原子确认送达完成的订单笔数")
+    total_gross_amount: Decimal = Field(description="本次确认送达订单的成交总额合计（计入商家全额应收）")
+    items: list[VoucherRead] = Field(description="已完成核销的凭证结果列表")
 
 
 class RedemptionPreviewRead(BaseModel):

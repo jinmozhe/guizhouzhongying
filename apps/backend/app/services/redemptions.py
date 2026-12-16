@@ -2,7 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Literal, cast
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,6 +27,8 @@ from app.services.local_commerce_schemas import (
     MerchantOrderItemSummaryRead,
     MerchantOverviewRead,
     MerchantPendingOrderRead,
+    RedemptionBatchConfirmInput,
+    RedemptionBatchConfirmRead,
     RedemptionConfirmInput,
     RedemptionPhotoConfirmInput,
     RedemptionPreviewRead,
@@ -35,6 +37,14 @@ from app.services.local_commerce_schemas import (
 from app.services.payment_lifecycle import LifecycleService
 
 _BEIJING_TZ = timezone(timedelta(hours=8))
+RedemptionMethod = Literal["code_scan", "photo_delivery", "merchant_confirm"]
+_REDEMPTION_METHODS = frozenset({"code_scan", "photo_delivery", "merchant_confirm"})
+
+
+def _short_order_no(order_id: UUID) -> str:
+    """生成与小程序端一致的短订单编号，用于批量核销冲突提示。"""
+    raw = str(order_id).upper().replace("-", "")
+    return f"{raw[:6]}...{raw[-6:]}"
 
 
 def _item_summary_read(item: OrderItem) -> MerchantOrderItemSummaryRead:
@@ -114,8 +124,8 @@ class RedemptionService:
     ) -> VoucherRead:
         available = voucher.status == "available" and voucher.expires_at > datetime.now(UTC)
         method = (
-            cast(Literal["code_scan", "photo_delivery"], voucher.redemption_method)
-            if voucher.redemption_method in {"code_scan", "photo_delivery"}
+            cast(RedemptionMethod, voucher.redemption_method)
+            if voucher.redemption_method in _REDEMPTION_METHODS
             else None
         )
         return VoucherRead(
@@ -192,7 +202,7 @@ class RedemptionService:
         voucher: RedemptionVoucher,
         user_id: UUID,
         request_id: UUID,
-        method: Literal["code_scan", "photo_delivery"],
+        method: RedemptionMethod,
         proof_asset_id: UUID | None,
     ) -> VoucherRead:
         now = datetime.now(UTC)
@@ -213,10 +223,17 @@ class RedemptionService:
         await self.repository.save(voucher)
         fulfillment.status, fulfillment.delivered_at = "delivered", now
         fulfillment.delivery_reference = (
-            f"photo_delivery:{voucher.id}" if method == "photo_delivery" else f"redemption:{voucher.id}"
+            f"photo_delivery:{voucher.id}"
+            if method == "photo_delivery"
+            else (f"merchant_confirm:{voucher.id}" if method == "merchant_confirm" else f"redemption:{voucher.id}")
         )
         fulfillment.revision += 1
         await self.lifecycle.save(fulfillment)
+        event_reason = (
+            "所属商家送货上门拍照自动核销"
+            if method == "photo_delivery"
+            else ("所属商家送货上门批量确认送达" if method == "merchant_confirm" else "所属商家完成整单核销")
+        )
         await self.lifecycle.save(
             FulfillmentEvent(
                 fulfillment_id=fulfillment.id,
@@ -225,7 +242,7 @@ class RedemptionService:
                 to_status="delivered",
                 actor_type="user",
                 actor_id=user_id,
-                reason="所属商家送货上门拍照自动核销" if method == "photo_delivery" else "所属商家完成整单核销",
+                reason=event_reason,
             )
         )
         await MerchantFinanceRepository(self.session).save(
@@ -354,6 +371,94 @@ class RedemptionService:
                 request_id=data.request_id,
                 method="photo_delivery",
                 proof_asset_id=asset.id,
+            )
+
+    async def batch_confirm(self, user_id: UUID, data: RedemptionBatchConfirmInput) -> RedemptionBatchConfirmRead:
+        """仅限送货上门订单：所属启用商家在单事务内原子批量免拍照确认送达并计入全额应收。"""
+        sorted_ids = sorted(data.order_ids, key=str)
+        derived_requests = {order_id: uuid5(data.request_id, str(order_id)) for order_id in sorted_ids}
+        async with transaction_scope(self.session):
+            await LocalActorsRepository(self.session).lock_bindings()
+            merchant = await self.actors.require_role(Merchant, user_id, lock=True)
+            locked_pairs: dict[UUID, tuple[Order, RedemptionVoucher]] = {}
+            matched_ids: set[UUID] = set()
+            for order_id in sorted_ids:
+                short_no = _short_order_no(order_id)
+                item_request_id = derived_requests[order_id]
+                original = await self.repository.for_request(item_request_id)
+                if original is not None and original.order_id != order_id:
+                    raise local_conflict(f"订单 {short_no} 的批量请求号已用于其他核销订单")
+                order = await self.orders.order_by_id(order_id, lock=True)
+                voucher = await self.repository.for_order(order_id, lock=True)
+                if (
+                    order is None
+                    or voucher is None
+                    or voucher.merchant_id != merchant.id
+                    or order.merchant_id != merchant.id
+                ):
+                    raise AppException(
+                        status_code=404,
+                        code=ErrorCode.NOT_FOUND,
+                        message=f"订单 {short_no} 不存在或不属于当前门店，整批操作已取消",
+                    )
+                if order.fulfillment_mode != "home_delivery":
+                    raise local_conflict(
+                        f"订单 {short_no} 非送货上门订单，仅送货上门订单支持批量免拍照确认送达，整批操作已取消"
+                    )
+                locked_pairs[order_id] = (order, voucher)
+                if (
+                    voucher.status == "redeemed"
+                    and voucher.request_id == item_request_id
+                    and voucher.redeemed_by_id == user_id
+                    and voucher.redemption_method == "merchant_confirm"
+                ):
+                    matched_ids.add(order_id)
+
+            if len(matched_ids) == len(sorted_ids):
+                items = [
+                    self.read(locked_pairs[order_id][1], fulfillment_mode="home_delivery")
+                    for order_id in data.order_ids
+                ]
+                total_gross = sum(
+                    (locked_pairs[order_id][0].order_gross_amount for order_id in data.order_ids), Decimal("0.00")
+                )
+                return RedemptionBatchConfirmRead(
+                    confirmed_count=len(items),
+                    total_gross_amount=total_gross,
+                    items=items,
+                )
+            if matched_ids:
+                raise local_conflict("该批量请求号已用于部分已完成订单，请刷新列表后重新选择提交")
+
+            results_by_order: dict[UUID, VoucherRead] = {}
+            for order_id in sorted_ids:
+                order, voucher = locked_pairs[order_id]
+                short_no = _short_order_no(order_id)
+                try:
+                    results_by_order[order_id] = await self._finalize_redemption_in_open_transaction(
+                        merchant=merchant,
+                        order=order,
+                        voucher=voucher,
+                        user_id=user_id,
+                        request_id=derived_requests[order_id],
+                        method="merchant_confirm",
+                        proof_asset_id=None,
+                    )
+                except AppException as exc:
+                    raise AppException(
+                        status_code=exc.status_code,
+                        code=exc.code,
+                        message=f"订单 {short_no} {exc.message}，整批操作已取消，请刷新列表后重试",
+                    ) from None
+
+            ordered_items = [results_by_order[order_id] for order_id in data.order_ids]
+            total_gross = sum(
+                (locked_pairs[order_id][0].order_gross_amount for order_id in data.order_ids), Decimal("0.00")
+            )
+            return RedemptionBatchConfirmRead(
+                confirmed_count=len(ordered_items),
+                total_gross_amount=total_gross,
+                items=ordered_items,
             )
 
     @staticmethod

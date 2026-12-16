@@ -650,7 +650,7 @@ class OrderService:
 
     async def _voucher_proof_meta(
         self, order_id: UUID
-    ) -> tuple[Literal["code_scan", "photo_delivery"] | None, str | None, str | None]:
+    ) -> tuple[Literal["code_scan", "photo_delivery", "merchant_confirm"] | None, str | None, str | None]:
         row = (
             await self.session.execute(
                 select(RedemptionVoucher.redemption_method, Asset.url, Asset.thumb_url)
@@ -661,7 +661,9 @@ class OrderService:
         if row is None:
             return None, None, None
         method = (
-            cast(Literal["code_scan", "photo_delivery"], row[0]) if row[0] in {"code_scan", "photo_delivery"} else None
+            cast(Literal["code_scan", "photo_delivery", "merchant_confirm"], row[0])
+            if row[0] in {"code_scan", "photo_delivery", "merchant_confirm"}
+            else None
         )
         return method, row[1], row[2]
 

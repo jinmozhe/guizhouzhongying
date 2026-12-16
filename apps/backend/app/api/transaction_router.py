@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.dependencies import PhoneUserPrincipal as UserPrincipal
 from app.api.dependencies import require_permission
@@ -106,6 +107,30 @@ async def trade_orders(
 )
 async def trade_order_summary(trade: ConsumerTrade, current: UserPrincipal) -> ResponseModel[ConsumerOrderSummaryRead]:
     return success_response(data=await trade.order_summary(current.user.id), request_id=current_request_id())
+
+
+@router.get(
+    "/orders/by-payment-reference/{merchant_reference}",
+    response_model=ResponseModel[ConsumerTradeOrderRead],
+    summary="按支付商户单号读取本人订单详情",
+)
+async def trade_order_by_payment_reference(
+    merchant_reference: Annotated[
+        str,
+        Path(
+            min_length=1,
+            max_length=80,
+            pattern=r"^[A-Za-z0-9_-]{1,80}$",
+            description="微信支付预下单传入的商户订单号 out_trade_no",
+        ),
+    ],
+    trade: ConsumerTrade,
+    current: UserPrincipal,
+) -> ResponseModel[ConsumerTradeOrderRead]:
+    return success_response(
+        data=await trade.order_by_payment_reference(current.user.id, merchant_reference),
+        request_id=current_request_id(),
+    )
 
 
 @router.get(

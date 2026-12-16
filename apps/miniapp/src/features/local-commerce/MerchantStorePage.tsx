@@ -9,6 +9,7 @@ import type {
   ResponseModelOperationIntentRead,
   ResponseModelPageResultMerchantPendingOrderRead,
   ResponseModelPageResultMerchantStoreProductRead,
+  ResponseModelRedemptionBatchConfirmRead,
   ResponseModelVoucherRead,
 } from '@pinjie/api-client'
 import { AuthGate } from '@/components/AuthGate'
@@ -16,6 +17,7 @@ import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { ProductImage } from '@/components/ProductImage'
 import { QueryState } from '@/components/QueryState'
+import { ApiError } from '@/lib/api'
 import { queryClient } from '@/lib/query'
 import { privateDeliveryProofUpload, privateRequest, sessionScope, useSession } from '@/lib/session'
 import { dangerModalColors } from '@/styles/colors'
@@ -25,13 +27,20 @@ import {
   formatRemainDuration,
   formatShortOrderNo,
   isScanCancelledError,
-  stashPendingScanCode,
 } from './merchant-scan-handoff'
 import './merchant-workbench.scss'
 
 type StoreTab = 'pending' | 'products'
 type PendingSort = 'expiring' | 'newest'
 type PendingModeFilter = 'all' | 'home_delivery' | 'local'
+
+const MAX_BATCH_CONFIRM = 20
+
+/** 将元金额字符串汇总为精确两位小数，避免浮点累加误差。 */
+function sumGrossAmounts(items: MerchantPendingOrderRead[]): string {
+  const totalCents = items.reduce((acc, item) => acc + Math.round(Number(item.order_gross_amount) * 100), 0)
+  return (totalCents / 100).toFixed(2)
+}
 
 /** 提取简洁规格标题（如“2-3 人餐”或“大份 / 微辣”），无规格时兜底“默认规格”。 */
 function formatSkuLabel(specifications: Record<string, string> | undefined): string {
@@ -64,8 +73,11 @@ function Content() {
   const [pendingSort, setPendingSort] = useState<PendingSort>('expiring')
   const [modeFilter, setModeFilter] = useState<PendingModeFilter>(initialMode)
   const [photoBusyOrderId, setPhotoBusyOrderId] = useState<string | null>(null)
+  const [batchMode, setBatchMode] = useState(false)
+  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([])
   const [actionNotice, setActionNotice] = useState('')
   const pendingPhotoRequests = useRef<Record<string, { requestId: string; proofAssetId: string }>>({})
+  const pendingBatchRequest = useRef<{ requestId: string; orderIds: string[]; key: string } | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
@@ -113,7 +125,7 @@ function Content() {
           const answer = await Taro.showModal({
             ...dangerModalColors,
             title: '确认拍照送达并自动核销',
-            content: `订单 ${formatShortOrderNo(order.order_id)}（成交总额 ¥${order.order_gross_amount}）确认已送达指定地址？提交照片后将自动完成整单核销并计入商家应收，不可撤销。`,
+            content: `订单 ${formatShortOrderNo(order.order_id)}（成交总额 ¥${order.order_gross_amount}）确认已送达小区物业或顾客处？提交照片后将自动完成整单核销并计入商家应收，不可撤销。`,
           })
           if (!answer.confirm || session.epoch !== sessionScope()) return
           const uploaded = await privateDeliveryProofUpload(filePath)
@@ -150,23 +162,87 @@ function Content() {
     },
   })
 
-  async function handleQuickScan() {
-    if (!store.data?.is_active) return
+  const batchConfirm = useMutation({
+    mutationFn: async (targets: MerchantPendingOrderRead[]) => {
+      if (!store.data?.is_active || photoBusyOrderId || targets.length === 0) return
+      setActionNotice('')
+      const orderIds = targets.map((item) => item.order_id)
+      const selectionKey = [...orderIds].sort().join(',')
+      const totalGross = sumGrossAmounts(targets)
+      const answer = await Taro.showModal({
+        ...dangerModalColors,
+        title: '确认批量送达并完成核销',
+        content: `已选 ${orderIds.length} 笔送货上门订单，合计成交总额 ¥${totalGross}（全额计入商家应收）。确认均已送达小区物业或顾客处？提交后立即完成且不可撤销。`,
+      })
+      if (!answer.confirm || session.epoch !== sessionScope()) return
+      let cached = pendingBatchRequest.current
+      if (!cached || cached.key !== selectionKey) {
+        const intent = await privateRequest<ResponseModelOperationIntentRead>('/checkout/intent')
+        if (session.epoch !== sessionScope()) return
+        cached = { requestId: intent.request_id, orderIds, key: selectionKey }
+        pendingBatchRequest.current = cached
+      }
+      try {
+        const result = await privateRequest<ResponseModelRedemptionBatchConfirmRead>('/merchant/redemptions/batch-confirm', {
+          method: 'POST',
+          data: {
+            request_id: cached.requestId,
+            order_ids: cached.orderIds,
+          },
+        })
+        if (session.epoch !== sessionScope()) return
+        pendingBatchRequest.current = null
+        setSelectedOrderIds([])
+        setBatchMode(false)
+        await Promise.all([
+          store.refetch(),
+          pendingOrders.refetch(),
+          queryClient.invalidateQueries({ queryKey: ['private', 'merchant-overview'] }),
+          queryClient.invalidateQueries({ queryKey: ['private', 'redemptions'] }),
+        ])
+        await Taro.showToast({ title: `已批量完成 ${result.confirmed_count} 笔订单`, icon: 'success' })
+      } catch (error) {
+        if (session.epoch !== sessionScope()) return
+        if (error instanceof ApiError && [400, 403, 404, 409, 422].includes(error.status)) {
+          // 服务端明确拒绝（整批事务已回滚）：清理原批次请求号并刷新列表，方便商家剔除冲突单后重提。
+          pendingBatchRequest.current = null
+          void Promise.all([store.refetch(), pendingOrders.refetch()])
+        }
+        setActionNotice(error instanceof Error ? error.message : '批量确认送达未完成，请核对订单状态后重试')
+      }
+    },
+  })
+
+  function exitBatchMode() {
+    setBatchMode(false)
+    setSelectedOrderIds([])
+    pendingBatchRequest.current = null
+  }
+
+  function enterBatchMode() {
+    if (!store.data?.is_active || photoBusyOrderId || batchConfirm.isPending) return
     setActionNotice('')
-    try {
-      const result = await Taro.scanCode({ onlyFromCamera: true, scanType: ['qrCode'] })
-      const scanned = (result.result || '').trim()
-      if (!scanned) {
-        setActionNotice('未识别到有效核销码，请重新扫码。')
-        return
+    setModeFilter('home_delivery')
+    setSelectedOrderIds([])
+    pendingBatchRequest.current = null
+    setBatchMode(true)
+  }
+
+  function toggleOrderSelection(orderId: string) {
+    if (batchConfirm.isPending) return
+    setActionNotice('')
+    setSelectedOrderIds((previous) => {
+      if (previous.includes(orderId)) {
+        pendingBatchRequest.current = null
+        return previous.filter((item) => item !== orderId)
       }
-      stashPendingScanCode(scanned, session.epoch)
-      await Taro.navigateTo({ url: '/subpackages/local/redemption/index' })
-    } catch (error) {
-      if (!isScanCancelledError(error)) {
-        setActionNotice('扫码未完成或相机权限未授权，请检查相机权限后重试。')
+      if (previous.length >= MAX_BATCH_CONFIRM) {
+        void Taro.showToast({ title: `单次最多批量完成 ${MAX_BATCH_CONFIRM} 笔订单`, icon: 'none' })
+        return previous
       }
-    }
+      pendingBatchRequest.current = null
+      return [...previous, orderId]
+    })
   }
 
   const storeProducts = useInfiniteQuery({
@@ -205,9 +281,31 @@ function Content() {
   const pendingItems: MerchantPendingOrderRead[] = pendingOrders.data?.pages.flatMap((page) => page.items) ?? []
   const productItems: MerchantStoreProductRead[] = storeProducts.data?.pages.flatMap((page) => page.items) ?? []
   const hasPendingOrders = pendingItems.length > 0 || (pendingOrders.isPending && (store.data?.pending_voucher_count ?? 0) > 0)
+  const selectableHomeDeliveryOrders = pendingItems.filter((item) => item.fulfillment_mode === 'home_delivery')
+  const selectableIdSet = new Set(selectableHomeDeliveryOrders.map((item) => item.order_id))
+  const effectiveSelectedIds = selectedOrderIds.filter((id) => selectableIdSet.has(id))
+  const selectedOrders = selectableHomeDeliveryOrders.filter((item) => effectiveSelectedIds.includes(item.order_id))
+  const selectedTotalGross = sumGrossAmounts(selectedOrders)
+  const maxSelectableCount = Math.min(selectableHomeDeliveryOrders.length, MAX_BATCH_CONFIRM)
+  const isAllSelectableChecked = maxSelectableCount > 0 && effectiveSelectedIds.length >= maxSelectableCount
+
+  function handleToggleSelectAll() {
+    if (batchConfirm.isPending || maxSelectableCount === 0) return
+    setActionNotice('')
+    pendingBatchRequest.current = null
+    if (isAllSelectableChecked) {
+      setSelectedOrderIds([])
+      return
+    }
+    const nextIds = selectableHomeDeliveryOrders.slice(0, MAX_BATCH_CONFIRM).map((item) => item.order_id)
+    setSelectedOrderIds(nextIds)
+    if (selectableHomeDeliveryOrders.length > MAX_BATCH_CONFIRM) {
+      void Taro.showToast({ title: `已选中前 ${MAX_BATCH_CONFIRM} 笔待送货订单`, icon: 'none' })
+    }
+  }
 
   return (
-    <View className='mw-page'>
+    <View className={`mw-page${activeTab === 'pending' && batchMode ? ' mw-page--batch' : ''}`}>
       {store.isPending && <QueryState title='正在读取门店资料' />}
       {store.isError && (
         <QueryState title='门店资料读取失败' error={store.error} retry={() => { void store.refetch() }} />
@@ -326,7 +424,10 @@ function Content() {
         </View>
         <View
           className={`ms-tab${activeTab === 'products' ? ' ms-tab--active' : ''}`}
-          onClick={() => setActiveTab('products')}
+          onClick={() => {
+            exitBatchMode()
+            setActiveTab('products')
+          }}
         >
           在售商品（{store.data ? store.data.on_sale_product_count : 0}）
         </View>
@@ -334,25 +435,45 @@ function Content() {
 
       {activeTab === 'pending' && (
         <>
-          <View className='ms-sort-row'>
-            <View
-              className={`ms-sort-chip${modeFilter === 'all' ? ' ms-sort-chip--active' : ''}`}
-              onClick={() => setModeFilter('all')}
-            >
-              全部待核销
+          <View className='ms-mode-bar'>
+            <View className='ms-mode-chips'>
+              <View
+                className={`ms-sort-chip${modeFilter === 'all' ? ' ms-sort-chip--active' : ''}`}
+                onClick={() => {
+                  exitBatchMode()
+                  setModeFilter('all')
+                }}
+              >
+                全部待核销
+              </View>
+              <View
+                className={`ms-sort-chip${modeFilter === 'home_delivery' ? ' ms-sort-chip--active' : ''}`}
+                onClick={() => setModeFilter('home_delivery')}
+              >
+                送货上门
+              </View>
+              <View
+                className={`ms-sort-chip${modeFilter === 'local' ? ' ms-sort-chip--active' : ''}`}
+                onClick={() => {
+                  exitBatchMode()
+                  setModeFilter('local')
+                }}
+              >
+                到店核销
+              </View>
             </View>
-            <View
-              className={`ms-sort-chip${modeFilter === 'home_delivery' ? ' ms-sort-chip--active' : ''}`}
-              onClick={() => setModeFilter('home_delivery')}
-            >
-              送货上门
-            </View>
-            <View
-              className={`ms-sort-chip${modeFilter === 'local' ? ' ms-sort-chip--active' : ''}`}
-              onClick={() => setModeFilter('local')}
-            >
-              到店核销
-            </View>
+            {store.data?.is_active && (
+              <NativeButton
+                className={`ms-batch-toggle${batchMode ? ' ms-batch-toggle--active' : ''}`}
+                disabled={!!photoBusyOrderId || batchConfirm.isPending}
+                onClick={() => {
+                  if (batchMode) exitBatchMode()
+                  else enterBatchMode()
+                }}
+              >
+                <Text>{batchMode ? '取消批量' : '批量完成'}</Text>
+              </NativeButton>
+            )}
           </View>
 
           {actionNotice && (
@@ -366,7 +487,7 @@ function Content() {
               <View className='ms-safety-banner'>
                 <Icon className='ms-safety-icon' name='ShieldCheck' size={32} />
                 <Text className='ms-safety-text'>
-                  送货上门订单展示收货地址与联系电话，送达后可当面扫码核销；若顾客不在家，支持实拍送达照片自动核销。到店核销单继续隐藏手机号，需顾客到店出示二维码核销。
+                  送货上门订单大多送至小区物业代收点自取，少数直接送货到家。单笔支持拍照留证自动核销，也可点击「批量完成」多选送货上门订单免拍照快捷完成。到店核销单继续隐藏手机号，需顾客到店出示二维码扫码核销。
                 </Text>
               </View>
 
@@ -417,10 +538,23 @@ function Content() {
                 const isHomeDelivery = order.fulfillment_mode === 'home_delivery'
                 const addr = order.delivery_address
                 const photoSubmitting = photoBusyOrderId === order.order_id
+                const isBatchSelectable = batchMode && isHomeDelivery
+                const isSelected = isBatchSelectable && effectiveSelectedIds.includes(order.order_id)
                 return (
-                  <View className='mw-card' key={order.order_id}>
+                  <View
+                    className={`mw-card${isBatchSelectable ? ' ms-card--selectable' : ''}${isSelected ? ' ms-card--selected' : ''}`}
+                    key={order.order_id}
+                    onClick={() => {
+                      if (isBatchSelectable) toggleOrderSelection(order.order_id)
+                    }}
+                  >
                     <View className='mw-card-head'>
                       <View className='ms-order-head-left'>
+                        {isBatchSelectable && (
+                          <View className={`ms-select-check${isSelected ? ' ms-select-check--checked' : ''}`}>
+                            {isSelected && <Icon name='Check' size={22} />}
+                          </View>
+                        )}
                         <View className={`merchant-wb-badge ${isHomeDelivery ? 'merchant-wb-badge--primary' : 'merchant-wb-badge--info'}`}>
                           {isHomeDelivery ? '送货上门' : '到店核销'}
                         </View>
@@ -474,7 +608,7 @@ function Content() {
                       <Text className='mw-amount-main'>¥{order.order_gross_amount}</Text>
                     </View>
 
-                    {isHomeDelivery && (
+                    {isHomeDelivery && !batchMode && (
                       <View className='ms-delivery-actions'>
                         {addr?.mobile && (
                           <NativeButton
@@ -489,16 +623,8 @@ function Content() {
                           </NativeButton>
                         )}
                         <NativeButton
-                          className='ms-delivery-btn ms-delivery-btn--outline'
-                          disabled={!store.data?.is_active || !!photoBusyOrderId}
-                          onClick={() => { void handleQuickScan() }}
-                        >
-                          <Icon name='Scan' size={26} />
-                          <Text>扫码核销</Text>
-                        </NativeButton>
-                        <NativeButton
                           className='ms-delivery-btn ms-delivery-btn--primary'
-                          disabled={!store.data?.is_active || !!photoBusyOrderId}
+                          disabled={!store.data?.is_active || !!photoBusyOrderId || batchConfirm.isPending}
                           loading={photoSubmitting}
                           onClick={() => photoConfirm.mutate(order)}
                         >
@@ -526,6 +652,32 @@ function Content() {
                 <View className='mw-load-more'>已显示全部待核销备货订单</View>
               )}
             </>
+          )}
+
+          {batchMode && (
+            <View className='ms-batch-bar'>
+              <View
+                className='ms-batch-select-all'
+                onClick={handleToggleSelectAll}
+              >
+                <View className={`ms-select-check${isAllSelectableChecked ? ' ms-select-check--checked' : ''}`}>
+                  {isAllSelectableChecked && <Icon name='Check' size={22} />}
+                </View>
+                <Text className='ms-batch-select-label'>全选</Text>
+              </View>
+              <View className='ms-batch-summary'>
+                <View className='ms-batch-count'>已选 {selectedOrders.length} 单（最多 {MAX_BATCH_CONFIRM}）</View>
+                <View className='ms-batch-amount'>合计 ¥{selectedTotalGross}</View>
+              </View>
+              <NativeButton
+                className='ms-batch-submit-btn'
+                disabled={!store.data?.is_active || selectedOrders.length === 0 || batchConfirm.isPending}
+                loading={batchConfirm.isPending}
+                onClick={() => batchConfirm.mutate(selectedOrders)}
+              >
+                <Text>{batchConfirm.isPending ? '提交中…' : `批量确认送达（${selectedOrders.length}）`}</Text>
+              </NativeButton>
+            </View>
           )}
         </>
       )}

@@ -2977,6 +2977,53 @@
         ]
       }
     },
+    "/api/v1/merchant/delivery-proof-assets": {
+      "post": {
+        "tags": [
+          "到店商家与物业"
+        ],
+        "summary": "启用商家上传送货上门送达凭证照片",
+        "description": "仅限小程序已绑定手机号的启用商家上传 delivery_proof 静态图片；自动压缩为 WebP 并生成 480px 缩略图。",
+        "operationId": "upload_delivery_proof_asset_api_v1_merchant_delivery_proof_assets_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_delivery_proof_asset_api_v1_merchant_delivery_proof_assets_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_MerchantDeliveryProofAssetRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/merchant/redemptions/photo-confirm": {
       "post": {
         "tags": [
@@ -3001,6 +3048,53 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResponseModel_VoucherRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/merchant/redemptions/batch-confirm": {
+      "post": {
+        "tags": [
+          "到店商家与物业"
+        ],
+        "summary": "送货上门订单商家批量免拍照确认送达",
+        "description": "仅允许所属启用商家批量完成 1 至 20 笔送货上门订单，单事务全有或全无并支持按原请求号幂等重试。",
+        "operationId": "redemption_batch_confirm_api_v1_merchant_redemptions_batch_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedemptionBatchConfirmInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_RedemptionBatchConfirmRead_"
                 }
               }
             }
@@ -14144,6 +14238,58 @@
             "ConsumerBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/orders/by-payment-reference/{merchant_reference}": {
+      "get": {
+        "tags": [
+          "交易"
+        ],
+        "summary": "按支付商户单号读取本人订单详情",
+        "operationId": "trade_order_by_payment_reference_api_v1_orders_by_payment_reference__merchant_reference__get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "merchant_reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "description": "微信支付预下单传入的商户订单号 out_trade_no",
+              "title": "Merchant Reference"
+            },
+            "description": "微信支付预下单传入的商户订单号 out_trade_no"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ConsumerTradeOrderRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/orders/{order_id}": {
@@ -25616,6 +25762,21 @@
         ],
         "title": "Body_upload_asset_api_v1_assets_upload_post"
       },
+      "Body_upload_delivery_proof_asset_api_v1_merchant_delivery_proof_assets_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "送货上门送达凭证照片"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_delivery_proof_asset_api_v1_merchant_delivery_proof_assets_post"
+      },
       "BrandInput": {
         "properties": {
           "name": {
@@ -29238,7 +29399,8 @@
                 "type": "string",
                 "enum": [
                   "code_scan",
-                  "photo_delivery"
+                  "photo_delivery",
+                  "merchant_confirm"
                 ]
               },
               {
@@ -29246,7 +29408,7 @@
               }
             ],
             "title": "Redemption Method",
-            "description": "已核销订单的核销方式：扫码核销或拍照送达核销"
+            "description": "已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达"
           },
           "delivery_proof_url": {
             "anyOf": [
@@ -32345,6 +32507,39 @@
         ],
         "title": "MerchantDeliveryAddressRead"
       },
+      "MerchantDeliveryProofAssetRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "送达凭证照片资产 ID"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "送达凭证原图公开路径"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url",
+            "description": "送达凭证 480px 缩略图公开路径"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url"
+        ],
+        "title": "MerchantDeliveryProofAssetRead"
+      },
       "MerchantDetailRead": {
         "properties": {
           "name": {
@@ -34111,7 +34306,8 @@
                 "type": "string",
                 "enum": [
                   "code_scan",
-                  "photo_delivery"
+                  "photo_delivery",
+                  "merchant_confirm"
                 ]
               },
               {
@@ -34119,7 +34315,7 @@
               }
             ],
             "title": "Redemption Method",
-            "description": "已核销订单的核销方式：扫码核销或拍照送达核销"
+            "description": "已核销订单的核销方式：扫码核销、拍照送达核销或商家确认送达"
           },
           "delivery_proof_url": {
             "anyOf": [
@@ -40191,6 +40387,65 @@
         ],
         "title": "ReconciliationResolve"
       },
+      "RedemptionBatchConfirmInput": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id",
+            "description": "批量确认送达幂等请求号"
+          },
+          "order_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Order Ids",
+            "description": "待批量确认送达的送货上门订单 ID 列表（1 至 20 笔，不可重复）"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "order_ids"
+        ],
+        "title": "RedemptionBatchConfirmInput"
+      },
+      "RedemptionBatchConfirmRead": {
+        "properties": {
+          "confirmed_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Confirmed Count",
+            "description": "本次原子确认送达完成的订单笔数"
+          },
+          "total_gross_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total Gross Amount",
+            "description": "本次确认送达订单的成交总额合计（计入商家全额应收）"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VoucherRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "已完成核销的凭证结果列表"
+          }
+        },
+        "type": "object",
+        "required": [
+          "confirmed_count",
+          "total_gross_amount",
+          "items"
+        ],
+        "title": "RedemptionBatchConfirmRead"
+      },
       "RedemptionConfirmInput": {
         "properties": {
           "code": {
@@ -42644,6 +42899,38 @@
           "request_id"
         ],
         "title": "ResponseModel[MemberPriceRuleRead]"
+      },
+      "ResponseModel_MerchantDeliveryProofAssetRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantDeliveryProofAssetRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[MerchantDeliveryProofAssetRead]"
       },
       "ResponseModel_MerchantDetailRead_": {
         "properties": {
@@ -45173,6 +45460,38 @@
           "request_id"
         ],
         "title": "ResponseModel[ReconciliationRecordRead]"
+      },
+      "ResponseModel_RedemptionBatchConfirmRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RedemptionBatchConfirmRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[RedemptionBatchConfirmRead]"
       },
       "ResponseModel_RedemptionPreviewRead_": {
         "properties": {
@@ -49364,7 +49683,8 @@
                 "type": "string",
                 "enum": [
                   "code_scan",
-                  "photo_delivery"
+                  "photo_delivery",
+                  "merchant_confirm"
                 ]
               },
               {
@@ -49372,7 +49692,7 @@
               }
             ],
             "title": "Redemption Method",
-            "description": "核销方式：扫码核销或拍照送达核销"
+            "description": "核销方式：扫码核销、拍照送达核销或商家确认送达"
           },
           "delivery_proof_url": {
             "anyOf": [

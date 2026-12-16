@@ -741,6 +741,168 @@
   background: t.$background;
 }
 
+/* 送货上门批量免拍照确认送达样式 */
+.mw-page--batch {
+  padding-bottom: calc(184px + env(safe-area-inset-bottom));
+}
+
+.ms-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.ms-mode-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ms-batch-toggle {
+  flex: none;
+  min-height: 64px;
+  margin: 0;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 2px solid t.$info;
+  background: t.$surface;
+  color: t.$info;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.ms-batch-toggle::after {
+  border: 0;
+}
+
+.ms-batch-toggle--active {
+  background: t.$primary-soft;
+  border-color: t.$primary;
+  color: t.$primary;
+}
+
+.ms-card--selectable {
+  border: 2px solid t.$border;
+}
+
+.ms-card--selected {
+  border-color: t.$primary;
+  background: t.$surface;
+}
+
+.ms-select-check {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid t.$secondary;
+  background: t.$surface;
+  color: t.$surface;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+}
+
+.ms-select-check--checked {
+  border-color: t.$primary;
+  background: t.$primary;
+  color: t.$surface;
+}
+
+.ms-batch-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px calc(18px + env(safe-area-inset-bottom));
+  background: t.$surface;
+  border-top: 1px solid t.$border;
+  box-sizing: border-box;
+}
+
+.ms-batch-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-height: 64px;
+}
+
+.ms-batch-select-label {
+  font-size: 26px;
+  font-weight: 600;
+  color: t.$text;
+}
+
+.ms-batch-summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ms-batch-count {
+  font-size: 22px;
+  color: t.$secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-batch-amount {
+  font-size: 28px;
+  font-weight: 700;
+  color: t.$price;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-batch-submit-btn {
+  flex: none;
+  height: 78px;
+  margin: 0;
+  padding: 0 28px;
+  border-radius: 999px;
+  border: 0;
+  background: t.$primary;
+  color: t.$surface;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.ms-batch-submit-btn::after {
+  border: 0;
+}
+
+.ms-batch-submit-btn:active {
+  background: t.$primary-pressed;
+}
+
+.ms-batch-submit-btn[disabled] {
+  background: t.$background;
+  color: t.$disabled;
+  border: 1px solid t.$border;
+}
+
 .mw-load-more {
   text-align: center;
   padding: 20px 0;

@@ -595,7 +595,7 @@ function Content() {
         <Icon name={fulfillmentMode === 'home_delivery' ? 'Transit' : 'Coupon'} className='checkout-tip-icon' size={32} />
         <Text className='checkout-tip-text'>
           {fulfillmentMode === 'home_delivery'
-            ? '附近网点免费送货上门，商家上门扫码或不在家拍照核销完成'
+            ? '附近网点免费配送，大多统一送至小区物业自取，少数直接送货到家；商家送达后拍照或确认完成'
             : '一单一码，到店整单核销；仅同商家商品可一起结算'}
         </Text>
       </View>

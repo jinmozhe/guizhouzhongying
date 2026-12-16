@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+### 微信小程序购物订单详情页外链适配
+
+- 后端在 `apps/backend/app/api/transaction_router.py` 与 `apps/backend/app/services/trade_queries.py` 新增本人只读反查端点 `GET /api/v1/orders/by-payment-reference/{merchant_reference}`（`PhoneUserPrincipal` 鉴权，严格校验 `PaymentAttempt.user_id` 与 `Order.user_id` 双归属，复用既有 `uq_payment_attempt_merchant_reference` 唯一索引且无数据库迁移），保持微信支付 `out_trade_no`（32 位 `merchant_reference`）重试幂等模型与订单 UUID 隔离；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 小程序在 `apps/miniapp/src/lib/auth-target.ts`（含 `auth-target.test.ts`）为 `/subpackages/trade/order-detail/index` 增加白名单参数 `out_trade_no`（校验 1 至 80 位安全字符）保障未登录回跳，并在 `apps/miniapp/src/features/orders/OrdersPage.tsx` 显式兼容 `id`（订单 UUID）与 `out_trade_no`（微信支付商户单号）两种订单详情入口且将确认收货改用服务端权威 `order.id`；同步在 `docs/operations/wechat-pay.md` 记录微信后台路径配置（商品订单详情 `subpackages/trade/order-detail/index?out_trade_no=${商品订单号}`、订单中心 `subpackages/trade/orders/index`）。全栈轻量与治理门禁通过；重型自动化测试与微信真机跳转验收按策略未执行。
+
+### 送货上门拍照上传修复、商家批量免拍照核销与买家配送态更新
+
+- 后端在 `apps/backend/app/api/local_commerce_router.py` 与 `local_commerce_dependencies.py` 新增小程序商家专用送达凭证上传接口 `POST /api/v1/merchant/delivery-proof-assets`（绑定 `LocalUser` 鉴权，固定 `delivery_proof` 场景与压缩档位，修复小程序误调管理员接口 `/api/v1/assets/upload` 触发 HTTP 401 并清空会话的问题）。
+- 数据库与后端新增 Alembic 迁移 `20261216_01_merchant_batch_delivery_confirm.py`（基于 `20261206_01`），扩展 `redemption_vouchers.ck_redemption_method` 支持 `merchant_confirm`（商家批量免拍照确认送达，不关联照片资产，保持 `photo_delivery` 必有照片约束）；新增 `POST /api/v1/merchant/redemptions/batch-confirm` 端点，仅允许所属启用商家对 1 至 20 笔送货上门订单在单事务内按固定锁序原子完成核销（到店核销单严禁参与），通过确定性 UUID5 派生每单唯一幂等请求号，复用商家全额应收、分佣排期与微信同城配送发货上报闭环；同步更新 `VoucherRead` / `OrderRead` / `ConsumerTradeOrderRead`、根 `openapi.json` 与 `@pinjie/api-client`。
+- 管理端订单详情（`apps/admin/src/features/trade/OrdersPage.tsx`）适配展示 `merchant_confirm`（商家确认送达（批量核销））及最新送货上门说明文案。
+- 小程序端修复 `uploadDeliveryProof` 目标接口为 `/api/v1/merchant/delivery-proof-assets`；商家「我的门店 -> 待核销备货」保留单笔送货上门「拍照核销」、移除送货单「扫码核销」，新增「批量完成」多选模式（开启后自动切至送货上门视图，支持复选/全选最多 20 笔、吸底汇总笔数与成交总额、强二次确认与同批次请求号幂等防重）；买家端待送货订单详情（`home_delivery`）隐藏大号核销二维码，替换为同源深钴蓝/晴霜蓝「待商家配送」状态视觉卡，并在结算页、订单列表/详情与核销记录同步明确“大多统一送至小区物业代收点自取，少数直接送货到家”与 `merchant_confirm` 展示，同时修复订单列表送货单提示条与操作按钮瑕疵。本机开发库 `guizhouzhongying_dev` 已于 2026-12-16 经仓库外备份校验升级至 `20261216_01`（重复升级幂等、`alembic check` 无漂移）；全栈轻量与治理门禁通过，重型自动化测试与动态视觉验收按策略未执行。
+
 ### 管理端用户收货地址管理
 
 - 后端扩展 `addresses` 领域与 `CommerceService`，复用 `users:read`、`users:update` 权限与统一审计事务，交付管理端用户收货地址分页查询（支持 `user_id`、`search`、`is_default` 筛选）、新增、修改、单条硬删除与原子批量硬删除 5 个端点（`/api/v1/admin/user-addresses` 系列），保持单用户 20 条上限、乐观锁 `revision` 校验与删除默认地址后自动顺延剩余地址规则，并同步导出根 `openapi.json` 与重新生成 `@pinjie/api-client`。

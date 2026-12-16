@@ -36,10 +36,9 @@ export function uploadDeliveryProof(filePath: string, accessToken: string, signa
   return new Promise((resolve, reject) => {
     if (signal.aborted) { reject(new ApiError('上传已取消，结果尚未确认', 'protocol')); return }
     const task = Taro.uploadFile({
-      url: `${__API_BASE_URL__}/api/v1/assets/upload`,
+      url: `${__API_BASE_URL__}/api/v1/merchant/delivery-proof-assets`,
       filePath,
       name: 'file',
-      formData: { scene: 'delivery_proof', image_profile: 'delivery_proof' },
       timeout: 30_000,
       header: { Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
       success(response) {

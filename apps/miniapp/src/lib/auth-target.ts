@@ -1,4 +1,5 @@
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const paymentReference = /^[a-zA-Z0-9_-]{1,80}$/
 const routes: Record<string, readonly string[]> = {
   '/pages/home/index': [], '/pages/category/index': [], '/pages/cart/index': [], '/pages/account/index': [],
   '/subpackages/catalog/detail/index': ['id'],
@@ -9,7 +10,7 @@ const routes: Record<string, readonly string[]> = {
   '/subpackages/finance/ledgers/index': ['type'], '/subpackages/finance/commissions/index': [],
   '/subpackages/finance/withdrawals/index': [], '/subpackages/finance/referral/index': ['invite'], '/subpackages/finance/points/index': [],
   '/subpackages/trade/checkout/index': [], '/subpackages/trade/orders/index': ['status', 'fulfillment'],
-  '/subpackages/trade/order-detail/index': ['id'], '/subpackages/service/refund-apply/index': ['orderId'],
+  '/subpackages/trade/order-detail/index': ['id', 'out_trade_no'], '/subpackages/service/refund-apply/index': ['orderId'],
   '/subpackages/service/refunds/index': ['orderId'], '/subpackages/service/refund-detail/index': ['id'],
   '/subpackages/service/review/index': ['orderId', 'itemId'],
   '/subpackages/local/redemption/index': [], '/subpackages/local/finance/index': [],
@@ -30,7 +31,9 @@ export function safeAuthTarget(url: string): string | null {
     let value: string
     try { value = decodeURIComponent(encoded) } catch { return null }
     if (key === 'onboarding' && value !== '1') return null
-    if ((key === 'id' || key.endsWith('Id')) ? !uuid.test(value) : !/^[a-zA-Z0-9_-]{1,64}$/.test(value)) return null
+    if (key === 'out_trade_no') {
+      if (!paymentReference.test(value)) return null
+    } else if ((key === 'id' || key.endsWith('Id')) ? !uuid.test(value) : !/^[a-zA-Z0-9_-]{1,64}$/.test(value)) return null
     seen.add(key); parts.push(`${key}=${encodeURIComponent(value)}`)
   }
   return path + (parts.length ? `?${parts.join('&')}` : '')
