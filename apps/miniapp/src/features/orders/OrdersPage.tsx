@@ -25,6 +25,7 @@ import { assetUrl } from '@/platform/media'
 import { startCheckout } from '@/features/checkout'
 import { useOrderPayment } from './PaymentPanel'
 import { WechatReceipt } from './WechatReceipt'
+import { AfterSalesPhoneModal } from './AfterSalesPhoneModal'
 import { Voucher } from '@/features/local-commerce'
 import './order-detail.scss'
 import './order-list.scss'
@@ -268,7 +269,32 @@ function DeliveryProofCard({ order }: { order: ConsumerTradeOrderRead }) {
   </View>
 }
 
-function PendingOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderRead; refreshOrder: () => Promise<unknown> }) {
+function OrderAfterSalesCard({ onOpen }: { onOpen: () => void }) {
+  return <View className='order-pending-card order-service-card'>
+    <View className='order-service-left'>
+      <View className='order-service-icon'>
+        <Icon name='Service' size={36} />
+      </View>
+      <View className='order-service-copy'>
+        <Text className='order-service-title'>平台售后服务</Text>
+        <Text className='order-service-sub'>订单或商品问题可联系平台统一服务电话</Text>
+      </View>
+    </View>
+    <NativeButton className='order-service-btn' onClick={onOpen}>
+      售后服务
+    </NativeButton>
+  </View>
+}
+
+function PendingOrderDetail({
+  order,
+  refreshOrder,
+  onAfterSales,
+}: {
+  order: ConsumerTradeOrderRead
+  refreshOrder: () => Promise<unknown>
+  onAfterSales: () => void
+}) {
   const { pay, attempt, blocked, notice, statusText, buttonText } = useOrderPayment(order.id, refreshOrder)
   const deadlineTime = formatHourMinute(order.expires_at)
   const showFreight = !isMerchantVoucherOrder(order) || Number(order.freight_amount) > 0
@@ -371,6 +397,8 @@ function PendingOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrder
       </View>
       {notice && <View className='order-pay-notice'>{notice}</View>}
     </View>
+
+    <OrderAfterSalesCard onOpen={onAfterSales} />
 
     <View className='order-pending-tip-box'>
       未核销可随时申请整单自动退款；成交确认七天未使用将自动退款。付款、关单及到期状态以服务端为准。
@@ -500,7 +528,15 @@ const voucherStatusLabel: Record<string, string> = {
   refunded: '已退款',
 }
 
-function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderRead; refreshOrder: () => Promise<unknown> }) {
+function VerifyOrderDetail({
+  order,
+  refreshOrder,
+  onAfterSales,
+}: {
+  order: ConsumerTradeOrderRead
+  refreshOrder: () => Promise<unknown>
+  onAfterSales: () => void
+}) {
   const session = useSession()
   const [nowMs, setNowMs] = useState(() => Date.now())
   const voucherQuery = useQuery({
@@ -725,11 +761,13 @@ function VerifyOrderDetail({ order, refreshOrder }: { order: ConsumerTradeOrderR
           <Text>{order.settlement_kind === 'zero_amount' ? '服务端零金额成交，无渠道付款' : '服务端已确认成交'}</Text>
         </View>
       </View>
+
+      <OrderAfterSalesCard onOpen={onAfterSales} />
     </View>
   </View>
 }
 
-function CompletedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
+function CompletedOrderDetail({ order, onAfterSales }: { order: ConsumerTradeOrderRead; onAfterSales: () => void }) {
   // 进入已完成（已核销）订单详情时同步原生导航栏为深钴蓝白字，离页恢复白底黑字
   useEffect(() => {
     void Taro.setNavigationBarColor({ frontColor: '#ffffff', backgroundColor: colors.primary }).catch(() => undefined)
@@ -922,6 +960,8 @@ function CompletedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
           <Text>{order.settlement_kind === 'zero_amount' ? '服务端零金额成交，无渠道付款' : '服务端已确认成交'}</Text>
         </View>
       </View>
+
+      <OrderAfterSalesCard onOpen={onAfterSales} />
     </View>
   </View>
 }
@@ -934,7 +974,7 @@ function formatCancelReason(reason: string | null | undefined): string {
   return raw
 }
 
-function CancelledOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
+function CancelledOrderDetail({ order, onAfterSales }: { order: ConsumerTradeOrderRead; onAfterSales: () => void }) {
   // 进入已取消订单详情时同步原生导航栏为深灰蓝白字，离页恢复白底黑字
   useEffect(() => {
     void Taro.setNavigationBarColor({ frontColor: '#ffffff', backgroundColor: colors.secondary }).catch(() => undefined)
@@ -1077,11 +1117,13 @@ function CancelledOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
           <Text className='order-info-value'>{formatDateTime(order.created_at)}</Text>
         </View>
       </View>
+
+      <OrderAfterSalesCard onOpen={onAfterSales} />
     </View>
   </View>
 }
 
-function RefundedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
+function RefundedOrderDetail({ order, onAfterSales }: { order: ConsumerTradeOrderRead; onAfterSales: () => void }) {
   const session = useSession()
   // 进入已退款订单详情时同步原生导航栏为深钴蓝白字，离页恢复白底黑字
   useEffect(() => {
@@ -1283,6 +1325,8 @@ function RefundedOrderDetail({ order }: { order: ConsumerTradeOrderRead }) {
           <Text className='order-info-value'>{formatDateTime(order.paid_at)}</Text>
         </View>}
       </View>
+
+      <OrderAfterSalesCard onOpen={onAfterSales} />
     </View>
   </View>
 }
@@ -1362,6 +1406,7 @@ function OrderListCard({
   reordering,
   onCancel,
   onReorder,
+  onAfterSales,
 }: {
   order: ConsumerTradeOrderRead
   nowMs: number
@@ -1369,6 +1414,7 @@ function OrderListCard({
   reordering: boolean
   onCancel: (orderId: string) => void
   onReorder: (order: ConsumerTradeOrderRead) => void
+  onAfterSales: () => void
 }) {
   const merchant = extractMerchantSnapshot(order)
   const merchantName = merchant?.name || (order.fulfillment_mode === 'home_delivery' ? '送货上门' : '到店消费')
@@ -1489,6 +1535,12 @@ function OrderListCard({
     <View className='order-card-divider' />
 
     <View className='order-card-actions'>
+      <NativeButton
+        className='order-card-btn order-card-btn--neutral'
+        onClick={onAfterSales}
+      >
+        售后服务
+      </NativeButton>
       {isPending && <>
         <NativeButton
           className='order-card-btn order-card-btn--neutral'
@@ -1545,6 +1597,7 @@ function List() {
   const [status, setStatus] = useState(initialStatus)
   const [visible, setVisible] = useState(true)
   const [nowMs, setNowMs] = useState(() => Date.now())
+  const [afterSalesOpen, setAfterSalesOpen] = useState(false)
 
   const summaryQuery = useQuery({
     queryKey: ['private', 'orders', 'summary', session.epoch],
@@ -1658,6 +1711,7 @@ function List() {
         reordering={reorder.isPending && reorder.variables?.id === order.id}
         onCancel={(orderId) => cancel.mutate(orderId)}
         onReorder={(targetOrder) => reorder.mutate(targetOrder)}
+        onAfterSales={() => setAfterSalesOpen(true)}
       />)}
       {orders.length > 0 && <View className='order-list-footer'>
         {query.isFetchingNextPage ? <Text>正在加载更多订单…</Text> : query.hasNextPage ? <Text>上拉加载更多</Text> : <>
@@ -1667,10 +1721,12 @@ function List() {
         </>}
       </View>}
     </>}
+    <AfterSalesPhoneModal open={afterSalesOpen} onClose={() => setAfterSalesOpen(false)} />
   </View>
 }
 function Detail() {
   const session = useSession()
+  const [afterSalesOpen, setAfterSalesOpen] = useState(false)
   const params = useRouter().params
   const id = params.id
   const outTradeNo = params.out_trade_no
@@ -1705,20 +1761,36 @@ function Detail() {
   if (query.isPending) return <QueryState title='正在读取订单' />
   if (query.isError) return <QueryState title='订单读取失败' error={query.error} retry={() => { void query.refetch() }} />
   const order = query.data
+  const openAfterSales = () => setAfterSalesOpen(true)
   if (order.status === 'pending_payment') {
-    return <PendingOrderDetail order={order} refreshOrder={refreshOrder} />
+    return <>
+      <PendingOrderDetail order={order} refreshOrder={refreshOrder} onAfterSales={openAfterSales} />
+      <AfterSalesPhoneModal open={afterSalesOpen} onClose={() => setAfterSalesOpen(false)} />
+    </>
   }
   if (isMerchantVoucherOrder(order) && order.status === 'paid' && order.display_status === 'awaiting_delivery') {
-    return <VerifyOrderDetail order={order} refreshOrder={refreshOrder} />
+    return <>
+      <VerifyOrderDetail order={order} refreshOrder={refreshOrder} onAfterSales={openAfterSales} />
+      <AfterSalesPhoneModal open={afterSalesOpen} onClose={() => setAfterSalesOpen(false)} />
+    </>
   }
   if (isMerchantVoucherOrder(order) && order.status === 'paid' && order.display_status === 'delivered') {
-    return <CompletedOrderDetail order={order} />
+    return <>
+      <CompletedOrderDetail order={order} onAfterSales={openAfterSales} />
+      <AfterSalesPhoneModal open={afterSalesOpen} onClose={() => setAfterSalesOpen(false)} />
+    </>
   }
   if (order.status === 'cancelled') {
-    return <CancelledOrderDetail order={order} />
+    return <>
+      <CancelledOrderDetail order={order} onAfterSales={openAfterSales} />
+      <AfterSalesPhoneModal open={afterSalesOpen} onClose={() => setAfterSalesOpen(false)} />
+    </>
   }
   if (order.display_status === 'refund_completed') {
-    return <RefundedOrderDetail order={order} />
+    return <>
+      <RefundedOrderDetail order={order} onAfterSales={openAfterSales} />
+      <AfterSalesPhoneModal open={afterSalesOpen} onClose={() => setAfterSalesOpen(false)} />
+    </>
   }
   const address = order.address_snapshot
   const addressText = (name: string) => typeof address?.[name] === 'string' ? address[name] : ''
@@ -1735,7 +1807,9 @@ function Detail() {
     {order.status === 'paid' && order.settlement_kind === 'channel' && fulfillment && ['shipped', 'delivered'].includes(fulfillment.status) && <WechatReceipt orderId={order.id} />}
     {order.can_refund && <Button block fill='outline' onClick={() => { void Taro.navigateTo({ url: `/subpackages/service/refund-apply/index?orderId=${order.id}` }) }}>申请整单退款</Button>}
     {!order.can_refund && order.status === 'paid' && <Button block fill='outline' onClick={() => { void Taro.navigateTo({ url: `/subpackages/service/refund-apply/index?orderId=${order.id}` }) }}>退款资格与申请恢复</Button>}
+    <Button block fill='outline' onClick={openAfterSales}>售后服务</Button>
     {order.item_reviews.some((item) => item.can_review || item.review) && <View className='surface'><View className='section-title'>商品评价</View>{order.item_reviews.map((item) => (item.can_review || item.review) && <View className='order-line' key={item.order_item_id}><View>{order.items.find((line) => line.id === item.order_item_id)?.product_name}</View><Button block fill='outline' onClick={() => { void Taro.navigateTo({ url: `/subpackages/service/review/index?orderId=${order.id}&itemId=${item.order_item_id}` }) }}>{item.review ? '查看我的评价' : '评价商品'}</Button></View>)}</View>}
+    <AfterSalesPhoneModal open={afterSalesOpen} onClose={() => setAfterSalesOpen(false)} />
   </View>
 }
 export function OrdersPage() { const session = useSession(); return <AuthGate><List key={session.epoch} /></AuthGate> }

@@ -126,6 +126,7 @@ class SystemSettingsService:
             title=value.title,
             keywords=value.keywords,
             description=value.description,
+            customer_service_phone=value.customer_service_phone,
         )
 
     async def registration_enabled(self, *, for_update: bool = False) -> bool:
@@ -290,6 +291,7 @@ class SystemSettingsService:
             title=value.title,
             keywords=value.keywords,
             description=value.description,
+            customer_service_phone=value.customer_service_phone,
             revision=setting.revision,
             updated_at=setting.updated_at,
             updated_by=await self._admin_summary(setting.updated_by_id),

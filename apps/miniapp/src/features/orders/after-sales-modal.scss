@@ -1,0 +1,246 @@
+@use '../../styles/tokens' as *;
+
+.order-after-sales-overlay {
+  background: $mask;
+}
+
+.order-after-sales-modal {
+  width: 636px;
+  max-width: calc(100vw - 64px);
+  overflow: hidden;
+  border-radius: 28px;
+  background: $surface;
+  color: $text;
+}
+
+.order-after-sales-card {
+  position: relative;
+  padding: 44px 36px 36px;
+  background: $surface;
+  box-sizing: border-box;
+}
+
+.order-after-sales-dismiss {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 88px;
+  height: 88px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-after-sales-dismiss::after {
+  border: none;
+}
+
+.order-after-sales-dismiss-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: $background;
+  color: $secondary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-after-sales-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.order-after-sales-badge {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: $surface-tint;
+  color: $primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-after-sales-title {
+  margin-top: 20px;
+  font-size: 36px;
+  font-weight: 700;
+  color: $text;
+  line-height: 1.35;
+}
+
+.order-after-sales-sub {
+  margin-top: 8px;
+  font-size: 24px;
+  color: $secondary;
+  line-height: 1.45;
+}
+
+.order-after-sales-phone-box {
+  width: 100%;
+  margin: 30px 0 0;
+  padding: 26px 24px;
+  border-radius: 20px;
+  border: 2px solid $info;
+  background: $surface-tint;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.order-after-sales-phone-box::after {
+  border: none;
+}
+
+.order-after-sales-phone-icon {
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: $primary;
+  color: $surface;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-after-sales-phone-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-after-sales-phone-number {
+  font-size: 40px;
+  font-weight: 700;
+  color: $primary;
+  line-height: 1.2;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+
+.order-after-sales-phone-hint {
+  font-size: 24px;
+  font-weight: 500;
+  color: $info;
+  line-height: 1.35;
+}
+
+.order-after-sales-notice {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: $warning-soft;
+  color: $warning;
+  font-size: 24px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.order-after-sales-tip {
+  margin-top: 18px;
+  font-size: 24px;
+  color: $secondary;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.order-after-sales-state {
+  margin-top: 32px;
+  padding: 36px 24px;
+  border-radius: 16px;
+  background: $background;
+  color: $secondary;
+  font-size: 26px;
+  text-align: center;
+}
+
+.order-after-sales-error-wrap,
+.order-after-sales-empty-wrap {
+  margin-top: 28px;
+}
+
+.order-after-sales-error {
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: $danger-soft;
+  color: $danger;
+  font-size: 26px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.order-after-sales-error-id {
+  margin-top: 8px;
+  font-size: 22px;
+}
+
+.order-after-sales-empty {
+  padding: 26px 24px;
+  border-radius: 16px;
+  background: $surface-tint;
+  color: $secondary;
+  font-size: 26px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.order-after-sales-actions {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.order-after-sales-btn {
+  flex: 1;
+  min-width: 0;
+  height: 84px;
+  margin: 0;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.order-after-sales-btn::after {
+  border: none;
+}
+
+.order-after-sales-btn--primary {
+  border: 2px solid $primary;
+  background: $primary;
+  color: $surface;
+}
+
+.order-after-sales-btn--outline {
+  border: 2px solid $info;
+  background: $surface;
+  color: $info;
+}
+
+.order-after-sales-btn[disabled] {
+  border-color: $border;
+  background: $background;
+  color: $disabled;
+}

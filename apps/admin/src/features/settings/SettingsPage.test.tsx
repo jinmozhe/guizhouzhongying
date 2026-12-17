@@ -35,6 +35,7 @@ const siteSetting: AdminSiteSettingRead = {
   title: "贵州众赢",
   keywords: ["贵州众赢", "网络科技"],
   description: "可靠的数字产品与服务",
+  customer_service_phone: "13800138000",
   revision: 1,
   updated_at: now,
   updated_by: { id: admin.id, display_name: admin.display_name },
@@ -136,11 +137,16 @@ describe("SettingsPage", () => {
     expect(screen.getByText(/设置管理员/)).toBeInTheDocument();
     await user.clear(name);
     await user.type(name, "新站点");
+    const phone = screen.getByLabelText("客服电话");
+    expect(phone).toHaveValue("13800138000");
+    await user.clear(phone);
+    await user.type(phone, "13900139000");
     await user.click(screen.getByRole("button", { name: /保存设置/ }));
 
     await waitFor(() =>
       expect(payload).toEqual({
         name: "新站点",
+        customer_service_phone: "13900139000",
         title: siteSetting.title,
         keywords: siteSetting.keywords,
         description: siteSetting.description,

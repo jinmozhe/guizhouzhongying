@@ -49,6 +49,8 @@
 
 全部计划状态与已结束结果见 [plans/INDEX.md](plans/INDEX.md)。
 
+[平台客服电话设置与小程序订单售后服务拨号全栈计划](plans/2026-12-17_平台客服电话设置与小程序订单售后服务拨号全栈计划.md)已完成本地全栈实现、契约同步与轻量/治理门禁：后端复用 `system_settings` 的 `site` 分组 JSONB 向后兼容新增可选 `customer_service_phone`（零数据库迁移、零权限目录改动）并经 `GET /api/v1/system/site-profile` 公开下发；管理端在「系统设置 -> 站点设置」新增「客服电话」配置项；小程序在订单列表操作栏及全部订单详情视图接入「售后服务」按钮与平台统一服务电话弹窗（支持直接点击手机号拨打与复制号码）；重型自动化测试与微信真机拨号验收按策略未执行。
+
 [管理端订单管理改名与受控订单状态更改全栈计划](plans/2026-12-16_管理端订单管理改名与受控订单状态更改全栈计划.md)已完成本地全栈源码实现、本机开发库迁移（`20261216_02`，仓库外备份校验通过、重复升级幂等且 `alembic check` 无漂移）、权限目录同步（`2026-12-16.1`，含 `orders:update-status` 并复查无差异）、契约同步与轻量/治理门禁：后端新增迁移 `20261216_02`（`redemption_vouchers.redeemed_by_admin_id` 与 `admin_confirm`）、权限 `orders:update-status`、订单列表商家与履约状态批量回填及受控状态更改端点 `POST /api/v1/admin/orders/{order_id}/status`；管理端将「订单履约」更名为「订单管理」，升级中文状态与商家列并在列表与详情抽屉接入受控「更改状态」弹窗；小程序同步适配 `admin_confirm` 展示；重型与动态验收按策略未执行。
 
 [微信小程序购物订单详情页外链适配全栈计划](plans/2026-12-16_微信小程序购物订单详情页外链适配全栈计划.md)已完成本地全栈实现、契约同步与轻量/治理门禁：后端新增本人只读按支付商户单号反查订单端点 `GET /api/v1/orders/by-payment-reference/{merchant_reference}`（复用 `uq_payment_attempt_merchant_reference` 唯一索引，零迁移），保持支付 `out_trade_no` 与订单 UUID 隔离；小程序 `auth-target.ts` 与 `OrdersPage.tsx` 显式适配 `out_trade_no` 入口与未登录回跳（确认收货改用服务端权威 `order.id`），同步更新 `docs/operations/wechat-pay.md` 记录微信后台录入路径 `subpackages/trade/order-detail/index?out_trade_no=${商品订单号}`；重型自动化测试与微信真机跳转验收按策略未执行。

@@ -24138,6 +24138,18 @@
             "title": "Description",
             "description": "Web 默认站点描述"
           },
+          "customer_service_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Service Phone",
+            "description": "平台统一客服与售后服务电话，未配置时为空"
+          },
           "revision": {
             "type": "integer",
             "exclusiveMinimum": 0.0,
@@ -48020,6 +48032,18 @@
             "type": "string",
             "title": "Description",
             "description": "Web 默认站点描述"
+          },
+          "customer_service_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Service Phone",
+            "description": "平台统一客服与售后服务电话，未配置时为空"
           }
         },
         "additionalProperties": false,
@@ -48097,6 +48121,18 @@
             ],
             "title": "Description",
             "description": "Web 默认站点描述"
+          },
+          "customer_service_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Service Phone",
+            "description": "平台统一客服与售后服务电话，传空字符串或 null 可清空"
           }
         },
         "additionalProperties": false,
