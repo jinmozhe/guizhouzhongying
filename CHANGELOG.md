@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 平台客服电话设置与小程序订单售后服务一键拨号
+
+- 后端在 `apps/backend/app/domains/settings/schemas.py` 与 `apps/backend/app/services/system_settings.py` 复用 `system_settings` 的 `site` 分组 JSONB，向后兼容新增可选字段 `customer_service_phone`（支持 5 至 32 位手机号、固话或 400 热线，空值自动归一为 `None` 支持清空，零数据库迁移、零权限目录改动），经 `GET/PATCH /api/v1/admin/settings/site` 维护（复用 `settings:site:*` 权限、乐观锁与审计）并经公开接口 `GET /api/v1/system/site-profile` 实时下发；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。
+- 管理端在「系统设置 -> 站点设置」（`apps/admin/src/features/settings/SettingsPage.tsx`）新增「客服电话」配置项（支持格式校验与清空），并同步 `syncSiteProfileCache` 与测试固件。
+- 小程序端在 `apps/miniapp/src/lib/site-brand.ts` 抽取共享 `useSiteProfileQuery`，新增 `apps/miniapp/src/features/orders/AfterSalesPhoneModal.tsx` 平台售后服务电话弹窗（打开时实时刷新服务端配置，展示大号可点击号码卡片支持直接点击手机号调用 `Taro.makePhoneCall` 拨打，同时提供「立即拨打」「复制号码」并完整覆盖加载、未配置、请求失败与拨号取消反馈）；在订单列表每张卡片操作栏与全部状态订单详情页（待付款、待核销/待配送、已完成、已取消、已退款与历史兜底视图）统一接入「售后服务」按钮。全栈轻量与仓库治理门禁全部通过；重型自动化测试与微信真机动态拨号验收按策略未执行。
+
 ### 管理端订单管理改名与受控订单状态更改
 
 - 数据库与后端新增 Alembic 迁移 `20261216_02_admin_order_status_confirm.py`（基于 `20261216_01`），为 `redemption_vouchers` 新增可空列 `redeemed_by_admin_id`（外键 `admins.id`），扩展 `ck_redemption_method` 与 `ck_redemption_fact` 支持 `admin_confirm`（管理员代确认完成）；权限目录新增 `orders:update-status`（目录版本升级至 `2026-12-16.1`）。

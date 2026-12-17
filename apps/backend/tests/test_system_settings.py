@@ -22,12 +22,67 @@ def test_site_setting_normalizes_and_deduplicates_keywords() -> None:
         title=" 贵州众赢官网 ",
         keywords=[" 科技 ", "科技", "网络"],
         description=" 站点描述 ",
+        customer_service_phone=" 13800138000 ",
     )
 
     assert value.name == "贵州众赢"
     assert value.title == "贵州众赢官网"
     assert value.keywords == ["科技", "网络"]
     assert value.description == "站点描述"
+    assert value.customer_service_phone == "13800138000"
+
+
+def test_site_setting_normalizes_and_validates_customer_service_phone() -> None:
+    empty_value = SiteSettingValue(
+        name="贵州众赢",
+        logo=None,
+        title="贵州众赢",
+        keywords=[],
+        description="",
+        customer_service_phone="   ",
+    )
+    assert empty_value.customer_service_phone is None
+
+    legacy_value = SiteSettingValue.model_validate(
+        {
+            "name": "贵州众赢",
+            "logo": None,
+            "title": "贵州众赢",
+            "keywords": [],
+            "description": "",
+        }
+    )
+    assert legacy_value.customer_service_phone is None
+
+    hotline_value = SiteSettingValue(
+        name="贵州众赢",
+        logo=None,
+        title="贵州众赢",
+        keywords=[],
+        description="",
+        customer_service_phone=" 400-123-4567 ",
+    )
+    assert hotline_value.customer_service_phone == "400-123-4567"
+
+    with pytest.raises(ValidationError):
+        SiteSettingValue(
+            name="贵州众赢",
+            logo=None,
+            title="贵州众赢",
+            keywords=[],
+            description="",
+            customer_service_phone="abc12345",
+        )
+
+    with pytest.raises(ValidationError):
+        SiteSettingValue(
+            name="贵州众赢",
+            logo=None,
+            title="贵州众赢",
+            keywords=[],
+            description="",
+            customer_service_phone="1234",
+        )
 
 
 def test_site_setting_rejects_overlong_keyword() -> None:

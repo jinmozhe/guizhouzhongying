@@ -37,7 +37,7 @@ import { adminApi } from "@/lib/api/admin";
 import { ApiError, errorMessage } from "@/lib/api/http";
 import { syncSiteProfileCache } from "@/lib/site-brand";
 
-type SiteFormValues = Pick<SiteSettingPatchIn, "name" | "title" | "keywords" | "description">;
+type SiteFormValues = Pick<SiteSettingPatchIn, "name" | "title" | "keywords" | "description" | "customer_service_phone">;
 type RegistrationFormValues = { enabled: boolean };
 type HomeDeliveryFormValues = { min_order_amount: string | number };
 
@@ -45,6 +45,7 @@ const SITE_QUERY_KEY = ["settings", "site"] as const;
 const REGISTRATION_QUERY_KEY = ["settings", "registration"] as const;
 const HOME_DELIVERY_QUERY_KEY = ["settings", "home-delivery"] as const;
 const LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const SERVICE_PHONE_PATTERN = /^[0-9+\-\s()]{5,32}$/;
 
 function isRevisionConflict(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 412 || error.code === "SETTINGS_REVISION_MISMATCH");
@@ -91,6 +92,7 @@ function SiteSettingsTab({ canUpdate }: { canUpdate: boolean }) {
   const hydrate = (data: AdminSiteSettingRead) => {
     form.setFieldsValue({
       name: data.name,
+      customer_service_phone: data.customer_service_phone ?? "",
       title: data.title,
       keywords: data.keywords,
       description: data.description,
@@ -113,7 +115,15 @@ function SiteSettingsTab({ canUpdate }: { canUpdate: boolean }) {
   const save = useMutation({
     mutationFn: (values: SiteFormValues) => {
       if (hydratedRevision === undefined) throw new Error("站点设置尚未加载");
-      return adminApi.updateSiteSetting({ ...values, revision: hydratedRevision });
+      const normalizedPhone =
+        typeof values.customer_service_phone === "string"
+          ? values.customer_service_phone.trim() || null
+          : null;
+      return adminApi.updateSiteSetting({
+        ...values,
+        customer_service_phone: normalizedPhone,
+        revision: hydratedRevision,
+      });
     },
     onSuccess: (data) => {
       acceptSavedForm(data);
@@ -240,6 +250,27 @@ function SiteSettingsTab({ canUpdate }: { canUpdate: boolean }) {
               rules={[{ required: true, whitespace: true, message: "请输入站点名称" }, { max: 100 }]}
             >
               <Input showCount maxLength={100} placeholder="例如：贵州众赢" />
+            </Form.Item>
+            <Form.Item
+              label="客服电话"
+              name="customer_service_phone"
+              extra="平台统一售后与客服联系电话（通常为手机号），用于小程序订单「售后服务」弹窗展示与一键拨号；留空表示暂未配置。"
+              rules={[
+                { max: 32, message: "客服电话最多 32 个字符" },
+                {
+                  validator: (_, value: string | null | undefined) => {
+                    const trimmed = typeof value === "string" ? value.trim() : "";
+                    if (!trimmed) return Promise.resolve();
+                    const digitCount = (trimmed.match(/\d/g) ?? []).length;
+                    if (!SERVICE_PHONE_PATTERN.test(trimmed) || digitCount < 5) {
+                      return Promise.reject(new Error("请输入 5 至 32 位有效手机号或客服电话（仅支持数字、空格、+、- 和括号）"));
+                    }
+                    return Promise.resolve();
+                  },
+                },
+              ]}
+            >
+              <Input allowClear showCount maxLength={32} placeholder="例如：13800138000 或 400-123-4567" />
             </Form.Item>
             <Form.Item
               label="站点标题"
@@ -556,7 +587,7 @@ export function SettingsPage() {
   }
 
   return (
-    <PageFrame title="系统设置" description="管理站点资料、既有注册策略、微信小程序首次建号策略与送货上门门槛。">
+    <PageFrame title="系统设置" description="管理站点资料、客服电话、既有注册策略、微信小程序首次建号策略与送货上门门槛。">
       <Tabs items={items} destroyOnHidden={false} />
     </PageFrame>
   );

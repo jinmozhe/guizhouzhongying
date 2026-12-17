@@ -43,6 +43,7 @@ export function syncSiteProfileCache(
     title: setting.title,
     keywords: setting.keywords,
     description: setting.description,
+    customer_service_phone: setting.customer_service_phone ?? null,
   };
   queryClient.setQueryData(SITE_PROFILE_QUERY_KEY, profile);
 }

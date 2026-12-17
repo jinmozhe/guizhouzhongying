@@ -48,13 +48,18 @@ def _metadata() -> RequestMetadata:
     )
 
 
-def _site_value(*, logo: SiteLogoValue | None = None) -> SiteSettingValue:
+def _site_value(
+    *,
+    logo: SiteLogoValue | None = None,
+    customer_service_phone: str | None = "13800138000",
+) -> SiteSettingValue:
     return SiteSettingValue(
         name="贵州众赢",
         logo=logo,
         title="贵州众赢",
         keywords=["mall", "commerce"],
         description="Independent mall platform",
+        customer_service_phone=customer_service_phone,
     )
 
 
@@ -153,6 +158,8 @@ async def test_system_settings_reads_public_and_admin_views(tmp_path: Path) -> N
     assert admin_site.updated_by.display_name == "Settings Admin"
     assert profile.logo_url == admin_site.logo.url
     assert profile.name == "贵州众赢"
+    assert profile.customer_service_phone == "13800138000"
+    assert admin_site.customer_service_phone == "13800138000"
     assert admin_registration.enabled is True
     assert registration_enabled is True
     assert repository.get.await_args_list[-1].kwargs == {"for_update": True}
@@ -207,18 +214,26 @@ async def test_system_settings_updates_values_and_enforces_revision(tmp_path: Pa
     service = _service(tmp_path, repository=repository, actor_id=actor_id)
     monkeypatch.setattr(AdminAuditCoordinator, "execute", _execute_audit_operation)
 
-    updated_site = await service.update_site(SiteSettingPatchIn(revision=3, name="Updated 贵州众赢"))
+    updated_site = await service.update_site(
+        SiteSettingPatchIn(revision=3, name="Updated 贵州众赢", customer_service_phone="13900139000")
+    )
     updated_registration = await service.update_registration(RegistrationSettingPatchIn(revision=8, enabled=True))
 
     assert updated_site.name == "Updated 贵州众赢"
+    assert updated_site.customer_service_phone == "13900139000"
     assert updated_site.revision == 4
     assert site.updated_by_id == actor_id
     assert updated_registration.enabled is True
     assert updated_registration.revision == 9
 
-    unchanged_site = await service.update_site(SiteSettingPatchIn(revision=4, name="Updated 贵州众赢"))
+    cleared_phone = await service.update_site(SiteSettingPatchIn(revision=4, customer_service_phone=""))
+    assert cleared_phone.customer_service_phone is None
+    assert cleared_phone.revision == 5
+
+    unchanged_site = await service.update_site(SiteSettingPatchIn(revision=5, name="Updated 贵州众赢"))
     unchanged_registration = await service.update_registration(RegistrationSettingPatchIn(revision=9, enabled=True))
-    assert unchanged_site.revision == 5
+    assert unchanged_site.customer_service_phone is None
+    assert unchanged_site.revision == 6
     assert unchanged_registration.revision == 10
 
     with pytest.raises(AppException) as conflict_exc:

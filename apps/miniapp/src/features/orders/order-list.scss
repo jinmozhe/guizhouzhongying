@@ -388,14 +388,15 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 16px;
 }
 
 .order-card-btn {
-  min-width: 176px;
+  min-width: 152px;
   height: 70px;
   margin: 0;
-  padding: 0 30px;
+  padding: 0 24px;
   border-radius: 999px;
   font-size: 26px;
   font-weight: 600;

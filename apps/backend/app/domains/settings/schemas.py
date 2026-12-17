@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import unicodedata
 import uuid
 from datetime import datetime
@@ -8,14 +9,30 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+_SERVICE_PHONE_PATTERN = re.compile(r"^[0-9+\-\s()]{5,32}$")
+
 
 def _trim(value: str) -> str:
     return unicodedata.normalize("NFC", value).strip()
 
 
+def _normalize_optional_phone(value: str | None) -> str | None:
+    if value is None:
+        return None
+    normalized = _trim(value)
+    if not normalized:
+        return None
+    if len(normalized) > 32 or not _SERVICE_PHONE_PATTERN.fullmatch(normalized):
+        raise ValueError("客服电话仅支持 5 至 32 位数字、空格、+、- 和括号")
+    if sum(ch.isdigit() for ch in normalized) < 5:
+        raise ValueError("客服电话至少包含 5 位数字")
+    return normalized
+
+
 TrimmedSiteName = Annotated[str, AfterValidator(_trim), Field(min_length=1, max_length=100)]
 TrimmedSiteTitle = Annotated[str, AfterValidator(_trim), Field(min_length=1, max_length=150)]
 TrimmedDescription = Annotated[str, AfterValidator(_trim), Field(max_length=500)]
+OptionalServicePhone = Annotated[str | None, AfterValidator(_normalize_optional_phone)]
 
 
 class SiteLogoValue(BaseModel):
@@ -35,6 +52,7 @@ class SiteSettingValue(BaseModel):
     title: TrimmedSiteTitle
     keywords: list[str] = Field(max_length=20)
     description: TrimmedDescription
+    customer_service_phone: OptionalServicePhone = None
 
     @field_validator("keywords")
     @classmethod
@@ -134,6 +152,7 @@ class AdminSiteSettingRead(BaseModel):
     title: str = Field(description="Web 默认页面标题")
     keywords: list[str] = Field(description="Web Metadata 关键词")
     description: str = Field(description="Web 默认站点描述")
+    customer_service_phone: str | None = Field(default=None, description="平台统一客服与售后服务电话，未配置时为空")
     revision: int = Field(gt=0, description="当前设置修订号")
     updated_at: datetime = Field(description="最近更新时间")
     updated_by: AdminSummaryRead | None = Field(description="最后修改管理员摘要")
@@ -147,6 +166,10 @@ class SiteSettingPatchIn(BaseModel):
     title: TrimmedSiteTitle | None = Field(default=None, description="Web 默认页面标题")
     keywords: list[str] | None = Field(default=None, max_length=20, description="Web Metadata 关键词")
     description: TrimmedDescription | None = Field(default=None, description="Web 默认站点描述")
+    customer_service_phone: OptionalServicePhone = Field(
+        default=None,
+        description="平台统一客服与售后服务电话，传空字符串或 null 可清空",
+    )
 
     @field_validator("keywords")
     @classmethod
@@ -186,6 +209,7 @@ class SiteProfileRead(BaseModel):
     title: str = Field(description="Web 默认页面标题")
     keywords: list[str] = Field(description="Web Metadata 关键词")
     description: str = Field(description="Web 默认站点描述")
+    customer_service_phone: str | None = Field(default=None, description="平台统一客服与售后服务电话，未配置时为空")
 
 
 __all__ = [

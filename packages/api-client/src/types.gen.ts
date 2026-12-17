@@ -1847,6 +1847,12 @@ export type AdminSiteSettingRead = {
      */
     description: string;
     /**
+     * Customer Service Phone
+     *
+     * 平台统一客服与售后服务电话，未配置时为空
+     */
+    customer_service_phone?: string | null;
+    /**
      * Revision
      *
      * 当前设置修订号
@@ -19286,6 +19292,12 @@ export type SiteProfileRead = {
      * Web 默认站点描述
      */
     description: string;
+    /**
+     * Customer Service Phone
+     *
+     * 平台统一客服与售后服务电话，未配置时为空
+     */
+    customer_service_phone?: string | null;
 };
 
 /**
@@ -19322,6 +19334,12 @@ export type SiteSettingPatchIn = {
      * Web 默认站点描述
      */
     description?: string | null;
+    /**
+     * Customer Service Phone
+     *
+     * 平台统一客服与售后服务电话，传空字符串或 null 可清空
+     */
+    customer_service_phone?: string | null;
 };
 
 /**
