@@ -14,15 +14,19 @@ type Props<T extends object> = {
   selection?: { keys: Key[]; onChange: (keys: Key[], rows: T[]) => void; disabled?: boolean };
 };
 
+function readOwnProperty(target: object, key: string | number): unknown {
+  return new Map<string, unknown>(Object.entries(target)).get(String(key));
+}
+
 function readRecordField(record: object, dataIndex: ProColumns["dataIndex"]): unknown {
   if (typeof dataIndex === "string" || typeof dataIndex === "number") {
-    return (record as Record<string | number, unknown>)[dataIndex];
+    return readOwnProperty(record, dataIndex);
   }
   if (Array.isArray(dataIndex)) {
     let current: unknown = record;
     for (const key of dataIndex) {
       if (current === null || current === undefined || typeof current !== "object") return undefined;
-      current = (current as Record<string | number, unknown>)[key];
+      current = readOwnProperty(current, key);
     }
     return current;
   }
