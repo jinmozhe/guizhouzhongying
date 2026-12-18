@@ -10,6 +10,7 @@ import '@nutui/nutui-react-taro/dist/es/packages/popup/style'
 import type { PublicProductDetailRead, PublicSkuRead, ResponseModelPublicProductDetailRead, ResponseModelPageResultProductReviewRead } from '@pinjie/api-client'
 import { getPublic, ApiError } from '@/lib/api'
 import { queryClient } from '@/lib/query'
+import { formatChinaDate } from '@/lib/datetime'
 import { priceLabel } from '@/lib/money'
 import { previewImages } from '@/platform/media'
 import { ProductImage } from '@/components/ProductImage'
@@ -64,7 +65,7 @@ function Reviews({ productId, visible }: { productId: string; visible: boolean }
     {query.data && !query.isError && <>
       {!query.data.items.length && <View className='muted'>暂无公开评价</View>}
       {query.data.items.map((review) => <View key={review.id} className='review-row'>
-        <View className='muted'>{review.rating} / 5 分 · {review.published_at.slice(0, 10)}</View>
+        <View className='muted'>{review.rating} / 5 分 · {formatChinaDate(review.published_at)}</View>
         <View>{review.content}</View>
       </View>)}
       {query.data.total > 10 && <View className='category-strip'>

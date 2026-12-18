@@ -42,6 +42,7 @@
 - 启停、恢复、密码重置、会话撤销、身份调整、角色分配、权限修改和筛选或选择清空等非删除操作保留原交互；不因本规则增加密码二次确认或替代服务端授权。详细接入与验证要求见 `docs/architecture/admin-engineering-standard.md`。
 - 登录安全事件、审计事件、请求元数据及产品需求明确登记的不可变历史记录属于只读日志列表，不提供选择列、人工删除或批量写操作。普通业务数据不得自行归类为日志以规避批量能力。
 - **富文本输入规则**：多行文本字段（品牌描述、商品说明、分类简述等）统一使用 `src/components/RichTextEditor` 封装的 Tiptap，禁止原生 `<textarea>` 和 `Input.TextArea`。工具栏仅含加粗、斜体、下划线、有序/无序列表、文字颜色色块面板、清除格式；禁用代码块、引用块、分割线等扩展。后端存储 HTML；列表用 `src/lib/text.ts` 的 `plainTextPreview(html, 150)` 去标签并截取前 150 字符。通过标准受控 `value` / `onChange` 接入 Ant Design Form，无需适配器。
+- **时间展示统一规则**：页面、列表与抽屉展示服务端时间统一使用 `src/lib/datetime.ts`（或 `PageFrame` 导出的 `formatChinaDateTime` / `formatTime`），固定按中国标准时间（UTC+8）格式化为 `YYYY-MM-DD HH:mm:ss`（空值返回 `-`），禁止直接裸展示后端 ISO 字符串或调用依赖浏览器本地时区的 `toLocaleString()`。`ResourceTable` 对未自定义 `render` 的标准带时区 ISO 8601 时间列提供自动兜底格式化，表单提交仍按 OpenAPI 契约发送标准 ISO 8601。
 - 不使用营销页式巨型标题、装饰性卡片堆叠、夸张圆角、重阴影或花哨动效。
 
 ## 验证

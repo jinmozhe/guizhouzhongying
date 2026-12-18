@@ -2,6 +2,7 @@ import { Image, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useQuery } from '@tanstack/react-query'
 import type { ResponseModelVoucherRead } from '@pinjie/api-client'
+import { formatChinaDateTime, parseIsoTimestamp } from '@/lib/datetime'
 import { privateRequest, useSession } from '@/lib/session'
 import { assetUrl } from '@/platform/media'
 import { QueryState } from '@/components/QueryState'
@@ -17,7 +18,7 @@ export function Voucher({ orderId }: { orderId: string }) {
   if (query.isError) return <QueryState title='核销凭证读取失败' error={query.error} retry={() => { void query.refetch() }} />
   const row = query.data
   const isHomeDelivery = row.fulfillment_mode === 'home_delivery'
-  const expired = Date.parse(row.expires_at) <= now
+  const expired = parseIsoTimestamp(row.expires_at) <= now
   const labels: Record<string, string> = {
     available: isHomeDelivery ? '待商家配送' : '待到店核销',
     expired: '已到期，等待自动退款',
@@ -52,8 +53,8 @@ export function Voucher({ orderId }: { orderId: string }) {
       <Button block fill='outline' onClick={() => { if (row.code) void Taro.setClipboardData({ data: row.code }) }}>复制核销码</Button>
       <View className='note'>到店后向商家出示二维码。本码一次核销整单商品，请勿提前泄露。</View>
     </> : null)}
-    <View className='muted'>有效期至 {new Date(row.expires_at).toLocaleString()}，未使用七天自动退回原积分及现金。</View>
-    {row.redeemed_at && <View>核销时间：{new Date(row.redeemed_at).toLocaleString()}</View>}
+    <View className='muted'>有效期至 {formatChinaDateTime(row.expires_at)}，未使用七天自动退回原积分及现金。</View>
+    {row.redeemed_at && <View>核销时间：{formatChinaDateTime(row.redeemed_at)}</View>}
     {proofFullUrl && (
       <View
         style={{ marginTop: '16rpx' }}

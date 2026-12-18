@@ -50,6 +50,7 @@
 ## API、安全与可观测性
 
 - Router 集中注册并声明准确 `response_model`、状态码和错误语义。成功响应使用公共 `ResponseModel[T]`；业务失败抛出公共 `AppException`，禁止领域自创不兼容响应结构。
+- 普通 JSON 响应中的时间字段统一使用 Pydantic `datetime` 输出带时区 ISO 8601（遵循 OpenAPI `date-time` 契约），禁止为展示目的在 JSON 接口中改写为无时区字符串或逐接口手工转格式；仅面向人工直接查阅的 CSV 导出统一将 `datetime` 格式化为中国标准时间（UTC+8）`YYYY-MM-DD HH:mm:ss`。
 - 微信支付及退款通知 `/payments/wechat/notify`、`/refunds/wechat/notify` 是第三方协议入口：验签且可靠接收后返回空体 204，失败按微信协议返回 4xx/5xx 与 `code=FAIL`，不套用业务响应模型；其他端点继续使用统一响应和既有认证。
 - 每个新增 Admin 管理端点必须在 Router 显式声明准确 `PermissionCode`；管理员登录态、客户端 Access 或通用权限不能替代资源权限。新增权限先更新源码权限目录和检查，再通过受控 `scripts.sync_permissions --check/--apply` 流程同步目标环境，应用启动不得自动改权限表。
 - Admin 批量写端点使用专用批量 API，每次接受 1 至 100 个唯一目标 ID，按固定顺序锁定并在单一事务中全有或全无完成。删除语义遵守实体既有软删除或硬删除生命周期；所有单条和批量管理端点保留管理员会话、准确权限、CSRF、资源状态校验和审计，不接入管理员密码二次确认。物理硬删除的标准警告仅由 Admin 负责明确操作者意图，不能替代服务端保护；禁止依赖前端循环单条接口提供批量语义。

@@ -19,6 +19,15 @@ import { Button } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { QueryState } from '@/components/QueryState'
 import { ApiError, getPublic } from '@/lib/api'
+import {
+  formatChinaDate,
+  formatChinaDateTime,
+  formatChinaDateTimeMinute,
+  formatChinaHourMinute,
+  formatChinaHourMinuteSecond,
+  formatChinaShortDateTime,
+  parseIsoTimestamp,
+} from '@/lib/datetime'
 import { privateRequest, sessionScope, useSession } from '@/lib/session'
 import { queryClient } from '@/lib/query'
 import { assetUrl } from '@/platform/media'
@@ -47,19 +56,15 @@ function pad2(value: number): string {
 }
 
 function formatDateTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`
+  return formatChinaDateTime(iso)
 }
 
 function formatDateTimeMinute(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+  return formatChinaDateTimeMinute(iso)
 }
 
 function formatVoucherRemain(expiresAt: string, nowMs: number): string {
-  const target = Date.parse(expiresAt)
+  const target = parseIsoTimestamp(expiresAt)
   if (!Number.isFinite(target)) return ''
   const diffMs = target - nowMs
   if (diffMs <= 0) return '已到期'
@@ -73,16 +78,11 @@ function formatVoucherRemain(expiresAt: string, nowMs: number): string {
 }
 
 function formatHourMinute(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+  return formatChinaHourMinute(iso)
 }
 
 function formatHourMinuteSecond(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`
+  return formatChinaHourMinuteSecond(iso)
 }
 
 function formatInteger(value: number): string {
@@ -560,7 +560,7 @@ function VerifyOrderDetail({
 
   const voucher = voucherQuery.data
   const isHomeDelivery = order.fulfillment_mode === 'home_delivery'
-  const expired = !!voucher && Date.parse(voucher.expires_at) <= nowMs
+  const expired = !!voucher && parseIsoTimestamp(voucher.expires_at) <= nowMs
   const effectiveStatus = voucher ? (expired && voucher.status === 'available' ? 'expired' : voucher.status) : 'available'
   const statusText = isHomeDelivery && effectiveStatus === 'available'
     ? '待配送'
@@ -1352,13 +1352,11 @@ function formatRefundSummary(order: ConsumerTradeOrderRead): string {
 }
 
 function formatShortDateTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return `${pad2(date.getMonth() + 1)}/${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+  return formatChinaShortDateTime(iso)
 }
 
 function formatCountdown(expiresAt: string, nowMs: number): string {
-  const target = Date.parse(expiresAt)
+  const target = parseIsoTimestamp(expiresAt)
   if (!Number.isFinite(target)) return '请尽快完成支付，超时将自动关闭'
   const remainSeconds = Math.floor((target - nowMs) / 1000)
   if (remainSeconds <= 0) return '付款已超时，订单即将自动关闭'
@@ -1382,7 +1380,7 @@ function showOrderErrorModal(title: string, error: unknown, fallback: string) {
 
 function Summary({ order }: { order: ConsumerTradeOrderRead }) {
   const tone = order.display_status === 'delivered' || order.display_status === 'refund_completed' ? 'success' : order.display_status === 'awaiting_fulfillment' ? 'warning' : order.display_status === 'cancelled' ? '' : 'info'
-  return <><View className='trade-row spread'><Text className={`label label-${tone}`}>{order.fulfillment_mode === 'home_delivery' && order.display_status === 'awaiting_delivery' ? '待送货核销' : order.fulfillment_mode === 'local' && order.display_status === 'awaiting_delivery' ? '待到店核销' : statusLabel[order.display_status]}</Text><Text className='muted'>{order.created_at.slice(0, 10)}</Text></View>{order.items.map((item) => <View className='order-line' key={item.id}><View>{item.product_name}</View><View className='muted'>{Object.values(item.specifications).join(' / ') || '默认规格'} · {item.quantity} 件</View><View>¥{item.unit_price} / 件</View></View>)}<View className='trade-row spread'><Text>订单金额</Text><Text className='price-small'>¥{order.order_gross_amount}</Text></View></>
+  return <><View className='trade-row spread'><Text className={`label label-${tone}`}>{order.fulfillment_mode === 'home_delivery' && order.display_status === 'awaiting_delivery' ? '待送货核销' : order.fulfillment_mode === 'local' && order.display_status === 'awaiting_delivery' ? '待到店核销' : statusLabel[order.display_status]}</Text><Text className='muted'>{formatChinaDate(order.created_at)}</Text></View>{order.items.map((item) => <View className='order-line' key={item.id}><View>{item.product_name}</View><View className='muted'>{Object.values(item.specifications).join(' / ') || '默认规格'} · {item.quantity} 件</View><View>¥{item.unit_price} / 件</View></View>)}<View className='trade-row spread'><Text>订单金额</Text><Text className='price-small'>¥{order.order_gross_amount}</Text></View></>
 }
 
 function OrderListMerchantLogo({ logoUrl, name }: { logoUrl: string | null; name: string }) {
@@ -1800,9 +1798,9 @@ function Detail() {
     {isMerchantVoucherOrder(order) && order.status === 'paid' && <Voucher orderId={order.id} />}
     {isMerchantVoucherOrder(order) && <View className='surface'><View>成交总额 ¥{order.order_gross_amount}</View><View>积分抵扣 {order.points_deduction} 积分</View><View>微信应付 ¥{order.total_amount}</View><View className='note'>未核销可随时申请整单自动退款，成交确认七天未使用自动退款。</View></View>}
     {address && <View className='surface'><View className='section-title'>收货信息</View><View>{addressText('receiver_name')} · {addressText('mobile')}</View><View className='muted'>{addressText('province')}{addressText('city')}{addressText('district')}{addressText('street_address')}</View></View>}
-    {fulfillment && <View className='surface'><View className='section-title'>{order.fulfillment_mode === 'home_delivery' ? '送货上门' : order.fulfillment_mode === 'local' ? '到店消费' : order.product_type === 'physical' ? '配送与履约' : '虚拟交付'}</View><View>{isMerchantVoucherOrder(order) && order.display_status === 'awaiting_delivery' ? (order.fulfillment_mode === 'home_delivery' ? '待送货核销' : '待到店核销') : statusLabel[order.display_status]}</View>{fulfillment.carrier && <View className='muted'>承运人：{fulfillment.carrier}</View>}{fulfillment.tracking_number && <><View className='muted wrap'>运单号：{fulfillment.tracking_number}</View><Button fill='outline' onClick={() => { void Taro.setClipboardData({ data: fulfillment.tracking_number ?? '' }) }}>复制运单号</Button><View className='muted'>暂不提供实时物流轨迹</View></>}{fulfillment.shipped_at && <View className='muted'>发货时间：{new Date(fulfillment.shipped_at).toLocaleString()}</View>}{fulfillment.delivered_at && <View className='muted'>完成时间：{new Date(fulfillment.delivered_at).toLocaleString()}</View>}{!isMerchantVoucherOrder(order) && order.product_type === 'virtual' && fulfillment.status === 'delivered' && fulfillment.delivery_reference && <View className='wrap'>交付信息：{fulfillment.delivery_reference}</View>}{fulfillment.auto_confirm_at && fulfillment.status === 'shipped' && <View className='note'>预计自动确认：{new Date(fulfillment.auto_confirm_at).toLocaleString()}，实际结果以服务端为准</View>}</View>}
-    {order.paid_at && <View className='surface'><View className='section-title'>成交事实</View><View className='muted'>{order.settlement_kind === 'zero_amount' ? '服务端零金额成交，无渠道付款' : '服务端已确认成交'} · {new Date(order.paid_at).toLocaleString()}</View></View>}
-    <View className='surface'><View className='trade-row spread'><Text>商品金额</Text><Text>¥{order.items_amount}</Text></View>{(!isMerchantVoucherOrder(order) || Number(order.freight_amount) > 0) && <View className='trade-row spread'><Text>运费</Text><Text>¥{order.freight_amount}</Text></View>}<View className='field-label'>订单号</View><View className='muted wrap'>{order.id}</View><View className='muted'>创建时间 {new Date(order.created_at).toLocaleString()}</View>{order.settlement_kind === 'zero_amount' && <View className='note'>零金额订单由服务端确认成交</View>}</View>
+    {fulfillment && <View className='surface'><View className='section-title'>{order.fulfillment_mode === 'home_delivery' ? '送货上门' : order.fulfillment_mode === 'local' ? '到店消费' : order.product_type === 'physical' ? '配送与履约' : '虚拟交付'}</View><View>{isMerchantVoucherOrder(order) && order.display_status === 'awaiting_delivery' ? (order.fulfillment_mode === 'home_delivery' ? '待送货核销' : '待到店核销') : statusLabel[order.display_status]}</View>{fulfillment.carrier && <View className='muted'>承运人：{fulfillment.carrier}</View>}{fulfillment.tracking_number && <><View className='muted wrap'>运单号：{fulfillment.tracking_number}</View><Button fill='outline' onClick={() => { void Taro.setClipboardData({ data: fulfillment.tracking_number ?? '' }) }}>复制运单号</Button><View className='muted'>暂不提供实时物流轨迹</View></>}{fulfillment.shipped_at && <View className='muted'>发货时间：{formatChinaDateTime(fulfillment.shipped_at)}</View>}{fulfillment.delivered_at && <View className='muted'>完成时间：{formatChinaDateTime(fulfillment.delivered_at)}</View>}{!isMerchantVoucherOrder(order) && order.product_type === 'virtual' && fulfillment.status === 'delivered' && fulfillment.delivery_reference && <View className='wrap'>交付信息：{fulfillment.delivery_reference}</View>}{fulfillment.auto_confirm_at && fulfillment.status === 'shipped' && <View className='note'>预计自动确认：{formatChinaDateTime(fulfillment.auto_confirm_at)}，实际结果以服务端为准</View>}</View>}
+    {order.paid_at && <View className='surface'><View className='section-title'>成交事实</View><View className='muted'>{order.settlement_kind === 'zero_amount' ? '服务端零金额成交，无渠道付款' : '服务端已确认成交'} · {formatChinaDateTime(order.paid_at)}</View></View>}
+    <View className='surface'><View className='trade-row spread'><Text>商品金额</Text><Text>¥{order.items_amount}</Text></View>{(!isMerchantVoucherOrder(order) || Number(order.freight_amount) > 0) && <View className='trade-row spread'><Text>运费</Text><Text>¥{order.freight_amount}</Text></View>}<View className='field-label'>订单号</View><View className='muted wrap'>{order.id}</View><View className='muted'>创建时间 {formatChinaDateTime(order.created_at)}</View>{order.settlement_kind === 'zero_amount' && <View className='note'>零金额订单由服务端确认成交</View>}</View>
     {order.can_confirm_receipt && <Button block disabled={receipt.isPending} loading={receipt.isPending} onClick={() => receipt.mutate()}>确认收货</Button>}
     {order.status === 'paid' && order.settlement_kind === 'channel' && fulfillment && ['shipped', 'delivered'].includes(fulfillment.status) && <WechatReceipt orderId={order.id} />}
     {order.can_refund && <Button block fill='outline' onClick={() => { void Taro.navigateTo({ url: `/subpackages/service/refund-apply/index?orderId=${order.id}` }) }}>申请整单退款</Button>}

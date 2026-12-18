@@ -25,7 +25,7 @@ import type {
   MemberLevelConditionCreate,
   MemberLevelConditionUpdate,
 } from "@pinjie/api-client";
-import { PageFrame, QueryState } from "@/components/PageFrame";
+import { PageFrame, QueryState, formatChinaDateTime } from "@/components/PageFrame";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { canAccess, useCurrentAdmin } from "@/lib/auth-context";
 import { commerceApi } from "@/lib/api/commerce";
@@ -144,7 +144,7 @@ export default function MemberLevelsPage() {
       render: (active) => <Tag color={active ? "success" : "default"}>{active ? "启用中" : "已停用"}</Tag>,
     },
     { title: "版本", dataIndex: "revision", key: "revision", width: 80 },
-    { title: "创建时间", dataIndex: "created_at", key: "created_at" },
+    { title: "创建时间", dataIndex: "created_at", key: "created_at", render: (v: string) => formatChinaDateTime(v) },
     {
       title: "操作",
       key: "actions",
@@ -219,7 +219,7 @@ export default function MemberLevelsPage() {
       key: "is_active",
       render: (active) => <Tag color={active ? "success" : "default"}>{active ? "有效" : "失效"}</Tag>,
     },
-    { title: "生效时间", dataIndex: "effective_at", key: "effective_at" },
+    { title: "生效时间", dataIndex: "effective_at", key: "effective_at", render: (v: string) => formatChinaDateTime(v) },
     {
       title: "操作",
       key: "actions",

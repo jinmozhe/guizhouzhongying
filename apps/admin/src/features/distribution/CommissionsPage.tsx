@@ -1,7 +1,7 @@
 import { Tag, Typography } from "antd";
 import type { CommissionRead } from "@pinjie/api-client";
 import { CommerceList } from "@/components/CommerceList";
-import { PageFrame } from "@/components/PageFrame";
+import { PageFrame, formatChinaDateTime } from "@/components/PageFrame";
 import { commerceApi } from "@/lib/api/commerce";
 
 export default function CommissionsPage() {
@@ -77,9 +77,9 @@ export default function CommissionsPage() {
               return <Tag color={item.color}>{item.label}</Tag>;
             },
           },
-          { title: "最早结算时间", dataIndex: "settle_after", render: (v) => v || "-" },
-          { title: "实际结算时间", dataIndex: "settled_at", render: (v) => v || "-" },
-          { title: "追回时间", dataIndex: "recovered_at", render: (v) => v || "-" },
+          { title: "最早结算时间", dataIndex: "settle_after", render: (_, row) => formatChinaDateTime(row.settle_after) },
+          { title: "实际结算时间", dataIndex: "settled_at", render: (_, row) => formatChinaDateTime(row.settled_at) },
+          { title: "追回时间", dataIndex: "recovered_at", render: (_, row) => formatChinaDateTime(row.recovered_at) },
         ]}
       />
     </PageFrame>

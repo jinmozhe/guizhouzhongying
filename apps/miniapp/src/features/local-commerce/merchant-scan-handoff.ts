@@ -1,4 +1,5 @@
 import type { MerchantOrderItemSummaryRead } from '@pinjie/api-client'
+import { formatChinaDateTimeMinute, parseIsoTimestamp } from '@/lib/datetime'
 
 // 纯内存一次性扫码中转区：避免把高敏核销码拼进路由 URL、日志或本地缓存。
 let pendingScanCode = ''
@@ -21,15 +22,8 @@ export function clearPendingScanCode() {
   pendingScanEpoch = -1
 }
 
-function pad2(value: number): string {
-  return String(value).padStart(2, '0')
-}
-
 export function formatMerchantDateTime(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+  return formatChinaDateTimeMinute(iso, '')
 }
 
 export function formatShortOrderNo(orderId: string): string {
@@ -45,7 +39,7 @@ export function formatSpecSummary(specifications: Record<string, string> | undef
 }
 
 export function formatRemainDuration(expiresAt: string, nowMs: number): { text: string; urgent: boolean } {
-  const target = Date.parse(expiresAt)
+  const target = parseIsoTimestamp(expiresAt)
   if (!Number.isFinite(target)) return { text: '', urgent: false }
   const diffMs = target - nowMs
   if (diffMs <= 0) return { text: '已到期，等待系统退款', urgent: true }

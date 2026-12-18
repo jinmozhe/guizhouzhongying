@@ -1,4 +1,4 @@
-import { PageFrame } from "@/components/PageFrame";
+import { PageFrame, formatChinaDateTime } from "@/components/PageFrame";
 import { CommerceList } from "@/components/CommerceList";
 import { commerceApi } from "@/lib/api/commerce";
 
@@ -12,7 +12,8 @@ export default function PaymentsPage() {
       { title: "支付记录号", dataIndex: "id", ellipsis: true }, { title: "订单号", dataIndex: "order_id", ellipsis: true },
       { title: "渠道", dataIndex: "channel" }, { title: "商户支付号", dataIndex: "merchant_reference", ellipsis: true },
       { title: "状态", dataIndex: "status" }, { title: "金额", dataIndex: "amount" }, { title: "币种", dataIndex: "currency" },
-      { title: "不可用原因", dataIndex: "unavailable_reason", ellipsis: true }, { title: "创建时间", dataIndex: "created_at" },
+      { title: "不可用原因", dataIndex: "unavailable_reason", ellipsis: true },
+      { title: "创建时间", dataIndex: "created_at", render: (_, row) => formatChinaDateTime(row.created_at) },
     ]} />
   </PageFrame>;
 }

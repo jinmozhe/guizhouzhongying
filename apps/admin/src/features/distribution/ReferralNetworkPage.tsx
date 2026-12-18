@@ -4,7 +4,7 @@ import { Button, Tag, Tooltip, Typography } from "antd";
 import { ApartmentOutlined } from "@ant-design/icons";
 import type { AdminMemberProfileRead } from "@pinjie/api-client";
 import { CommerceList } from "@/components/CommerceList";
-import { PageFrame, formatTime } from "@/components/PageFrame";
+import { PageFrame, formatChinaDateTime, formatTime } from "@/components/PageFrame";
 import { commerceApi } from "@/lib/api/commerce";
 import { formatPhoneForDisplay } from "@/lib/phone";
 
@@ -75,8 +75,8 @@ export default function ReferralNetworkPage() {
             ellipsis: true,
             render: (v) => v || <Tag>无 (首层)</Tag>,
           },
-          { title: "绑定时间", dataIndex: "bound_at", render: (v) => v || "-" },
-          { title: "开通时间", dataIndex: "created_at" },
+          { title: "绑定时间", dataIndex: "bound_at", render: (_, row) => formatChinaDateTime(row.bound_at) },
+          { title: "开通时间", dataIndex: "created_at", render: (_, row) => formatChinaDateTime(row.created_at) },
           {
             title: "拓扑下钻",
             key: "network_drill",

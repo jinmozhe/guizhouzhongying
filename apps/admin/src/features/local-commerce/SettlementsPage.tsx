@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Drawer, Form, Input, InputNumber, Space } from "antd";
 import { useRef, useState } from "react";
 import { EditorModal } from "@/components/EditorModal";
-import { PageFrame } from "@/components/PageFrame";
+import { PageFrame, formatChinaDateTime } from "@/components/PageFrame";
 import { ResourceTable } from "@/components/ResourceTable";
 import { StandardConfirmModal } from "@/components/StandardConfirmModal";
 import { canAccess, useCurrentAdmin } from "@/features/auth";
@@ -37,7 +37,7 @@ function History({ id, close }: { id: string; close: () => void }) {
   const query = useQuery({ queryKey: ["merchant-settlement-history", id], queryFn: () => localCommerceApi.settlementHistory(id) });
   return <Drawer open title="付款与冲正历史" size={900} onClose={close}><ResourceTable title="付款历史列表" rows={query.data ?? []} loading={query.isLoading} error={query.error} retry={query.refetch} columns={[
     { title: "版本", dataIndex: "revision" }, { title: "事件", render: (_, row) => row.kind === "payment" ? "登记付款" : "冲正登记" },
-    { title: "金额", dataIndex: "amount" }, { title: "原付款凭据", dataIndex: "payment_reference" }, { title: "实际付款时间", dataIndex: "paid_at" },
+    { title: "金额", dataIndex: "amount" }, { title: "原付款凭据", dataIndex: "payment_reference" }, { title: "实际付款时间", dataIndex: "paid_at", render: (_, row) => formatChinaDateTime(row.paid_at) },
     { title: "纠错原因", dataIndex: "reason" }, { title: "请求号", dataIndex: "request_id" },
   ]} /></Drawer>;
 }
