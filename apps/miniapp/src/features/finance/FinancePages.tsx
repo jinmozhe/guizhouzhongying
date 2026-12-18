@@ -6,9 +6,10 @@ import type { ConsumerMemberRead, ConsumerWalletRead, ResponseModelConsumerMembe
 import { AuthGate } from '@/components/AuthGate'
 import { Button } from '@/components/Button'
 import { QueryState } from '@/components/QueryState'
+import { formatChinaDateTime } from '@/lib/datetime'
 import { privateRequest, useSession } from '@/lib/session'
 
-const date = (value: string | null) => value ? new Date(value).toLocaleString() : '尚无记录'
+const date = (value: string | null) => formatChinaDateTime(value, '尚无记录')
 const memberLabels: Record<ConsumerMemberRead['state'], string> = { not_opened: '会员信息异常', no_level: '暂无会员等级', active: '会员等级有效', inactive: '所持会员等级已停用' }
 const walletLabels: Record<ConsumerWalletRead['wallet_type'], string> = { commission: '佣金钱包', consumption: '消费钱包' }
 const entryLabels: Record<string, string> = { commission_settlement: '佣金结算', commission_recovery: '佣金追回', withdrawal_freeze: '提现冻结', withdrawal_release: '提现释放', withdrawal_paid: '提现资金确认' }

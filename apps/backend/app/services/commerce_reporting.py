@@ -4,7 +4,7 @@
 精确资源权限由 Router 声明；导出另需资源 export 权限并仅返回白名单 Schema。
 """
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Literal, Self, cast
 from uuid import UUID
@@ -136,6 +136,27 @@ class SelectedCommerceIds(BaseModel):
 class CommerceExportRead(BaseModel):
     columns: list[str] = Field(description="白名单字段名称")
     rows: list[list[str]] = Field(description="按字段顺序序列化的记录，金额保留精度")
+
+
+# 导出给运营直接查看的时间列统一使用中国标准时间（UTC+8），不依赖系统 tzdata。
+_CHINA_TZ = timezone(timedelta(hours=8))
+
+
+def _serialize_export_rows(items: list[BaseModel], columns: list[str]) -> list[list[str]]:
+    result: list[list[str]] = []
+    for item in items:
+        dumped = item.model_dump(mode="json")
+        row_cells: list[str] = []
+        for column in columns:
+            raw_value = getattr(item, column, None)
+            if isinstance(raw_value, datetime):
+                aware = raw_value if raw_value.tzinfo is not None else raw_value.replace(tzinfo=UTC)
+                row_cells.append(aware.astimezone(_CHINA_TZ).strftime("%Y-%m-%d %H:%M:%S"))
+            else:
+                cell = dumped[column]
+                row_cells.append("" if cell is None else str(cell))
+        result.append(row_cells)
+    return result
 
 
 # 显式模型与输出白名单，禁止用户指定任意表、字段或 SQL。
@@ -365,10 +386,8 @@ class CommerceReportingService:
                         code=ErrorCode.STATE_CONFLICT,
                         message="部分选中记录已不存在，请刷新后重新选择",
                     )
-                values = [self._member_read(profile, user).model_dump(mode="json") for profile, user in joined_rows]
-                return CommerceExportRead(
-                    columns=columns, rows=[["" if row[c] is None else str(row[c]) for c in columns] for row in values]
-                )
+                member_items: list[BaseModel] = [self._member_read(profile, user) for profile, user in joined_rows]
+                return CommerceExportRead(columns=columns, rows=_serialize_export_rows(member_items, columns))
             key = getattr(model, "id")
             rows = list(await self.session.scalars(select(model).where(key.in_(selection.ids)).order_by(key)))
             if len(rows) != len(selection.ids):
@@ -376,13 +395,10 @@ class CommerceReportingService:
                     status_code=409, code=ErrorCode.STATE_CONFLICT, message="部分选中记录已不存在，请刷新后重新选择"
                 )
             if resource == "orders":
-                enriched = await self._enrich_orders(cast(list[Order], rows))
-                values = [item.model_dump(mode="json") for item in enriched]
+                export_items: list[BaseModel] = list(await self._enrich_orders(cast(list[Order], rows)))
             else:
-                values = [schema.model_validate(row).model_dump(mode="json") for row in rows]
-            return CommerceExportRead(
-                columns=columns, rows=[["" if row[c] is None else str(row[c]) for c in columns] for row in values]
-            )
+                export_items = [schema.model_validate(row) for row in rows]
+            return CommerceExportRead(columns=columns, rows=_serialize_export_rows(export_items, columns))
 
         return await self.audit.execute(
             action=f"commerce.{resource}.export",

@@ -1,5 +1,6 @@
 import Taro from '@tarojs/taro'
 import type { PropertyGrantCreate } from '@pinjie/api-client'
+import { formatChinaDateTimeMinute } from '@/lib/datetime'
 
 /** 物业发分预置常用积分快捷选项，点击仅填入表单，不自动提交。 */
 export const QUICK_POINTS_PRESETS = ['50', '100', '200', '500'] as const
@@ -79,11 +80,7 @@ export function maskE164Phone(phoneE164?: string | null): string {
   return '****'
 }
 
-/** 将 ISO 时间格式化为稳定的中文年月日时分。 */
+/** 将 ISO 时间格式化为稳定的中国标准时间（UTC+8）YYYY-MM-DD HH:mm。 */
 export function formatPropertyDateTime(raw?: string | null): string {
-  if (!raw) return '暂无时间'
-  const date = new Date(raw)
-  if (Number.isNaN(date.getTime())) return raw
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return formatChinaDateTimeMinute(raw, '暂无时间')
 }

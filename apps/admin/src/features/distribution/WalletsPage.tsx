@@ -3,7 +3,7 @@ import { Button } from "antd";
 import { useState } from "react";
 
 import { CommerceList } from "@/components/CommerceList";
-import { PageFrame } from "@/components/PageFrame";
+import { PageFrame, formatChinaDateTime } from "@/components/PageFrame";
 import { WalletLedgerDrawer, type WalletLedgerUser, type WalletTrackType } from "@/components/WalletLedgerDrawer";
 import { commerceApi } from "@/lib/api/commerce";
 
@@ -35,7 +35,7 @@ export default function WalletsPage() {
           { title: "可用金额", dataIndex: "available_amount" },
           { title: "冻结金额", dataIndex: "frozen_amount" },
           { title: "欠款", dataIndex: "debt_amount" },
-          { title: "更新时间", dataIndex: "updated_at" },
+          { title: "更新时间", dataIndex: "updated_at", render: (_, row) => formatChinaDateTime(row.updated_at) },
           {
             title: "操作",
             width: "1%",

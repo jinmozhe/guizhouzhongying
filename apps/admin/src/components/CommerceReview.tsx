@@ -86,9 +86,7 @@ export function CommerceReview({ resource }: { resource: "refunds" | "withdrawal
         : { title: "状态", dataIndex: "status" },
       { title: resource === "refunds" ? "退款原因" : "收款引用", render: (_, row) => "reason" in row ? row.reason : row.destination_reference, ellipsis: true },
       { title: "审核说明", dataIndex: "review_note", ellipsis: true },
-      resource === "refunds"
-        ? { title: "申请时间", dataIndex: "created_at", render: (_, row) => formatChinaDateTime(row.created_at) }
-        : { title: "申请时间", dataIndex: "created_at" },
+      { title: "申请时间", dataIndex: "created_at", render: (_, row) => formatChinaDateTime(row.created_at) },
       { title: "操作", width: "1%", render: (_, row) => canReview && row.status === "requested" && <Space wrap={false}>
         <Button icon={<CheckOutlined />} onClick={() => setTarget({ row, approve: true })}>通过</Button>
         <Button danger icon={<CloseOutlined />} onClick={() => setTarget({ row, approve: false })}>驳回</Button>

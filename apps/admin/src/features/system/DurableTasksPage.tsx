@@ -3,7 +3,7 @@ import { Descriptions, Drawer, Space, Tag, Typography, Button } from "antd";
 import { EyeOutlined } from "@ant-design/icons";
 import type { DurableTaskRead } from "@pinjie/api-client";
 import { CommerceList } from "@/components/CommerceList";
-import { PageFrame } from "@/components/PageFrame";
+import { PageFrame, formatChinaDateTime } from "@/components/PageFrame";
 import { commerceApi } from "@/lib/api/commerce";
 
 export default function DurableTasksPage() {
@@ -90,11 +90,12 @@ export default function DurableTasksPage() {
             title: "可用时间",
             dataIndex: "available_at",
             ellipsis: true,
+            render: (_, row) => formatChinaDateTime(row.available_at),
           },
           {
             title: "完成时间",
             dataIndex: "completed_at",
-            render: (v) => v || <span style={{ color: "#bfbfbf" }}>未完成</span>,
+            render: (_, row) => (row.completed_at ? formatChinaDateTime(row.completed_at) : <span style={{ color: "#bfbfbf" }}>未完成</span>),
           },
           {
             title: "最近错误代码",
@@ -155,10 +156,10 @@ export default function DurableTasksPage() {
               children: <Typography.Text type={selectedTask.failure_count > 0 ? "danger" : undefined}>{selectedTask.failure_count}</Typography.Text>,
             },
             { key: "max_failures", label: "最大重试失败上限", children: selectedTask.max_failures },
-            { key: "available_at", label: "就绪可用时间", children: selectedTask.available_at },
-            { key: "completed_at", label: "完成时间", children: selectedTask.completed_at || "尚未完成" },
-            { key: "created_at", label: "创建时间", children: selectedTask.created_at },
-            { key: "updated_at", label: "最近更新时间", children: selectedTask.updated_at },
+            { key: "available_at", label: "就绪可用时间", children: formatChinaDateTime(selectedTask.available_at) },
+            { key: "completed_at", label: "完成时间", children: selectedTask.completed_at ? formatChinaDateTime(selectedTask.completed_at) : "尚未完成" },
+            { key: "created_at", label: "创建时间", children: formatChinaDateTime(selectedTask.created_at) },
+            { key: "updated_at", label: "最近更新时间", children: formatChinaDateTime(selectedTask.updated_at) },
             {
               key: "last_error_code", label: "最近错误代码",
               children: selectedTask.last_error_code ? <Tag color="volcano">{selectedTask.last_error_code}</Tag> : "无",

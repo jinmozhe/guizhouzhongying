@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { CommerceList } from "@/components/CommerceList";
 import { EditorModal } from "@/components/EditorModal";
-import { PageFrame } from "@/components/PageFrame";
+import { PageFrame, formatChinaDateTime } from "@/components/PageFrame";
 import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { commerceApi } from "@/lib/api/commerce";
 
@@ -133,7 +133,7 @@ export default function ReconciliationPage() {
           { title: "差异说明", dataIndex: "note", ellipsis: true },
           { title: "处置说明", dataIndex: "resolution_note", ellipsis: true },
           { title: "支付记录号", dataIndex: "payment_attempt_id", ellipsis: true },
-          { title: "发生时间", dataIndex: "occurred_at" },
+          { title: "发生时间", dataIndex: "occurred_at", render: (_, record) => formatChinaDateTime(record.occurred_at) },
           {
             title: "操作",
             width: "1%",

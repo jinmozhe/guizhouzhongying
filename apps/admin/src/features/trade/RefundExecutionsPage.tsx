@@ -1,7 +1,7 @@
 import { Tag, Typography } from "antd";
 import type { RefundAttemptRead } from "@pinjie/api-client";
 import { CommerceList } from "@/components/CommerceList";
-import { PageFrame } from "@/components/PageFrame";
+import { PageFrame, formatChinaDateTime } from "@/components/PageFrame";
 import { commerceApi } from "@/lib/api/commerce";
 
 export default function RefundExecutionsPage() {
@@ -87,8 +87,8 @@ export default function RefundExecutionsPage() {
           },
           { title: "渠道流水号", dataIndex: "channel_refund_id", ellipsis: true, render: (v) => v || "-" },
           { title: "关联售后单", dataIndex: "refund_request_id", ellipsis: true, render: (v) => v || <Tag>无 (异常退款)</Tag> },
-          { title: "资金确认时间", dataIndex: "confirmed_at", render: (v) => v || "-" },
-          { title: "执行发起时间", dataIndex: "created_at" },
+          { title: "资金确认时间", dataIndex: "confirmed_at", render: (_, row) => formatChinaDateTime(row.confirmed_at) },
+          { title: "执行发起时间", dataIndex: "created_at", render: (_, row) => formatChinaDateTime(row.created_at) },
         ]}
       />
     </PageFrame>

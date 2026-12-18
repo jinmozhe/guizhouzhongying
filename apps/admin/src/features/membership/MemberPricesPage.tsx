@@ -22,7 +22,7 @@ import type {
   MemberPriceRuleUpdate,
   MemberLevelRead,
 } from "@pinjie/api-client";
-import { PageFrame, QueryState } from "@/components/PageFrame";
+import { PageFrame, QueryState, formatChinaDateTime } from "@/components/PageFrame";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { canAccess, useCurrentAdmin } from "@/lib/auth-context";
 import { commerceApi } from "@/lib/api/commerce";
@@ -152,7 +152,7 @@ export default function MemberPricesPage() {
       render: (active) => <Tag color={active ? "success" : "default"}>{active ? "生效中" : "已停用"}</Tag>,
     },
     { title: "版本", dataIndex: "revision", key: "revision", width: 80 },
-    { title: "更新时间", dataIndex: "updated_at", key: "updated_at" },
+    { title: "更新时间", dataIndex: "updated_at", key: "updated_at", render: (v: string) => formatChinaDateTime(v) },
     {
       title: "操作",
       key: "actions",

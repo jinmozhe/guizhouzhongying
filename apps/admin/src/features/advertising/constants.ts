@@ -1,5 +1,7 @@
 import type { AdCategoryRead, AdRead } from "@pinjie/api-client";
 
+import { formatChinaDateTime } from "@/lib/datetime";
+
 export { MINIAPP_PAGE_PRESETS } from "@/lib/miniapp-pages";
 
 export const AD_LAYOUT_LABELS: Record<AdCategoryRead["layout_type"], string> = {
@@ -61,10 +63,7 @@ export const AD_DELIVERY_STATUS_OPTIONS: Array<{ value: AdRead["delivery_status"
 
 export function formatLocalDateTime(iso?: string | null): string {
   if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return formatChinaDateTime(iso, "");
 }
 
 export function isoToDatetimeLocalInput(iso?: string | null): string {

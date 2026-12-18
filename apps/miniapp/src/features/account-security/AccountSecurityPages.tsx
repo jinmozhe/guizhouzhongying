@@ -7,6 +7,7 @@ import type { ConsumerClosureCheckRead, ConsumerSessionTargets } from '@pinjie/a
 import { AuthGate } from '@/components/AuthGate'
 import { Button } from '@/components/Button'
 import { QueryState } from '@/components/QueryState'
+import { formatChinaDateTime } from '@/lib/datetime'
 import { logout, sessionScope, useSession } from '@/lib/session'
 import { queryClient } from '@/lib/query'
 import { readClosurePrecheck, readRevocation, readSessions, revokeSessions } from './api'
@@ -14,7 +15,7 @@ import { revocationConfirmed, validSessionIds } from './domain'
 import { clearRevocation, loadRevocation, saveRevocation } from './intent'
 import type { RevocationIntent } from './intent'
 
-const date = (value: string) => new Date(value).toLocaleString()
+const date = (value: string) => formatChinaDateTime(value)
 const message = (error: unknown) => error instanceof Error ? error.message : '操作未完成，请稍后查询或联系支持'
 const navigate = (url: string) => Taro.navigateTo({ url })
 const stateLabels = { active: '有效会话', expired: '已过期', revoked: '已撤销' }
