@@ -125,6 +125,36 @@ class DurableTaskRepository:
         value: object = result.scalar_one_or_none()
         return value if isinstance(value, str) else None
 
+    async def mark_attention_lease(
+        self,
+        task_id: UUID,
+        lease_token: UUID,
+        error_code: str,
+        error_summary: str,
+    ) -> bool:
+        """将当前租约任务直接转入人工关注状态，用于不可重试错误或结果未知场景。"""
+        result = await self.session.execute(
+            update(DurableTask)
+            .where(
+                DurableTask.id == task_id,
+                DurableTask.status == "running",
+                DurableTask.lease_token == lease_token,
+                DurableTask.lease_until > func.clock_timestamp(),
+            )
+            .values(
+                status="attention",
+                failure_count=DurableTask.failure_count + 1,
+                lease_token=None,
+                lease_until=None,
+                last_error_code=error_code[:64],
+                last_error_summary=error_summary[:500],
+                revision=DurableTask.revision + 1,
+                updated_at=func.clock_timestamp(),
+            )
+            .returning(DurableTask.id)
+        )
+        return isinstance(result.scalar_one_or_none(), UUID)
+
     async def flush(self) -> None:
         await self.session.flush()
 

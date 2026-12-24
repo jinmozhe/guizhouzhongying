@@ -13,10 +13,17 @@ from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.db.transaction import transaction_scope
 from app.domains.distribution.service import DistributionService
-from app.domains.durable_tasks.service import DurableTaskService, LeasedTask, TaskDeferred
+from app.domains.durable_tasks.service import (
+    DurableTaskService,
+    LeasedTask,
+    TaskAttentionRequired,
+    TaskDeferred,
+)
+from app.services.merchant_order_sms import MERCHANT_ORDER_SMS_TASK_TYPE, MerchantOrderSmsService
 from app.services.orders import OrderService
 from app.services.payment_lifecycle import LifecycleService
 from app.services.redemptions import RedemptionService
+from app.services.tencent_sms_client import TencentSmsClient
 from app.services.wechat_pay import WechatPaymentService
 from app.services.wechat_pay_client import WechatPayClient
 from app.services.wechat_shipping import WechatShippingService
@@ -53,11 +60,12 @@ class DurableTaskRunner:
         settings: Settings | None = None,
         wechat_pay: WechatPayClient | None = None,
         wechat_http: httpx.AsyncClient | None = None,
+        tencent_sms: TencentSmsClient | None = None,
         redis: Redis | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._settings, self._wechat_pay = settings, wechat_pay
-        self._wechat_http, self._redis = wechat_http, redis
+        self._wechat_http, self._tencent_sms, self._redis = wechat_http, tencent_sms, redis
 
     async def due_count(self) -> int:
         async with self._session_factory() as session:
@@ -88,6 +96,11 @@ class DurableTaskRunner:
                 except AppException as lease_error:
                     if lease_error.code != ErrorCode.DURABLE_TASK_LEASE_CONFLICT.value:
                         raise
+                    lease_lost += 1
+            except TaskAttentionRequired as exc:
+                if await self._mark_attention(task, exc.error_code, exc.error_summary):
+                    attention += 1
+                else:
                     lease_lost += 1
             except AppException as exc:
                 outcome = await self._retry(task, exc.code, exc.message, retry_delay_seconds)
@@ -126,6 +139,11 @@ class DurableTaskRunner:
             return await DurableTaskService(session).lease_in_open_transaction(limit=limit, lease_seconds=lease_seconds)
 
     async def _execute(self, task: LeasedTask) -> None:
+        if task.task_type == MERCHANT_ORDER_SMS_TASK_TYPE and self._settings is not None:
+            order_id, merchant_id = self._payload_uuid_pair(task, "order_id", "merchant_id")
+            async with self._session_factory() as session:
+                await MerchantOrderSmsService(session, self._settings, self._tencent_sms).deliver(order_id, merchant_id)
+            return
         if task.task_type == "wechat_shipping" and self._settings is not None:
             async with self._session_factory() as session:
                 await WechatShippingService(session, self._settings, self._wechat_http, self._redis).upload(
@@ -206,6 +224,39 @@ class DurableTaskRunner:
             raise AppException(
                 status_code=409, code=ErrorCode.VALIDATION_ERROR, message="持久任务业务标识无效"
             ) from exc
+
+    @staticmethod
+    def _payload_uuid_pair(task: LeasedTask, first_key: str, second_key: str) -> tuple[UUID, UUID]:
+        if set(task.payload) != {"schema_version", first_key, second_key} or task.payload.get("schema_version") != 1:
+            raise AppException(status_code=409, code=ErrorCode.VALIDATION_ERROR, message="持久任务载荷结构无效")
+        first_raw = task.payload.get(first_key)
+        second_raw = task.payload.get(second_key)
+        if not isinstance(first_raw, str) or not isinstance(second_raw, str):
+            raise AppException(status_code=409, code=ErrorCode.VALIDATION_ERROR, message="持久任务业务标识无效")
+        try:
+            return UUID(first_raw), UUID(second_raw)
+        except ValueError as exc:
+            raise AppException(
+                status_code=409, code=ErrorCode.VALIDATION_ERROR, message="持久任务业务标识无效"
+            ) from exc
+
+    async def _mark_attention(self, task: LeasedTask, error_code: str, error_summary: str) -> bool:
+        try:
+            async with self._session_factory() as session, transaction_scope(session):
+                await DurableTaskService(session).mark_attention_in_open_transaction(
+                    task_id=task.id,
+                    lease_token=task.lease_token,
+                    error_code=error_code,
+                    error_summary=error_summary,
+                )
+            return True
+        except AppException as exc:
+            if exc.code == ErrorCode.DURABLE_TASK_LEASE_CONFLICT.value:
+                logger.bind(task_id=str(task.id), task_type=task.task_type).warning(
+                    "durable task lease lost before marking attention"
+                )
+                return False
+            raise
 
     async def _complete(self, task: LeasedTask) -> bool:
         try:

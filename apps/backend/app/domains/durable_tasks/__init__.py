@@ -1,3 +1,3 @@
-from .service import DurableTaskService, LeasedTask, TaskDeferred
+from .service import DurableTaskService, LeasedTask, TaskAttentionRequired, TaskDeferred
 
-__all__ = ["DurableTaskService", "LeasedTask", "TaskDeferred"]
+__all__ = ["DurableTaskService", "LeasedTask", "TaskAttentionRequired", "TaskDeferred"]

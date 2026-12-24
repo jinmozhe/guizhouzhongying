@@ -4,6 +4,7 @@ import asyncio
 from app.core.config import get_settings
 from app.core.resources import create_resources
 from app.services.durable_task_runner import DurableTaskRunner
+from app.services.tencent_sms_client import TencentSmsClient
 from app.services.wechat_pay_client import WechatPayClient
 from scripts._database_target import validate_database_target
 
@@ -29,6 +30,7 @@ async def run(args: argparse.Namespace) -> None:
         raise ValueError("--retry-delay-seconds must be between 1 and 900")
     settings = get_settings()
     settings.validate_wechat_pay()
+    settings.validate_tencent_sms()
     if args.watch and (not args.apply or not 1 <= args.poll_seconds <= 60):
         raise ValueError("--watch requires --apply and --poll-seconds 1..60")
     validate_database_target(settings, args.confirm_database)
@@ -39,11 +41,17 @@ async def run(args: argparse.Namespace) -> None:
             if settings.wechat_pay_active and resources.wechat_http is not None
             else None
         )
+        tencent_sms_client = (
+            TencentSmsClient(settings, resources.tencent_sms_http)
+            if settings.tencent_sms_enabled and resources.tencent_sms_http is not None
+            else None
+        )
         runner = DurableTaskRunner(
             resources.session_factory,
             settings=settings,
             wechat_pay=client,
             wechat_http=resources.wechat_http,
+            tencent_sms=tencent_sms_client,
             redis=resources.redis,
         )
         if not args.apply:

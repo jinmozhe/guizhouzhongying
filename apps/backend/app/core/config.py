@@ -90,6 +90,16 @@ class Settings(BaseSettings):
     wechat_pay_notify_url: str = Field(default="", validation_alias="WECHAT_PAY_NOTIFY_URL")
     wechat_pay_refund_notify_url: str = Field(default="", validation_alias="WECHAT_PAY_REFUND_NOTIFY_URL")
     wechat_pay_config_version: str = Field(default="", validation_alias="WECHAT_PAY_CONFIG_VERSION", max_length=64)
+    tencent_sms_enabled: bool = Field(default=False, validation_alias="TENCENT_SMS_ENABLED")
+    tencent_sms_secret_id: str = Field(default="", validation_alias="TENCENT_SMS_SECRET_ID", repr=False)
+    tencent_sms_secret_key: str = Field(default="", validation_alias="TENCENT_SMS_SECRET_KEY", repr=False)
+    tencent_sms_sdk_app_id: str = Field(default="", validation_alias="TENCENT_SMS_SDK_APP_ID")
+    tencent_sms_sign_name: str = Field(default="", validation_alias="TENCENT_SMS_SIGN_NAME")
+    tencent_sms_template_id_home_delivery: str = Field(
+        default="", validation_alias="TENCENT_SMS_TEMPLATE_ID_HOME_DELIVERY"
+    )
+    tencent_sms_template_id_local: str = Field(default="", validation_alias="TENCENT_SMS_TEMPLATE_ID_LOCAL")
+    tencent_sms_region: str = Field(default="ap-guangzhou", validation_alias="TENCENT_SMS_REGION")
     miniapp_jwt_secret: str | None = Field(default=None, validation_alias="MINIAPP_JWT_SECRET", repr=False)
     miniapp_token_hmac_key: str | None = Field(default=None, validation_alias="MINIAPP_TOKEN_HMAC_KEY", repr=False)
     auth_cookie_secure: bool = Field(default=False, validation_alias="AUTH_COOKIE_SECURE")
@@ -217,6 +227,7 @@ class Settings(BaseSettings):
     def validate_runtime(self) -> None:
         self.validate_database_runtime()
         self.validate_wechat_pay()
+        self.validate_tencent_sms()
         if self.local_redemption_key:
             try:
                 Fernet(self.local_redemption_key.encode("ascii"))
@@ -334,6 +345,42 @@ class Settings(BaseSettings):
                 or parsed.path != self.api_v1_str + suffix
             ):
                 raise ValueError("WeChat Pay requires explicit HTTPS callback URLs with the configured API paths")
+
+    def tencent_sms_template_for(self, fulfillment_mode: str) -> str | None:
+        """按订单履约模式返回配置的腾讯云短信模板 ID，未配置时返回 None。"""
+        if fulfillment_mode == "home_delivery":
+            return self.tencent_sms_template_id_home_delivery.strip() or None
+        if fulfillment_mode == "local":
+            return self.tencent_sms_template_id_local.strip() or None
+        return None
+
+    def validate_tencent_sms(self) -> None:
+        """启用腾讯云短信通知时，在启动阶段严格校验凭据与模板配置。"""
+        if not self.tencent_sms_enabled:
+            return
+        import re
+
+        markers = {"replace_with", "change_me", "example", "placeholder"}
+        secret_id = self.tencent_sms_secret_id.strip()
+        secret_key = self.tencent_sms_secret_key.strip()
+        if not secret_id or not secret_id.isascii() or any(marker in secret_id.lower() for marker in markers):
+            raise ValueError("Tencent SMS requires a real TENCENT_SMS_SECRET_ID")
+        if not secret_key or not secret_key.isascii() or any(marker in secret_key.lower() for marker in markers):
+            raise ValueError("Tencent SMS requires a real TENCENT_SMS_SECRET_KEY")
+        if re.fullmatch(r"[0-9]{4,32}", self.tencent_sms_sdk_app_id.strip()) is None:
+            raise ValueError("Tencent SMS requires a numeric TENCENT_SMS_SDK_APP_ID")
+        sign_name = self.tencent_sms_sign_name.strip()
+        if not sign_name or len(sign_name) > 64:
+            raise ValueError("Tencent SMS requires a valid TENCENT_SMS_SIGN_NAME")
+        home_tpl = self.tencent_sms_template_id_home_delivery.strip()
+        local_tpl = self.tencent_sms_template_id_local.strip()
+        if not home_tpl and not local_tpl:
+            raise ValueError("Tencent SMS requires at least one configured template id")
+        for template_id in (home_tpl, local_tpl):
+            if template_id and re.fullmatch(r"[0-9]{1,32}", template_id) is None:
+                raise ValueError("Tencent SMS template ids must be numeric")
+        if re.fullmatch(r"[a-z]{2}-[a-z0-9-]{2,32}", self.tencent_sms_region.strip()) is None:
+            raise ValueError("Tencent SMS requires a valid TENCENT_SMS_REGION")
 
     def validate_database_runtime(self) -> None:
         if self.database_url is None:
