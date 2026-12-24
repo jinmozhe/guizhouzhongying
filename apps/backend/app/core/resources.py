@@ -17,6 +17,7 @@ class AppResources:
     password_manager: PasswordManager
     settings_media_ready: bool = False
     wechat_http: httpx.AsyncClient | None = None
+    tencent_sms_http: httpx.AsyncClient | None = None
 
     async def close(self) -> None:
         try:
@@ -27,7 +28,11 @@ class AppResources:
                 if self.wechat_http is not None:
                     await self.wechat_http.aclose()
             finally:
-                await self.engine.dispose()
+                try:
+                    if self.tencent_sms_http is not None:
+                        await self.tencent_sms_http.aclose()
+                finally:
+                    await self.engine.dispose()
 
 
 def create_resources(settings: Settings) -> AppResources:
@@ -58,5 +63,13 @@ def create_resources(settings: Settings) -> AppResources:
             follow_redirects=False,
         )
         if settings.miniapp_login_enabled or settings.wechat_pay_active
+        else None,
+        tencent_sms_http=httpx.AsyncClient(
+            timeout=httpx.Timeout(8.0, connect=3.0, read=5.0, write=3.0, pool=1.0),
+            limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+            trust_env=False,
+            follow_redirects=False,
+        )
+        if settings.tencent_sms_enabled
         else None,
     )

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+### 订单支付成功腾讯云短信通知商家
+
+- 后端在 `apps/backend/app/core/config.py`、`apps/backend/app/core/resources.py` 与 `apps/backend/.env.example` 新增腾讯云 SMS API 3.0 配置与启动期 Fail Closed 校验（`TENCENT_SMS_ENABLED` 默认关闭，启用时强校验 CAM 子用户 `SecretId`、`SecretKey`、`SDKAppID`、签名、至少一个数字模板 ID 及地域，并在 `AppResources` 生命周期内维护独立共享异步 `httpx.AsyncClient`）。
+- 后端新增零依赖纯异步协议客户端 `apps/backend/app/services/tencent_sms_client.py`（实现标准 `TC3-HMAC-SHA256` 签名调用 `sms.tencentcloudapi.com` `SendSms` `2021-01-11`，精准区分可重试网络/服务端故障、读取超时结果未知 `SMS_DELIVERY_UNKNOWN` 与业务配置拒绝）及商家通知编排 `apps/backend/app/services/merchant_order_sms.py`（按订单及明细商品解析去重商家集合，单商家多商品仅发 1 条、未来多商家混单按 `(order_id, merchant_id)` 拆分独立幂等任务）。
+- 零数据库迁移复用 `durable_tasks` 持久任务体系：扩展 `DurableTaskRepository` / `DurableTaskService` 支持 `merchant_order_sms` 双键载荷校验与不可重试/结果未知异常 `TaskAttentionRequired` 直转 `attention`（防止重复骚扰短信）；在 `OrderService._confirm()` 统一成交收敛点挂载同事务入队（覆盖微信支付回调/查单、纯积分零元成交与管理员后台手动改为已付款，按履约模式映射模板，当前送货上门触发 `TENCENT_SMS_TEMPLATE_ID_HOME_DELIVERY` 并预留到店核销 `TENCENT_SMS_TEMPLATE_ID_LOCAL`），在 `DurableTaskRunner` 与 `scripts.run_durable_tasks` 接入事务外消费与发前状态（取消/退款/核销/中国大陆 E.164 手机号）二次核验；同步补充离线单元测试源码与运维手册说明，Backend 轻量门禁与仓库治理门禁通过，pytest 与真实腾讯云外呼验收按策略未执行。
+
 ### 平台客服电话设置与小程序订单售后服务一键拨号
 
 - 后端在 `apps/backend/app/domains/settings/schemas.py` 与 `apps/backend/app/services/system_settings.py` 复用 `system_settings` 的 `site` 分组 JSONB，向后兼容新增可选字段 `customer_service_phone`（支持 5 至 32 位手机号、固话或 400 热线，空值自动归一为 `None` 支持清空，零数据库迁移、零权限目录改动），经 `GET/PATCH /api/v1/admin/settings/site` 维护（复用 `settings:site:*` 权限、乐观锁与审计）并经公开接口 `GET /api/v1/system/site-profile` 实时下发；同步导出根 `openapi.json` 并重新生成 `@pinjie/api-client`。

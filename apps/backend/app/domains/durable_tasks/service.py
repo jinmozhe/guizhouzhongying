@@ -21,6 +21,15 @@ class TaskDeferred(Exception):
         self.seconds = seconds
 
 
+class TaskAttentionRequired(Exception):
+    """不可重试或外部结果未知异常，要求立即转入人工关注并禁止自动重试。"""
+
+    def __init__(self, error_code: str, error_summary: str) -> None:
+        super().__init__(error_summary)
+        self.error_code = error_code
+        self.error_summary = error_summary
+
+
 @dataclass(frozen=True, slots=True)
 class LeasedTask:
     id: UUID
@@ -133,6 +142,19 @@ class DurableTaskService:
             )
         return status
 
+    async def mark_attention_in_open_transaction(
+        self,
+        *,
+        task_id: UUID,
+        lease_token: UUID,
+        error_code: str,
+        error_summary: str,
+    ) -> None:
+        if not await self._repository.mark_attention_lease(task_id, lease_token, error_code, error_summary):
+            raise AppException(
+                status_code=409, code=ErrorCode.DURABLE_TASK_LEASE_CONFLICT, message="持久任务租约已失效"
+            )
+
     async def due_count(self) -> int:
         return await self._repository.count_lease_candidates(await self._repository.database_now())
 
@@ -152,27 +174,28 @@ class DurableTaskService:
             raise AppException(
                 status_code=422, code=ErrorCode.VALIDATION_ERROR, message="持久任务载荷必须包含 schema_version=1"
             )
-        required_key = {
-            "expire_order": "order_id",
-            "expire_redemption": "order_id",
-            "payment_submit": "payment_attempt_id",
-            "payment_query": "payment_attempt_id",
-            "payment_close": "payment_attempt_id",
-            "confirm_order": "payment_attempt_id",
-            "auto_confirm_fulfillment": "fulfillment_id",
-            "refund_submit": "refund_attempt_id",
-            "refund_query": "refund_attempt_id",
-            "refund_followup": "refund_attempt_id",
-            "commission_settlement": "order_id",
-            "withdrawal_submit": "withdrawal_request_id",
-            "withdrawal_query": "withdrawal_request_id",
-            "wechat_notification": "notification_id",
-            "wechat_shipping": "fulfillment_id",
+        required_keys: frozenset[str] | None = {
+            "expire_order": frozenset({"order_id"}),
+            "expire_redemption": frozenset({"order_id"}),
+            "payment_submit": frozenset({"payment_attempt_id"}),
+            "payment_query": frozenset({"payment_attempt_id"}),
+            "payment_close": frozenset({"payment_attempt_id"}),
+            "confirm_order": frozenset({"payment_attempt_id"}),
+            "auto_confirm_fulfillment": frozenset({"fulfillment_id"}),
+            "refund_submit": frozenset({"refund_attempt_id"}),
+            "refund_query": frozenset({"refund_attempt_id"}),
+            "refund_followup": frozenset({"refund_attempt_id"}),
+            "commission_settlement": frozenset({"order_id"}),
+            "withdrawal_submit": frozenset({"withdrawal_request_id"}),
+            "withdrawal_query": frozenset({"withdrawal_request_id"}),
+            "wechat_notification": frozenset({"notification_id"}),
+            "wechat_shipping": frozenset({"fulfillment_id"}),
+            "merchant_order_sms": frozenset({"order_id", "merchant_id"}),
         }.get(task_type)
-        if required_key is None or set(payload) != {"schema_version", required_key}:
+        if required_keys is None or set(payload) != ({"schema_version"} | required_keys):
             raise AppException(status_code=422, code=ErrorCode.VALIDATION_ERROR, message="持久任务类型或载荷无效")
         if max_failures <= 0:
             raise AppException(status_code=422, code=ErrorCode.VALIDATION_ERROR, message="持久任务失败阈值必须为正数")
 
 
-__all__ = ["DurableTaskService", "LeasedTask"]
+__all__ = ["DurableTaskService", "LeasedTask", "TaskAttentionRequired", "TaskDeferred"]

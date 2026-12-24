@@ -12,8 +12,9 @@
 2. 按[认证授权边界](../architecture/authentication-authorization.md)和 `scripts.sync_permissions` 的检查、应用流程同步六项权限：`merchants:read`、`merchants:update`、`property-operators:read`、`property-operators:update`、`merchant-settlements:read`、`merchant-settlements:update`。商品维护人员同时需要商家查看权限。
 3. 在 API 和 Worker 的受控环境中配置相同的 `LOCAL_REDEMPTION_KEY`，使用独立 Fernet 密钥并安全备份。模板留空；缺失时新到店订单明确拒绝，已存在凭证无法解密时也会明确报错。无默认密钥，不把密钥输出到日志或提交仓库。
 4. 沿用[微信支付手册](wechat-pay.md)配置支付、退款恢复和发货管理。到店核销后的现金订单上报自提履约，纯积分订单不调用微信支付和发货接口。
-5. 按既有 Worker 托管方案运行 `scripts.run_durable_tasks`，启用任务失败告警。七天退款依赖 Worker 持续处理，API 请求进程不承担定时调度。
-6. 独立授权后完成真实 PostgreSQL 并发与回滚、微信付款退款、自提上报、二维码显示扫码及两端人工验收，再开展实际交易。
+5. 按既有 Worker 托管方案运行 `scripts.run_durable_tasks`，启用任务失败告警。七天退款与商家新单短信通知均依赖 Worker 持续处理，API 请求进程不承担定时调度或同步外呼。
+6. 如需开启支付成功后的商家短信通知，先在腾讯云访问管理（CAM）创建仅开启编程访问的专用子用户，并授予仅含 `name/sms:SendSms`（资源 `*`）的最小权限自定义策略；将子用户的 `SecretId`、`SecretKey` 以及 `TENCENT_SMS_SDK_APP_ID`、`TENCENT_SMS_SIGN_NAME`、`TENCENT_SMS_TEMPLATE_ID_HOME_DELIVERY`（可选预留 `TENCENT_SMS_TEMPLATE_ID_LOCAL`）与 `TENCENT_SMS_REGION` 写入受限 `.env` 并将 `TENCENT_SMS_ENABLED=true`。订单在 `OrderService._confirm()` 成交（覆盖微信支付回调/查单、纯积分零元单与后台受控改已付款）后同事务按去重商家入队 `merchant_order_sms` 持久任务，由 Worker 在事务外通过纯异步 `httpx` 调用 API 3.0 `SendSms` 发往商家授权手机号 `merchants.phone_e164`；发送前自动跳过已取消、已退款或已核销订单，读取超时（`SMS_DELIVERY_UNKNOWN`）及套餐包余量不足、频控、签名/模板错误等不可重试拒绝会立即转入 `attention` 防止重复骚扰，可在管理端「持久任务」页查看脱敏摘要并经 `scripts.recover_durable_task` 受控恢复。
+7. 独立授权后完成真实 PostgreSQL 并发与回滚、微信付款退款、自提上报、二维码显示扫码、真实腾讯云短信外呼及两端人工验收，再开展实际交易。
 
 现有未核销凭证由当前密钥保护，不允许直接丢弃或替换密钥。轮换必须先制定对存量凭证重新加密及恢复的专项方案；本期未提供无期限多密钥自动尝试。
 

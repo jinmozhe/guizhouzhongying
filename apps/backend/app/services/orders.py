@@ -51,6 +51,7 @@ from app.domains.settings.schemas import HomeDeliverySettingValue
 from app.domains.users import UserAccessService
 from app.services.local_actors import LocalActorsService
 from app.services.local_order_lifecycle import LocalOrderLifecycle
+from app.services.merchant_order_sms import enqueue_merchant_order_sms_in_open_transaction
 
 _MERCHANT_VOUCHER_MODES = frozenset({"local", "home_delivery"})
 
@@ -528,6 +529,7 @@ class OrderService:
                 reason="零元内部确认" if settlement == "zero_amount" else "可信支付确认",
             )
         )
+        await enqueue_merchant_order_sms_in_open_transaction(self.session, order)
 
     async def cancel(self, user_id: UUID, order_id: UUID, *, reason: str = "用户取消") -> OrderRead:
         async with transaction_scope(self.session):
